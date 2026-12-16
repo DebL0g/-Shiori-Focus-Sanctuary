@@ -1,126 +1,85 @@
-# To-Do List
+# 栞 Shiori — Focus Sanctuary
 
-A clean and minimal to-do list application built with Electron for desktop use, with full web browser support.
+A serene, art-driven deep-focus desktop studio built with **Electron**. Designed for uninterrupted study, creative flow, and active recall — pairing an orbital focus timer with **Hatsune Miku Study Radio**, an offline procedural ambient soundscape mixer, 3D spaced-repetition flashcards, and dynamic high-resolution portrait themes.
 
-## Screenshots
+![Shiori Focus Sanctuary](screenshots/sanctuary.png)
 
-### Empty State
-![Empty To-Do List](screenshots/app-preview.png)
-
-### Active Tasks
-![Active Tasks View](screenshots/active-tasks.png)
-
-### Completed Tasks
-![Completed Tasks View](screenshots/completed-tasks.png)
+---
 
 ## Features
 
-- Add new tasks
-- Mark tasks as complete
-- Delete tasks
-- Filter tasks by status (All, Active, Completed)
-- Task counter showing remaining items
-- Persistent storage using localStorage
-- Responsive design with custom styling
-- Cross-platform desktop app (Windows, macOS, Linux)
-- Can also run directly in web browsers
+### 1. Deep Focus Sanctuary
+- **Orbital SVG Timer** with **Deep Focus** (`15m`, `25m`, `50m`, `90m`), **Short Rest** (`5m`), **Long Rest** (`15m`), and **Flow ∞** (open stopwatch) modes.
+- **Single Mindful Intention** anchor with craft tags (*Study, Create, Code, Read, Write, Recall*).
+- **Auto-Cycle** mode to automatically transition between Focus and Rest blocks, with desktop notifications and a synthesized completion chime.
+- **Breathing Reset Guide** (*Box 4-4-4-4* and *Calm 4-7-8* animated cadence).
+- **Zen Mode** (`Z`) for full-bleed artwork + floating timer, and a **Compact Desk Widget** (`420×580`) with pin-on-top support.
 
-## Technologies Used
+### 2. Miku Study Radio & Ambient Soundscape
+- Built-in **Miku Study Radio** streaming official **STUDY WITH MIKU** sessions and relaxing Vocaloid piano instrumentals directly inside the app, plus support for adding any custom YouTube URL or video ID.
+- **Offline Procedural Web Audio Mixer** with 5 mixable channels (*Rain, Night Breeze, Warm Vinyl, Harmonic Drone, Glass Chimes*) and a live waveform visualizer — layer rain or vinyl right underneath Miku Radio.
 
-- Electron - Desktop application framework
-- HTML5
-- CSS3
-- JavaScript (ES6+)
-- Font Awesome icons
-- Google Fonts
+![Miku Radio and Ambient Soundscape](screenshots/miku-sound.png)
+
+### 3. Recall Studio (3D Flashcards)
+- Active-recall **3D flip flashcards** with custom decks, card creation, shuffle, mastery progress tracking, and keyboard shortcuts (`F` to flip, `1` / `2` / `3` to rate *Again / Good / Mastered*).
+
+![Recall Flashcard Studio](screenshots/recall.png)
+
+### 4. Curated High-Res Portrait Gallery
+- **12 curated portrait artworks** with dynamic theme palettes — selecting any scene shifts the editorial hero frame, atmospheric backdrop, and UI accent color.
+
+![Sanctuary Gallery](screenshots/gallery.png)
+
+### 5. Focus Rhythm & Daily Goal
+- Configurable **Daily Focus Goal** (`1h` / `2h` / `3h` / `4h`) with live progress tracking.
+- Local analytics including total deep time, completed blocks, daily streak, 7-day breakdown, craft distribution, and a **28-day consistency heatmap**.
+
+![Focus Rhythm Analytics](screenshots/rhythm.png)
+
+---
+
+## Keyboard Shortcuts
+
+| Key | Action |
+| --- | --- |
+| `Space` | Start / Pause focus timer |
+| `R` | Reset timer |
+| `Z` | Toggle Zen Mode |
+| `M` | Toggle ambient soundscape |
+| `F` | Flip flashcard (in Recall view) |
+| `1` / `2` / `3` | Rate card: Again / Good / Mastered (in Recall view) |
+| `Esc` | Exit Zen Mode or close modal |
+
+---
 
 ## Getting Started
 
-### Desktop Application
+### Prerequisites
+- [Node.js](https://nodejs.org/) (v18 or later)
 
-#### Installation
-
-1. Clone the repository
+### Installation & Run
 ```bash
 git clone https://github.com/DebL0g/To-Do-list.git
-```
-
-2. Navigate to the project directory
-```bash
 cd To-Do-list
-```
-
-3. Install dependencies
-```bash
 npm install
-```
-
-4. Run the application
-```bash
 npm start
 ```
 
-### Web Browser Version
+---
 
-Simply open `index.html` in your web browser. No installation required.
+## Project Structure
 
-## Usage
-
-### Adding a Task
-- Type your task in the input field
-- Click the plus button or press Enter to add the task
-
-### Managing Tasks
-- Click the checkbox to mark a task as complete
-- Click the X button to delete a task
-- Use the filter buttons at the bottom to view All, Active, or Completed tasks
-
-### Data Persistence
-All tasks are automatically saved to your browser's localStorage, so your tasks will persist even after closing the browser.
-
-## Building for Distribution
-
-To package the application for distribution:
-
-```bash
-npm run build
+```text
+├── main.js              # Electron main process, frameless window & YouTube referer handling
+├── Preload.js           # Secure IPC bridge for window controls
+├── index.html           # Application shell & studio views
+├── style.css            # Editorial glassmorphism styling & dynamic scene variables
+├── js/
+│   ├── scenes.js        # 12 curated high-res portrait themes & accent palettes
+│   ├── audio.js         # Offline procedural Web Audio ambient synthesizer
+│   ├── storage.js       # LocalStorage persistence, decks, tracks & analytics
+│   └── app.js           # Timer, Miku Radio, Recall Studio & UI controller
+├── assets/gallery/      # High-resolution portrait artwork collection
+└── screenshots/         # App preview screenshots
 ```
-
-This will create distributable packages for your current platform.
-
-## File Structure
-
-```
-To-Do-list/
-├── index.html          # Main HTML file
-├── style.css           # Styles and layout
-├── list.js             # Application logic
-├── main.js             # Electron main process
-├── package.json        # Node dependencies and scripts
-├── package-lock.json   # Dependency lock file
-└── README.md           # Documentation
-```
-
-## Requirements
-
-### Desktop App
-- Node.js (v14 or higher recommended)
-- npm
-
-### Web Browser
-Works on all modern browsers that support:
-- ES6 JavaScript
-- localStorage API
-- CSS3 features
-
-## License
-
-This project is open source and available under the MIT License.
-
-## Author
-
-DebL0g
-
-## Contributing
-
-Contributions, issues, and feature requests are welcome. Feel free to check the issues page if you want to contribute.
