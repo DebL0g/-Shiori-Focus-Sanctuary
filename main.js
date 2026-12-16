@@ -1,16 +1,78 @@
 const { app, BrowserWindow, ipcMain, session } = require("electron");
+const http = require("http");
+const fs = require("fs");
 const path = require("path");
 
 let win;
+let localServer;
+let serverUrl = "";
 let isCompact = false;
 let savedBounds = null;
 
-function createWindow() {
-  // Ensure YouTube embeds work cleanly when loaded from local file:// in Electron
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
+
+function startLocalServer(port = 43921) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const cleanUrl = (req.url || "/").split("?")[0];
+      const relPath = cleanUrl === "/" ? "index.html" : decodeURIComponent(cleanUrl).replace(/^\/+/, "");
+      const filePath = path.resolve(__dirname, relPath);
+
+      // Keep requests strictly inside the project directory
+      if (!filePath.startsWith(path.resolve(__dirname))) {
+        res.writeHead(403);
+        res.end("Forbidden");
+        return;
+      }
+
+      fs.readFile(filePath, (err, data) => {
+        if (err) {
+          res.writeHead(404);
+          res.end("Not found");
+          return;
+        }
+        const ext = path.extname(filePath).toLowerCase();
+        res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
+        res.end(data);
+      });
+    });
+
+    server.on("error", (err) => {
+      if (err.code === "EADDRINUSE" && port !== 0) {
+        startLocalServer(0).then(resolve, reject);
+      } else {
+        reject(err);
+      }
+    });
+
+    server.listen(port, "127.0.0.1", () => {
+      const addr = server.address();
+      localServer = server;
+      serverUrl = `http://127.0.0.1:${addr.port}`;
+      resolve(serverUrl);
+    });
+  });
+}
+
+async function createWindow() {
+  const url = await startLocalServer(43921);
+
+  // Send a clean HTTP Referer so YouTube embeds never reject playback
   session.defaultSession.webRequest.onBeforeSendHeaders(
-    { urls: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*", "*://*.ytimg.com/*"] },
+    { urls: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*", "*://*.googlevideo.com/*", "*://*.ytimg.com/*"] },
     (details, callback) => {
-      details.requestHeaders["Referer"] = "https://www.youtube.com/";
+      details.requestHeaders["Referer"] = `${url}/`;
       callback({ requestHeaders: details.requestHeaders });
     }
   );
@@ -37,7 +99,7 @@ function createWindow() {
     },
   });
 
-  win.loadFile("index.html");
+  win.loadURL(url);
 
   win.on("maximize", () => win.webContents.send("win:maximized-changed", true));
   win.on("unmaximize", () => win.webContents.send("win:maximized-changed", false));
@@ -90,6 +152,7 @@ if (process.platform === "win32") {
 app.whenReady().then(createWindow);
 
 app.on("window-all-closed", () => {
+  if (localServer) localServer.close();
   if (process.platform !== "darwin") app.quit();
 });
 
