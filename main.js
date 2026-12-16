@@ -15,6 +15,12 @@ function createWindow() {
     }
   );
 
+  const iconPath = path.join(
+    __dirname,
+    "assets",
+    process.platform === "win32" ? "icon.ico" : "icon.png"
+  );
+
   win = new BrowserWindow({
     width: 1140,
     height: 750,
@@ -23,6 +29,7 @@ function createWindow() {
     frame: false,
     backgroundColor: "#0b0d12",
     title: "Shiori — Focus Sanctuary",
+    icon: iconPath,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -75,6 +82,10 @@ ipcMain.handle("win:toggle-compact", () => {
   }
   return isCompact;
 });
+
+if (process.platform === "win32") {
+  app.setAppUserModelId("com.shiori.focus");
+}
 
 app.whenReady().then(createWindow);
 
