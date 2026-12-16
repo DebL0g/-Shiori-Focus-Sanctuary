@@ -916,6 +916,15 @@ html, body {
 
 .miku-now-btns { display: flex; gap: 4px; }
 
+.radio-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.015);
+}
+
 .miku-track-list {
   flex: 1;
   max-height: 220px;
@@ -1593,4 +1602,440 @@ html, body {
   .miku-radio-grid, .recall-layout, .insights-grid { grid-template-columns: 1fr; }
   .mixer-grid, .presets-row { grid-template-columns: repeat(2, 1fr); }
   .kpi-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+
+/* ==========================================================================
+   CUSTOM NATIVE SHIORI AUDIO DECK & UNIFIED MASTER MIXER
+   ========================================================================== */
+.yt-headless-wrap {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  left: -9999px;
+  top: -9999px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.master-audio-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(16px);
+}
+
+.master-vol-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.master-slider {
+  width: 118px !important;
+}
+
+.shiori-deck-card {
+  border-radius: var(--radius-md);
+  background:
+    radial-gradient(circle at 18% 20%, var(--accent-soft), transparent 58%),
+    var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(22px);
+  padding: 18px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.deck-top-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.deck-cover-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: #0c0f15;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+  will-change: transform;
+}
+
+.deck-cover-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  display: block;
+  transition: opacity 0.35s var(--ease), transform 0.6s var(--ease);
+}
+
+.deck-cover-wrap.playing .vinyl-ring {
+  opacity: 1;
+  animation: slowSpin 10s linear infinite;
+}
+
+.vinyl-ring {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.38);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s var(--ease);
+}
+
+.deck-meta-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.deck-status-pill {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-glow);
+  color: var(--accent);
+}
+
+.deck-title {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-artist {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.deck-transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.deck-play-btn {
+  height: 38px;
+  padding: 0 20px;
+  font-size: 13px;
+}
+
+.deck-scrubber-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.time-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  min-width: 38px;
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-scrubber {
+  flex: 1;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+}
+
+.deck-scrubber-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent-soft), var(--accent));
+  box-shadow: 0 0 12px var(--accent-glow);
+  transition: width 0.25s linear;
+}
+
+.deck-vis-wrap {
+  padding-top: 2px;
+}
+
+.mixer-grid.unified-6 {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.channel-card.music-channel {
+  background:
+    linear-gradient(180deg, var(--accent-soft), rgba(15, 18, 24, 0.82));
+}
+
+/* ==========================================================================
+   6 TACTILE MICRO-INTERACTION PHYSICS
+   ========================================================================== */
+
+/* 1. TAB PILL GLIDE */
+.glide-group {
+  position: relative;
+}
+
+.glide-group > .glide-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-glow), 0 4px 16px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition:
+    transform 0.36s cubic-bezier(0.24, 1.18, 0.38, 1),
+    width 0.32s cubic-bezier(0.24, 1.18, 0.38, 1),
+    height 0.26s ease,
+    opacity 0.2s ease;
+}
+
+.glide-group > button {
+  position: relative;
+  z-index: 1;
+}
+
+.glide-group > .nav-tab.active,
+.glide-group > .mode-pill.active,
+.glide-group > .dur-chip.active {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+  color: var(--text-primary);
+}
+
+.radio-filters.glide-group > .glide-pill {
+  border-radius: 99px;
+}
+
+/* 2. TOGGLE TO SQUASH */
+.squash-switch-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px 11px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.squash-switch-wrap:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.squash-switch-wrap.active {
+  color: var(--text-primary);
+  border-color: var(--accent-glow);
+}
+
+.squash-switch-wrap.squashing {
+  animation: toggleSquash 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes toggleSquash {
+  0%   { transform: scale(1, 1); }
+  35%  { transform: scale(1.13, 0.84); }
+  70%  { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+
+.squash-toggle {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background 0.25s var(--ease);
+  display: block;
+}
+
+.squash-switch-wrap.active .squash-toggle {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.squash-thumb {
+  position: absolute;
+  top: 2.5px;
+  left: 2.5px;
+  width: 14px;
+  height: 14px;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.22s ease;
+}
+
+.squash-switch-wrap:active .squash-thumb,
+.squash-switch-wrap.squashing .squash-thumb {
+  width: 21px;
+}
+
+.squash-switch-wrap.active .squash-thumb {
+  transform: translateX(15px);
+}
+
+.squash-switch-wrap.active.squashing .squash-thumb {
+  transform: translateX(8px);
+}
+
+/* 3. MAGNETIC BUTTONS */
+[data-magnetic] {
+  transition: transform 0.32s cubic-bezier(0.22, 1.35, 0.36, 1), filter 0.18s, background 0.25s;
+  will-change: transform;
+}
+
+/* 4. SKELETON HANDOFF */
+.skeleton-shell {
+  position: relative;
+}
+
+.skeleton-shimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(110deg,
+      rgba(18, 22, 31, 0.92) 25%,
+      rgba(255, 255, 255, 0.12) 45%,
+      rgba(18, 22, 31, 0.92) 65%);
+  background-size: 220% 100%;
+  transition: opacity 0.34s var(--ease);
+}
+
+.skeleton-shell.is-loading .skeleton-shimmer {
+  opacity: 1;
+  animation: skeletonSweep 1.15s linear infinite;
+}
+
+.skeleton-shell.is-loading img {
+  opacity: 0.18 !important;
+  transform: scale(1.04);
+}
+
+@keyframes skeletonSweep {
+  0%   { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+/* 5. ORIGIN-AWARE MENU */
+.origin-menu {
+  position: fixed;
+  z-index: 80;
+  width: 230px;
+  padding: 7px;
+  border-radius: 15px;
+  background: rgba(15, 18, 26, 0.94);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
+  opacity: 0;
+  transform: scale(0.84);
+  transition:
+    opacity 0.2s var(--ease),
+    transform 0.26s cubic-bezier(0.22, 1.28, 0.36, 1);
+  pointer-events: none;
+}
+
+.origin-menu.open {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.origin-menu-header {
+  padding: 6px 10px 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--accent);
+}
+
+.origin-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.origin-menu-item:hover {
+  background: var(--accent-soft);
+}
+
+.origin-menu-item kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+}
+
+.origin-menu-sep {
+  height: 1px;
+  background: var(--border);
+  margin: 5px 4px;
+}
+
+/* 6. VELOCITY TILT */
+[data-velocity-tilt] {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+@media (max-width: 960px) {
+  .mixer-grid.unified-6 {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }

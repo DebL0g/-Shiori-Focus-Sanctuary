@@ -3,6 +3,8 @@
   const scenes = window.SHIORI_SCENES;
   const storage = window.ShioriStorage;
   const audio = window.ShioriAudio;
+  const radio = window.ShioriRadio;
+  const motion = window.ShioriMotion;
 
   const ORBIT_R = 118;
   const ORBIT_C = 2 * Math.PI * ORBIT_R;
@@ -16,6 +18,7 @@
   const toastEl = document.getElementById("toast");
 
   // Hero art
+  const heroArtShell = document.getElementById("hero-art-shell");
   const heroArtImg = document.getElementById("hero-art-img");
   const artCoord = document.getElementById("art-coord");
   const artJp = document.getElementById("art-jp");
@@ -52,25 +55,40 @@
   const mikuMiniPill = document.getElementById("miku-mini-pill");
   const miniTrackName = document.getElementById("mini-track-name");
 
-  // Miku Radio & Soundscape
+  // Unified Sound Studio & Native Shiori Audio Deck
+  const quickMenuBtn = document.getElementById("quick-menu-btn");
+  const originMenuEl = document.getElementById("origin-menu");
   const audioQuickBtn = document.getElementById("audio-quick-btn");
-  const mikuStopBtn = document.getElementById("miku-stop-btn");
-  const soundPlayToggle = document.getElementById("sound-play-toggle");
-  const soundPlayLabel = document.getElementById("sound-play-label");
+  const masterMuteBtn = document.getElementById("master-mute-btn");
+  const masterMuteLabel = document.getElementById("master-mute-label");
+  const masterVolSlider = document.getElementById("master-vol-slider");
+  const masterVolPct = document.getElementById("master-vol-pct");
   const activeSoundLabelEl = document.getElementById("active-sound-label");
-  const mikuPlaceholder = document.getElementById("miku-placeholder");
-  const mikuIframe = document.getElementById("miku-iframe");
+
+  const deckCoverShell = document.getElementById("deck-cover-shell");
+  const deckCoverImg = document.getElementById("deck-cover-img");
+  const deckStatusPill = document.getElementById("deck-status-pill");
   const mikuNowTitle = document.getElementById("miku-now-title");
   const mikuNowArtist = document.getElementById("miku-now-artist");
+  const deckPlayBtn = document.getElementById("deck-play-btn");
+  const deckPlayIcon = document.getElementById("deck-play-icon");
+  const deckPlayLabel = document.getElementById("deck-play-label");
+  const deckLoopBtn = document.getElementById("deck-loop-btn");
+  const deckScrubber = document.getElementById("deck-scrubber");
+  const deckScrubberFill = document.getElementById("deck-scrubber-fill");
+  const deckCurTime = document.getElementById("deck-cur-time");
+  const deckDurTime = document.getElementById("deck-dur-time");
+
   const mikuPrevBtn = document.getElementById("miku-prev-btn");
   const mikuNextBtn = document.getElementById("miku-next-btn");
   const mikuTrackList = document.getElementById("miku-track-list");
   const mikuTrackCount = document.getElementById("miku-track-count");
+  const radioFilters = document.getElementById("radio-filters");
   const addTrackForm = document.getElementById("add-track-form");
   const customYtUrl = document.getElementById("custom-yt-url");
   const customYtTitle = document.getElementById("custom-yt-title");
   const soundPresetsEl = document.getElementById("sound-presets");
-  const channelSliders = document.querySelectorAll(".channel-slider");
+  const channelSliders = document.querySelectorAll(".channel-slider:not(.master-slider)");
   const visualizerCanvas = document.getElementById("audio-visualizer");
   const visCtx = visualizerCanvas.getContext("2d");
 
@@ -138,9 +156,14 @@
   let autoCycle = storage.getAutoCycle();
   let toastTimeout = null;
 
-  // Miku Radio state
+  // Unified Audio & Radio state
   let mikuTracks = storage.getMikuTracks();
   let currentTrackIdx = -1;
+  let activeRadioTag = "All";
+  let masterVolume = 85;
+  let masterMuted = false;
+  let loopTrack = false;
+  let visPhase = 0;
 
   // Recall state
   let decks = storage.getDecks();
@@ -209,6 +232,7 @@
     views.forEach((v) => {
       v.classList.toggle("active", v.id === `view-${viewName}`);
     });
+    requestAnimationFrame(() => motion.refreshGlides());
     if (viewName === "rhythm") renderInsights();
     if (viewName === "recall") renderRecall();
   }
@@ -243,12 +267,7 @@
     root.setProperty("--accent-glow", s.accentGlow);
 
     backdrop.style.backgroundImage = `url("${s.image}")`;
-    heroArtImg.style.opacity = "0.25";
-    setTimeout(() => {
-      heroArtImg.src = s.image;
-      heroArtImg.alt = s.title;
-      heroArtImg.style.opacity = "1";
-    }, 100);
+    motion.handoffImage(heroArtShell, heroArtImg, s.image, s.title);
 
     artCoord.textContent = s.coord;
     artJp.textContent = s.jp;
@@ -281,6 +300,7 @@
         applyScene(idx);
         showToast(`Scene switched to ${s.title}`);
       });
+      motion.bindVelocityTilt(card, 7);
       galleryGrid.appendChild(card);
     });
   }
@@ -437,6 +457,7 @@
     autoCycle = !autoCycle;
     storage.setAutoCycle(autoCycle);
     autoCycleBtn.classList.toggle("active", autoCycle);
+    motion.triggerSquash(autoCycleBtn);
     showToast(autoCycle ? "Auto-cycle enabled (Focus ↔ Rest)" : "Auto-cycle off");
   });
 
@@ -444,6 +465,7 @@
     const pill = e.target.closest(".mode-pill");
     if (!pill) return;
     setMode(pill.dataset.mode);
+    motion.refreshGlides();
   });
 
   durationPresets.addEventListener("click", (e) => {
@@ -486,7 +508,7 @@
   });
 
   // ========================================================================
-  // 5. MIKU STUDY RADIO (YOUTUBE EMBED) + AMBIENT MIXER
+  // 5. UNIFIED SOUND STUDIO (NATIVE SHIORI DECK + UNIFIED MASTER VOLUME)
   // ========================================================================
   function parseYoutubeId(input) {
     const trimmed = input.trim();
@@ -495,10 +517,44 @@
     return match ? match[1] : null;
   }
 
+  function applyMasterAudio() {
+    radio.setMasterVolume(masterVolume);
+    radio.setMasterMuted(masterMuted);
+    audio.setMasterVolume(masterVolume);
+    audio.setMasterMuted(masterMuted);
+
+    masterVolSlider.value = masterVolume;
+    masterVolPct.textContent = masterMuted ? "MUTED" : `${masterVolume}%`;
+    masterMuteBtn.classList.toggle("active", !masterMuted);
+    masterMuteLabel.textContent = masterMuted ? "Muted" : "Audio";
+    audioQuickBtn.classList.toggle("active", !masterMuted && (radio.isPlaying() || audio.isPlaying()));
+  }
+
+  function toggleMasterMute() {
+    masterMuted = !masterMuted;
+    motion.triggerSquash(masterMuteBtn);
+    applyMasterAudio();
+    syncSoundUI();
+    showToast(masterMuted ? "Master audio muted" : `Master audio (${masterVolume}%)`);
+  }
+
+  masterMuteBtn.addEventListener("click", toggleMasterMute);
+  audioQuickBtn.addEventListener("click", toggleMasterMute);
+
+  masterVolSlider.addEventListener("input", () => {
+    masterVolume = Number(masterVolSlider.value);
+    if (masterVolume > 0 && masterMuted) masterMuted = false;
+    applyMasterAudio();
+  });
+
   function renderMikuTracks() {
-    mikuTrackCount.textContent = `${mikuTracks.length} tracks`;
+    const visible = mikuTracks
+      .map((t, idx) => ({ t, idx }))
+      .filter(({ t }) => activeRadioTag === "All" || t.tag === activeRadioTag);
+
+    mikuTrackCount.textContent = `${visible.length} tracks`;
     mikuTrackList.innerHTML = "";
-    mikuTracks.forEach((t, idx) => {
+    visible.forEach(({ t, idx }) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "track-row" + (idx === currentTrackIdx ? " active" : "");
@@ -515,40 +571,101 @@
     });
   }
 
+  radioFilters.addEventListener("click", (e) => {
+    const chip = e.target.closest(".dur-chip");
+    if (!chip) return;
+    activeRadioTag = chip.dataset.tag;
+    radioFilters.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    motion.refreshGlides();
+    renderMikuTracks();
+  });
+
+  function syncDeckState({ playing, buffering, error }) {
+    deckCoverShell.classList.toggle("playing", Boolean(playing));
+    if (buffering) {
+      deckCoverShell.classList.add("is-loading");
+      deckStatusPill.textContent = "LOADING";
+    } else {
+      deckCoverShell.classList.remove("is-loading");
+      deckStatusPill.textContent = error ? "UNAVAILABLE" : playing ? "NOW PLAYING" : (currentTrackIdx >= 0 ? "PAUSED" : "READY");
+    }
+
+    deckPlayLabel.textContent = playing ? "Pause" : "Play";
+    deckPlayIcon.innerHTML = playing
+      ? `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`
+      : `<polygon points="6 4 20 12 6 20 6 4"/>`;
+
+    mikuMiniPill.classList.toggle("playing", Boolean(playing));
+    if (currentTrackIdx >= 0 && mikuTracks[currentTrackIdx]) {
+      miniTrackName.textContent = playing
+        ? mikuTracks[currentTrackIdx].title
+        : `Paused · ${mikuTracks[currentTrackIdx].title}`;
+    } else {
+      miniTrackName.textContent = "Sound Studio · Off";
+    }
+    applyMasterAudio();
+    syncSoundUI();
+
+    if (error) {
+      showToast("Track couldn't play — skipping to next");
+      setTimeout(() => playMikuTrack(currentTrackIdx + 1), 900);
+    }
+  }
+
+  radio.onState(syncDeckState);
+  radio.onEnded(() => playMikuTrack(currentTrackIdx + 1));
+  radio.onProgress(({ currentTime, duration }) => {
+    deckCurTime.textContent = formatTime(Math.floor(currentTime || 0));
+    deckDurTime.textContent = formatTime(Math.floor(duration || 0));
+    const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+    deckScrubberFill.style.width = `${pct}%`;
+  });
+
   function playMikuTrack(idx) {
     if (mikuTracks.length === 0) return;
     currentTrackIdx = (idx + mikuTracks.length) % mikuTracks.length;
     const t = mikuTracks[currentTrackIdx];
 
-    mikuPlaceholder.classList.add("hidden");
-    mikuIframe.classList.remove("hidden");
-    mikuIframe.src = `https://www.youtube.com/embed/${encodeURIComponent(t.id)}?autoplay=1&rel=0&modestbranding=1`;
+    if (masterMuted) {
+      masterMuted = false;
+      applyMasterAudio();
+    }
 
     mikuNowTitle.textContent = t.title;
     mikuNowArtist.textContent = t.artist;
-    mikuStopBtn.disabled = false;
+    motion.handoffImage(
+      deckCoverShell,
+      deckCoverImg,
+      `https://i.ytimg.com/vi/${encodeURIComponent(t.id)}/hqdefault.jpg`,
+      t.title
+    );
 
-    mikuMiniPill.classList.add("playing");
-    miniTrackName.textContent = t.title;
-
+    radio.loadTrack(t.id);
     renderMikuTracks();
   }
 
-  function stopMikuRadio() {
-    currentTrackIdx = -1;
-    mikuIframe.src = "";
-    mikuIframe.classList.add("hidden");
-    mikuPlaceholder.classList.remove("hidden");
-    mikuNowTitle.textContent = "Ready to stream";
-    mikuNowArtist.textContent = "Select a track on the right";
-    mikuStopBtn.disabled = true;
+  deckPlayBtn.addEventListener("click", () => {
+    if (currentTrackIdx < 0) {
+      playMikuTrack(0);
+    } else {
+      radio.togglePlay();
+    }
+  });
 
-    mikuMiniPill.classList.remove("playing");
-    miniTrackName.textContent = "Miku Radio · Off";
-    renderMikuTracks();
-  }
+  deckLoopBtn.addEventListener("click", () => {
+    loopTrack = !loopTrack;
+    radio.setLoop(loopTrack);
+    deckLoopBtn.classList.toggle("active", loopTrack);
+    motion.triggerSquash(deckLoopBtn);
+    showToast(loopTrack ? "Looping current track" : "Loop off");
+  });
 
-  mikuStopBtn.addEventListener("click", stopMikuRadio);
+  deckScrubber.addEventListener("click", (e) => {
+    const rect = deckScrubber.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    radio.seekToFraction(frac);
+  });
+
   mikuPrevBtn.addEventListener("click", () => playMikuTrack(currentTrackIdx <= 0 ? mikuTracks.length - 1 : currentTrackIdx - 1));
   mikuNextBtn.addEventListener("click", () => playMikuTrack(currentTrackIdx + 1));
 
@@ -559,43 +676,51 @@
       showToast("Enter a valid YouTube URL or 11-character video ID");
       return;
     }
-    const title = customYtTitle.value.trim() || `Custom Miku Track (${id})`;
-    mikuTracks.push({ id, title, artist: "Custom YouTube", tag: "Custom" });
+    const title = customYtTitle.value.trim() || `Custom Focus Track (${id})`;
+    mikuTracks.push({ id, title, artist: "Custom Track", tag: "Serene" });
     storage.saveMikuTracks(mikuTracks);
     customYtUrl.value = "";
     customYtTitle.value = "";
     playMikuTrack(mikuTracks.length - 1);
-    showToast(`Added "${title}" to Miku Radio`);
+    showToast(`Added "${title}" to Sound Studio`);
   });
 
-  // Procedural Ambient Layer
+  // Unified 6-Channel Mixer (Music + 5 Procedural Ambient Channels)
   function syncSoundUI() {
-    const playing = audio.isPlaying();
-    audioQuickBtn.classList.toggle("active", playing);
-    soundPlayToggle.classList.toggle("active", playing);
-    soundPlayLabel.textContent = playing ? "Ambient Active" : "Enable Ambient";
-    activeSoundLabelEl.textContent = audio.getActiveSummary();
+    const ambientPlaying = audio.isPlaying();
+    const musicPlaying = radio.isPlaying();
+    const musicVal = radio.getMusicVolume();
+
+    const parts = [];
+    if (musicPlaying) parts.push("Music");
+    const ambSummary = audio.getActiveSummary();
+    if (ambientPlaying && ambSummary !== "Silent") parts.push(ambSummary);
+    activeSoundLabelEl.textContent = masterMuted
+      ? "Master Muted"
+      : parts.length > 0 ? parts.join(" + ") : "Ready";
 
     channelSliders.forEach((slider) => {
       const ch = slider.dataset.channel;
-      const val = audio.volumes[ch];
-      slider.value = val;
-      document.getElementById(`pct-${ch}`).textContent = `${val}%`;
-      slider.closest(".channel-card").classList.toggle("active", playing && val > 0);
+      if (ch === "music") {
+        slider.value = musicVal;
+        document.getElementById("pct-music").textContent = `${musicVal}%`;
+        slider.closest(".channel-card").classList.toggle("active", !masterMuted && musicVal > 0);
+      } else {
+        const val = audio.volumes[ch];
+        slider.value = val;
+        document.getElementById(`pct-${ch}`).textContent = `${val}%`;
+        slider.closest(".channel-card").classList.toggle("active", ambientPlaying && val > 0);
+      }
     });
   }
-
-  async function handleToggleAudio() {
-    await audio.toggleEnabled();
-    syncSoundUI();
-  }
-
-  audioQuickBtn.addEventListener("click", handleToggleAudio);
-  soundPlayToggle.addEventListener("click", handleToggleAudio);
 
   soundPresetsEl.addEventListener("click", (e) => {
     const card = e.target.closest(".preset-card");
     if (!card) return;
+    if (masterMuted && card.dataset.preset !== "silence") {
+      masterMuted = false;
+      applyMasterAudio();
+    }
     audio.applyPreset(card.dataset.preset);
     soundPresetsEl.querySelectorAll(".preset-card").forEach((c) => c.classList.toggle("active", c === card));
     syncSoundUI();
@@ -603,8 +728,17 @@
 
   channelSliders.forEach((slider) => {
     slider.addEventListener("input", () => {
-      audio.setChannel(slider.dataset.channel, slider.value);
-      soundPresetsEl.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
+      const ch = slider.dataset.channel;
+      if (masterMuted && Number(slider.value) > 0) {
+        masterMuted = false;
+        applyMasterAudio();
+      }
+      if (ch === "music") {
+        radio.setMusicVolume(slider.value);
+      } else {
+        audio.setChannel(ch, slider.value);
+        soundPresetsEl.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
+      }
       syncSoundUI();
     });
   });
@@ -614,18 +748,25 @@
     const h = visualizerCanvas.height;
     visCtx.clearRect(0, 0, w, h);
 
-    const data = audio.getFrequencyData();
+    const ambData = audio.getFrequencyData();
+    const musicActive = !masterMuted && radio.isPlaying() && radio.getMusicVolume() > 0;
     const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#39c5bb";
-    const bars = 64;
+    const bars = 56;
     const gap = w / bars;
+    visPhase += musicActive ? 0.055 : 0.015;
 
     for (let i = 0; i < bars; i++) {
-      const val = data ? data[i] / 255 : 0.04;
-      const barH = Math.max(3, val * (h - 10));
-      const x = i * gap + gap * 0.25;
+      const ambVal = ambData ? ambData[i] / 255 : 0;
+      const musicVal = musicActive
+        ? (0.28 + 0.34 * Math.abs(Math.sin(visPhase + i * 0.27)) + 0.22 * Math.abs(Math.cos(visPhase * 1.3 - i * 0.14))) *
+          ((radio.getMusicVolume() * masterVolume) / 10000)
+        : 0;
+      const combined = Math.min(1, Math.max(ambVal, musicVal, 0.05));
+      const barH = Math.max(3, combined * (h - 8));
+      const x = i * gap + gap * 0.24;
       const y = (h - barH) / 2;
-      visCtx.fillStyle = data ? accent : "rgba(255,255,255,0.14)";
-      visCtx.globalAlpha = data ? 0.35 + val * 0.65 : 0.4;
+      visCtx.fillStyle = (ambVal > 0.02 || musicActive) ? accent : "rgba(255,255,255,0.14)";
+      visCtx.globalAlpha = (ambVal > 0.02 || musicActive) ? 0.35 + combined * 0.65 : 0.35;
       visCtx.beginPath();
       visCtx.roundRect(x, y, Math.max(3, gap * 0.48), barH, 3);
       visCtx.fill();
@@ -634,6 +775,39 @@
     requestAnimationFrame(drawVisualizer);
   }
   requestAnimationFrame(drawVisualizer);
+
+  // ========================================================================
+  // 5B. ORIGIN-AWARE QUICK STUDIO MENU
+  // ========================================================================
+  const originMenu = motion.createOriginMenu(originMenuEl);
+
+  quickMenuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (originMenu.isOpen()) originMenu.close();
+    else originMenu.openFromAnchor(quickMenuBtn);
+  });
+
+  document.addEventListener("contextmenu", (e) => {
+    const tag = e.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    e.preventDefault();
+    originMenu.openAt(e.clientX, e.clientY);
+  });
+
+  originMenuEl.addEventListener("click", (e) => {
+    const item = e.target.closest(".origin-menu-item");
+    if (!item) return;
+    const action = item.dataset.action;
+    originMenu.close();
+
+    if (action === "toggle-timer") toggleTimer();
+    else if (action === "toggle-music") deckPlayBtn.click();
+    else if (action === "next-track") playMikuTrack(currentTrackIdx + 1);
+    else if (action === "toggle-mute") toggleMasterMute();
+    else if (action === "next-scene") applyScene(currentSceneIdx + 1);
+    else if (action === "zen") setZenMode(!appShell.classList.contains("zen-mode"));
+    else if (action === "breathe") breatheModal.classList.remove("hidden");
+  });
 
   // ========================================================================
   // 6. RECALL STUDIO (3D SPACED-REPETITION FLASHCARDS)
@@ -947,7 +1121,9 @@
     const isTyping = tag === "INPUT" || tag === "TEXTAREA";
 
     if (e.key === "Escape") {
-      if (!breatheModal.classList.contains("hidden")) {
+      if (originMenu.isOpen()) {
+        originMenu.close();
+      } else if (!breatheModal.classList.contains("hidden")) {
         stopBreathing();
         breatheModal.classList.add("hidden");
       } else if (!deckModal.classList.contains("hidden")) {
@@ -975,7 +1151,13 @@
     } else if (e.key.toLowerCase() === "z") {
       setZenMode(!appShell.classList.contains("zen-mode"));
     } else if (e.key.toLowerCase() === "m") {
-      handleToggleAudio();
+      toggleMasterMute();
+    } else if (e.key.toLowerCase() === "p") {
+      deckPlayBtn.click();
+    } else if (e.key.toLowerCase() === "n") {
+      playMikuTrack(currentTrackIdx + 1);
+    } else if (e.key.toLowerCase() === "b") {
+      breatheModal.classList.remove("hidden");
     }
   });
 
@@ -986,5 +1168,7 @@
   updateTimerUI();
   refreshTodayStrip();
   renderInsights();
+  applyMasterAudio();
   syncSoundUI();
+  motion.initAll();
 })();

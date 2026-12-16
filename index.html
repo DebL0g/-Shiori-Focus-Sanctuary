@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com;">
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.youtube.com https://s.ytimg.com; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Shiori — Focus Sanctuary</title>
   <link rel="icon" type="image/png" href="assets/icon.png">
@@ -24,14 +24,14 @@
         <span class="brand-scene" id="titlebar-scene">Miku Melody</span>
       </div>
 
-      <nav class="nav-tabs" id="nav-tabs" aria-label="Workspace views">
+      <nav class="nav-tabs" id="nav-tabs" data-glide aria-label="Workspace views">
         <button class="nav-tab active" data-view="sanctuary">
           <svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           <span>Sanctuary</span>
         </button>
         <button class="nav-tab" data-view="soundscape">
           <svg viewBox="0 0 24 24" class="icon"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <span>Miku &amp; Sound</span>
+          <span>Sound Studio</span>
         </button>
         <button class="nav-tab" data-view="recall">
           <svg viewBox="0 0 24 24" class="icon"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h11a2 2 0 0 1 2 2v11"/></svg>
@@ -48,7 +48,10 @@
       </nav>
 
       <div class="win-controls">
-        <button id="audio-quick-btn" class="win-btn" title="Toggle ambient audio (M)" aria-label="Toggle ambient audio">
+        <button id="quick-menu-btn" class="win-btn" data-magnetic="0.22" title="Quick Studio Menu (or Right-Click)" aria-label="Quick Studio Menu">
+          <svg viewBox="0 0 24 24" class="icon"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+        </button>
+        <button id="audio-quick-btn" class="win-btn" title="Master Mute / Unmute (M)" aria-label="Toggle master audio">
           <svg viewBox="0 0 24 24" class="icon"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
         </button>
         <button id="compact-btn" class="win-btn" title="Compact desk widget" aria-label="Toggle compact mode">
@@ -77,13 +80,14 @@
         <div class="sanctuary-grid">
           <!-- Left Editorial Art Frame -->
           <aside class="art-stage" id="art-stage">
-            <div class="art-frame">
+            <div class="art-frame skeleton-shell" id="hero-art-shell" data-velocity-tilt="7">
+              <div class="skeleton-shimmer" aria-hidden="true"></div>
               <img id="hero-art-img" src="assets/gallery/miku-melody.jpg" alt="Current sanctuary artwork">
               <div class="art-vignette"></div>
 
               <div class="art-meta-top">
                 <span class="coord-tag" id="art-coord">43.0618° N · 141.3545° E</span>
-                <button class="zen-toggle-btn" id="zen-btn" title="Toggle Zen Mode (Z)">
+                <button class="zen-toggle-btn" id="zen-btn" data-magnetic="0.24" title="Toggle Zen Mode (Z)">
                   <svg viewBox="0 0 24 24" class="icon"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
                   <span>Zen</span>
                 </button>
@@ -110,17 +114,17 @@
 
           <!-- Right Focus Console -->
           <div class="focus-console">
-            <!-- Mode Switcher + Auto-Cycle -->
+            <!-- Mode Switcher + Auto-Cycle Squash Toggle -->
             <div class="console-top-row">
-              <div class="mode-bar" id="mode-bar">
+              <div class="mode-bar" id="mode-bar" data-glide>
                 <button class="mode-pill active" data-mode="focus">Deep Focus</button>
                 <button class="mode-pill" data-mode="short">Short Rest</button>
                 <button class="mode-pill" data-mode="long">Long Rest</button>
                 <button class="mode-pill" data-mode="flow">Flow ∞</button>
               </div>
-              <button class="cycle-chip" id="auto-cycle-btn" title="Automatically transition between focus and rest">
-                <svg viewBox="0 0 24 24" class="icon"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
-                <span>Auto</span>
+              <button class="squash-switch-wrap" id="auto-cycle-btn" title="Auto-cycle Focus &amp; Rest">
+                <span class="squash-label">Auto</span>
+                <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
               </button>
             </div>
 
@@ -170,7 +174,7 @@
                 <svg viewBox="0 0 24 24" class="icon"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               </button>
 
-              <button class="ctrl-primary" id="start-btn">
+              <button class="ctrl-primary" id="start-btn" data-magnetic="0.22">
                 <svg viewBox="0 0 24 24" class="icon" id="start-btn-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                 <span id="start-btn-label">Begin Focus</span>
               </button>
@@ -203,73 +207,101 @@
         </div>
       </section>
 
-      <!-- VIEW 2: MIKU STUDY RADIO + PROCEDURAL AMBIENT SOUNDSCAPE -->
-      <section class="view" id="view-soundscape" aria-label="Miku Radio and Ambient Soundscape">
+      <!-- VIEW 2: UNIFIED SOUND STUDIO (NATIVE SHIORI AUDIO DECK + UNIFIED MIXER) -->
+      <section class="view" id="view-soundscape" aria-label="Sound Studio">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">STUDY WITH MIKU · WEB RADIO + AMBIENT MIXER</span>
-            <h1>Miku Radio &amp; Soundscape</h1>
+            <span class="eyebrow">UNIFIED AUDIO ENGINE · MUSIC + AMBIENT LAYERS</span>
+            <h1>Sound Studio</h1>
           </div>
-          <div class="sound-master-controls">
-            <button class="btn-outline" id="miku-stop-btn" disabled>Stop Miku Radio</button>
-            <button class="btn-outline" id="sound-play-toggle">
-              <svg viewBox="0 0 24 24" class="icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span id="sound-play-label">Enable Ambient</span>
+          <div class="master-audio-bar">
+            <button class="squash-switch-wrap active" id="master-mute-btn" title="Master Audio On/Off (M)">
+              <span class="squash-label" id="master-mute-label">Audio</span>
+              <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
             </button>
+            <div class="master-vol-wrap">
+              <span class="strip-label">MASTER</span>
+              <input type="range" id="master-vol-slider" class="channel-slider master-slider" min="0" max="100" value="85" aria-label="Master Volume">
+              <span class="channel-pct" id="master-vol-pct">85%</span>
+            </div>
           </div>
         </div>
 
-        <!-- Miku Study Radio Deck -->
+        <!-- Custom Native Shiori Audio Deck (Zero YouTube UI!) -->
         <div class="miku-radio-grid">
-          <div class="miku-player-card">
-            <div class="miku-stage" id="miku-stage">
-              <div class="miku-placeholder" id="miku-placeholder">
-                <img src="assets/gallery/miku-melody.jpg" alt="Hatsune Miku">
-                <div class="miku-placeholder-overlay">
-                  <span class="eyebrow">HATSUNE MIKU STUDY RADIO</span>
-                  <h3>Pick a study mix to stream</h3>
-                  <p>Layer ambient rain or vinyl underneath while you work.</p>
+          <div class="shiori-deck-card">
+            <div class="deck-top-row">
+              <div class="deck-cover-wrap skeleton-shell" id="deck-cover-shell" data-velocity-tilt="9">
+                <div class="skeleton-shimmer" aria-hidden="true"></div>
+                <img id="deck-cover-img" src="assets/gallery/miku-melody.jpg" alt="Track cover">
+                <div class="vinyl-ring" aria-hidden="true"></div>
+              </div>
+
+              <div class="deck-meta-col">
+                <span class="deck-status-pill" id="deck-status-pill">READY</span>
+                <h2 class="deck-title" id="miku-now-title">Select a focus track</h2>
+                <p class="deck-artist" id="miku-now-artist">Summer piano, haruka nakamura, Miku &amp; more</p>
+
+                <!-- Custom Transport Controls -->
+                <div class="deck-transport">
+                  <button class="ctrl-secondary" id="miku-prev-btn" data-magnetic="0.2" title="Previous track" aria-label="Previous track">
+                    <svg viewBox="0 0 24 24" class="icon"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
+                  </button>
+                  <button class="ctrl-primary deck-play-btn" id="deck-play-btn" data-magnetic="0.24" aria-label="Play or pause track">
+                    <svg viewBox="0 0 24 24" class="icon" id="deck-play-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span id="deck-play-label">Play</span>
+                  </button>
+                  <button class="ctrl-secondary" id="miku-next-btn" data-magnetic="0.2" title="Next track" aria-label="Next track">
+                    <svg viewBox="0 0 24 24" class="icon"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+                  </button>
+                  <button class="squash-switch-wrap compact-switch" id="deck-loop-btn" title="Loop current track">
+                    <span class="squash-label">Loop</span>
+                    <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+                  </button>
                 </div>
               </div>
-              <iframe id="miku-iframe" class="miku-iframe hidden"
-                      title="Miku Study Radio Player"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowfullscreen></iframe>
             </div>
-            <div class="miku-now-bar">
-              <div class="miku-now-info">
-                <strong id="miku-now-title">Ready to stream</strong>
-                <small id="miku-now-artist">Select a track on the right</small>
+
+            <!-- Custom Seek Scrubber -->
+            <div class="deck-scrubber-wrap">
+              <span class="time-code" id="deck-cur-time">00:00</span>
+              <div class="deck-scrubber" id="deck-scrubber" role="slider" aria-label="Track progress" tabindex="0">
+                <div class="deck-scrubber-fill" id="deck-scrubber-fill"></div>
               </div>
-              <div class="miku-now-btns">
-                <button class="art-nav-btn" id="miku-prev-btn" title="Previous track" aria-label="Previous track">
-                  <svg viewBox="0 0 24 24" class="icon"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
-                </button>
-                <button class="art-nav-btn" id="miku-next-btn" title="Next track" aria-label="Next track">
-                  <svg viewBox="0 0 24 24" class="icon"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
-                </button>
-              </div>
+              <span class="time-code" id="deck-dur-time">00:00</span>
+            </div>
+
+            <!-- Live Unified Visualizer -->
+            <div class="deck-vis-wrap">
+              <canvas id="audio-visualizer" width="620" height="44"></canvas>
             </div>
           </div>
 
           <div class="miku-playlist-card">
             <div class="pane-label">
-              <span>CURATED MIKU STUDY MIXES</span>
-              <span id="miku-track-count">5 tracks</span>
+              <span>CURATED FOCUS COLLECTION</span>
+              <span id="miku-track-count">17 tracks</span>
+            </div>
+            <div class="radio-filters" id="radio-filters" data-glide>
+              <button type="button" class="dur-chip active" data-tag="All">All</button>
+              <button type="button" class="dur-chip" data-tag="Summer">Summer</button>
+              <button type="button" class="dur-chip" data-tag="Haruka">Haruka</button>
+              <button type="button" class="dur-chip" data-tag="Miku">Miku</button>
+              <button type="button" class="dur-chip" data-tag="Serene">Serene</button>
             </div>
             <div class="miku-track-list" id="miku-track-list"></div>
             <form class="add-track-form" id="add-track-form" autocomplete="off">
-              <input type="text" id="custom-yt-url" placeholder="Paste YouTube URL or video ID..." required>
-              <input type="text" id="custom-yt-title" placeholder="Track name (optional)">
+              <input type="text" id="custom-yt-url" placeholder="Add YouTube URL or ID..." required>
+              <input type="text" id="custom-yt-title" placeholder="Title (optional)">
               <button type="submit" class="btn-outline">Add</button>
             </form>
           </div>
         </div>
 
-        <!-- Procedural Ambient Layer -->
+        <!-- Unified 6-Channel Mixer (Music + 5 Ambient Layers) -->
         <div class="section-divider-label">
-          <span>AMBIENT LAYER · MIX UNDERNEATH MIKU RADIO</span>
-          <span id="active-sound-label">Silent</span>
+          <span>UNIFIED SOUNDSCAPE MIXER · ALL CHANNELS SCALED BY MASTER VOLUME</span>
+          <span id="active-sound-label">Music Ready</span>
         </div>
 
         <div class="presets-row" id="sound-presets">
@@ -295,51 +327,54 @@
           </button>
           <button class="preset-card" data-preset="silence">
             <span class="preset-jp">無音</span>
-            <strong>Mute Ambient</strong>
-            <small>Silence all layers</small>
+            <strong>Clear Ambient</strong>
+            <small>Music only</small>
           </button>
         </div>
 
-        <div class="mixer-grid" id="mixer-grid">
+        <div class="mixer-grid unified-6" id="mixer-grid">
+          <div class="channel-card music-channel active" data-channel="music">
+            <div class="channel-top">
+              <div><h3>Music</h3><p>Active focus track</p></div>
+              <span class="channel-pct" id="pct-music">80%</span>
+            </div>
+            <input type="range" class="channel-slider" id="music-vol-slider" data-channel="music" min="0" max="100" value="80" aria-label="Music volume">
+          </div>
           <div class="channel-card" data-channel="rain">
             <div class="channel-top">
-              <div><h3>Rain</h3><p>Filtered garden rainfall</p></div>
+              <div><h3>Rain</h3><p>Garden rainfall</p></div>
               <span class="channel-pct" id="pct-rain">0%</span>
             </div>
             <input type="range" class="channel-slider" data-channel="rain" min="0" max="100" value="0" aria-label="Rain volume">
           </div>
           <div class="channel-card" data-channel="wind">
             <div class="channel-top">
-              <div><h3>Night Breeze</h3><p>Soft drifting air</p></div>
+              <div><h3>Breeze</h3><p>Drifting air</p></div>
               <span class="channel-pct" id="pct-wind">0%</span>
             </div>
             <input type="range" class="channel-slider" data-channel="wind" min="0" max="100" value="0" aria-label="Night Breeze volume">
           </div>
           <div class="channel-card" data-channel="vinyl">
             <div class="channel-top">
-              <div><h3>Warm Vinyl</h3><p>Analog room crackle</p></div>
+              <div><h3>Vinyl</h3><p>Analog crackle</p></div>
               <span class="channel-pct" id="pct-vinyl">0%</span>
             </div>
             <input type="range" class="channel-slider" data-channel="vinyl" min="0" max="100" value="0" aria-label="Warm Vinyl volume">
           </div>
           <div class="channel-card" data-channel="drone">
             <div class="channel-top">
-              <div><h3>Harmonic Drone</h3><p>Velvet focus resonance</p></div>
+              <div><h3>Drone</h3><p>Warm resonance</p></div>
               <span class="channel-pct" id="pct-drone">0%</span>
             </div>
             <input type="range" class="channel-slider" data-channel="drone" min="0" max="100" value="0" aria-label="Harmonic Drone volume">
           </div>
           <div class="channel-card" data-channel="chimes">
             <div class="channel-top">
-              <div><h3>Glass Chimes</h3><p>Pentatonic fūrin bells</p></div>
+              <div><h3>Chimes</h3><p>Fūrin bells</p></div>
               <span class="channel-pct" id="pct-chimes">0%</span>
             </div>
             <input type="range" class="channel-slider" data-channel="chimes" min="0" max="100" value="0" aria-label="Glass Chimes volume">
           </div>
-        </div>
-
-        <div class="visualizer-bar">
-          <canvas id="audio-visualizer" width="900" height="54"></canvas>
         </div>
       </section>
 
@@ -383,7 +418,7 @@
               <div class="goal-track"><div class="goal-fill" id="deck-mastery-fill"></div></div>
             </div>
 
-            <div class="flashcard-scene" id="flashcard-scene" tabindex="0" role="button" aria-label="Flip flashcard">
+            <div class="flashcard-scene" id="flashcard-scene" data-velocity-tilt="8" tabindex="0" role="button" aria-label="Flip flashcard">
               <div class="flashcard" id="flashcard">
                 <div class="flashcard-face flashcard-front">
                   <span class="card-badge" id="card-index-badge">CARD 1 / 5</span>
@@ -533,6 +568,22 @@
     </div>
   </div>
 
+  <!-- ORIGIN-AWARE QUICK STUDIO MENU -->
+  <div class="origin-menu hidden" id="origin-menu" role="menu">
+    <div class="origin-menu-header">QUICK STUDIO</div>
+    <button class="origin-menu-item" data-action="toggle-timer" role="menuitem"><span>Start / Pause Timer</span><kbd>Space</kbd></button>
+    <button class="origin-menu-item" data-action="toggle-music" role="menuitem"><span>Play / Pause Music</span><kbd>P</kbd></button>
+    <button class="origin-menu-item" data-action="next-track" role="menuitem"><span>Next Focus Track</span><kbd>N</kbd></button>
+    <button class="origin-menu-item" data-action="toggle-mute" role="menuitem"><span>Master Mute / Unmute</span><kbd>M</kbd></button>
+    <div class="origin-menu-sep"></div>
+    <button class="origin-menu-item" data-action="next-scene" role="menuitem"><span>Cycle Artwork Scene</span><kbd>→</kbd></button>
+    <button class="origin-menu-item" data-action="zen" role="menuitem"><span>Toggle Zen Mode</span><kbd>Z</kbd></button>
+    <button class="origin-menu-item" data-action="breathe" role="menuitem"><span>Breathing Reset</span><kbd>B</kbd></button>
+  </div>
+
+  <!-- HIDDEN HEADLESS AUDIO ENGINE HOST (NO VISIBLE YOUTUBE UI) -->
+  <div class="yt-headless-wrap" aria-hidden="true"><div id="yt-headless-host"></div></div>
+
   <!-- TOAST NOTIFICATION -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
@@ -544,6 +595,8 @@
   <script src="js/scenes.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/radio.js"></script>
+  <script src="js/motion.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
