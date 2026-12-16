@@ -83,3 +83,12 @@ npm start
 ├── assets/gallery/      # High-resolution portrait artwork collection
 └── screenshots/         # App preview screenshots
 ```
+
+---
+
+## Credits & Artwork Disclaimer
+
+- **Artwork & Icons:** I do **not** own any of the illustrations used in `assets/gallery/`, `assets/icon.*`, or the screenshots above. All images were collected from **Pinterest** and **X (Twitter)** for personal, non-commercial use only. All rights belong strictly to their respective original artists and copyright holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, and Takehiko Inoue / *Vagabond*).
+- **Music & Characters:** Hatsune Miku and all embedded *STUDY WITH MIKU* / Vocaloid music streams belong to **Crypton Future Media, Inc.** and their respective creators on YouTube.
+- **Credit or Removal:** If you are the artist or rights holder of any image in this repository and would like proper attribution added or your artwork removed, please open an issue on this repository and it will be updated or taken down promptly.
+
