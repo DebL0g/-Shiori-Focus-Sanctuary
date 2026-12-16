@@ -4,6 +4,8 @@ window.ShioriAudio = (() => {
   let masterGain = null;
   let analyser = null;
   let isEnabled = false;
+  let masterVolume = 85;
+  let masterMuted = false;
   let chimeTimer = null;
 
   const volumes = {
@@ -190,11 +192,23 @@ window.ShioriAudio = (() => {
   function applyGains() {
     if (!ctx) return;
     const now = ctx.currentTime;
+    const masterScale = masterMuted ? 0 : masterVolume / 100;
+    masterGain.gain.setTargetAtTime(masterScale * 0.92, now, 0.12);
     const scales = { rain: 0.45, wind: 0.35, vinyl: 0.32, drone: 0.38, chimes: 0.45 };
     for (const key of Object.keys(volumes)) {
       const target = isEnabled ? (volumes[key] / 100) * scales[key] : 0;
-      channelGains[key].gain.setTargetAtTime(target, now, 0.18);
+      channelGains[key].gain.setTargetAtTime(target, now, 0.16);
     }
+  }
+
+  function setMasterVolume(val) {
+    masterVolume = Math.max(0, Math.min(100, Number(val) || 0));
+    applyGains();
+  }
+
+  function setMasterMuted(muted) {
+    masterMuted = Boolean(muted);
+    applyGains();
   }
 
   async function ensureStarted() {
@@ -295,10 +309,12 @@ window.ShioriAudio = (() => {
     volumes,
     toggleEnabled,
     setChannel,
+    setMasterVolume,
+    setMasterMuted,
     applyPreset,
     getActiveSummary,
     playCompletionChime,
     getFrequencyData,
-    isPlaying: () => isEnabled && Object.values(volumes).some((v) => v > 0),
+    isPlaying: () => isEnabled && !masterMuted && Object.values(volumes).some((v) => v > 0),
   };
 })();
