@@ -3,91 +3,111 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.youtube.com https://s.ytimg.com; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com;">
+        content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.youtube.com https://s.ytimg.com; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com;">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Shiori — Focus Sanctuary</title>
+  <title>Shiori — Cozy Edo Focus Sanctuary</title>
   <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Kiwi+Maru:wght@400;500&family=Shippori+Mincho:wght@400;600&family=Silkscreen:wght@400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Dynamic atmospheric backdrop -->
+  <!-- Layered Cozy Backdrop: Warm Artwork Wash + Washi Veil + Floating Pixel Canvas -->
   <div class="backdrop" id="backdrop" aria-hidden="true"></div>
-  <div class="backdrop-grain" aria-hidden="true"></div>
+  <div class="washi-veil" aria-hidden="true"></div>
+  <canvas id="creative-canvas" class="creative-canvas" aria-hidden="true"></canvas>
+  <!-- Foreground Overlapping Pixel-Art Corner Illustrations (visible on ALL tabs, click-through) -->
+  <canvas id="pixel-overlay" class="pixel-overlay" aria-hidden="true"></canvas>
 
   <div class="app-shell" id="app-shell">
-    <!-- Custom Frameless Titlebar -->
-    <header class="titlebar">
-      <div class="brand">
-        <span class="brand-kanji" aria-hidden="true">栞</span>
-        <span class="brand-name">SHIORI</span>
-        <span class="brand-divider" aria-hidden="true">/</span>
-        <span class="brand-scene" id="titlebar-scene">Miku Melody</span>
+    <!-- COZY FLOATING SHOJI HEADER BAR -->
+    <header class="shoji-bar">
+      <div class="bar-pill bar-left">
+        <div class="brand">
+          <span class="brand-kanji" aria-hidden="true">栞</span>
+          <span class="brand-name">Shiori</span>
+        </div>
+        <span class="bar-sep" aria-hidden="true">·</span>
+        <nav class="nav-tabs" id="nav-tabs" data-glide aria-label="Sanctuary rooms">
+          <button class="nav-tab active" data-view="sanctuary">
+            <span class="ws-kanji">一</span><span>Sanctuary</span>
+          </button>
+          <button class="nav-tab" data-view="soundscape">
+            <span class="ws-kanji">二</span><span>Sound</span>
+          </button>
+          <button class="nav-tab" data-view="recall">
+            <span class="ws-kanji">三</span><span>Recall</span>
+          </button>
+          <button class="nav-tab" data-view="gallery">
+            <span class="ws-kanji">四</span><span>Gallery</span>
+          </button>
+          <button class="nav-tab" data-view="rhythm">
+            <span class="ws-kanji">五</span><span>Rhythm</span>
+          </button>
+        </nav>
       </div>
 
-      <nav class="nav-tabs" id="nav-tabs" data-glide aria-label="Workspace views">
-        <button class="nav-tab active" data-view="sanctuary">
-          <svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          <span>Sanctuary</span>
+      <div class="bar-pill bar-center">
+        <span class="eww-clock" id="eww-clock">00:00</span>
+        <span class="bar-sep" aria-hidden="true">✿</span>
+        <span class="brand-scene" id="titlebar-scene">Miku Melody</span>
+        <button class="canvas-mode-btn" id="creative-mode-btn" title="Switch background art style (G)">
+          <span id="creative-mode-label">PIXEL</span>
         </button>
-        <button class="nav-tab" data-view="soundscape">
-          <svg viewBox="0 0 24 24" class="icon"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <span>Sound Studio</span>
-        </button>
-        <button class="nav-tab" data-view="recall">
-          <svg viewBox="0 0 24 24" class="icon"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h11a2 2 0 0 1 2 2v11"/></svg>
-          <span>Recall</span>
-        </button>
-        <button class="nav-tab" data-view="gallery">
-          <svg viewBox="0 0 24 24" class="icon"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-          <span>Gallery</span>
-        </button>
-        <button class="nav-tab" data-view="rhythm">
-          <svg viewBox="0 0 24 24" class="icon"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
-          <span>Rhythm</span>
-        </button>
-      </nav>
+      </div>
 
-      <div class="win-controls">
-        <button id="quick-menu-btn" class="win-btn" data-magnetic="0.22" title="Quick Studio Menu (or Right-Click)" aria-label="Quick Studio Menu">
-          <svg viewBox="0 0 24 24" class="icon"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
-        </button>
-        <button id="audio-quick-btn" class="win-btn" title="Master Mute / Unmute (M)" aria-label="Toggle master audio">
-          <svg viewBox="0 0 24 24" class="icon"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-        </button>
-        <button id="compact-btn" class="win-btn" title="Compact desk widget" aria-label="Toggle compact mode">
-          <svg viewBox="0 0 24 24" class="icon"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
-        </button>
-        <button id="pin-btn" class="win-btn" title="Keep on top" aria-label="Keep on top">
-          <svg viewBox="0 0 24 24" class="icon"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>
-        </button>
-        <button id="min-btn" class="win-btn" title="Minimize" aria-label="Minimize">
-          <svg viewBox="0 0 24 24" class="icon"><path d="M5 12h14"/></svg>
-        </button>
-        <button id="max-btn" class="win-btn" title="Maximize" aria-label="Maximize">
-          <svg viewBox="0 0 24 24" class="icon"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
-        </button>
-        <button id="close-btn" class="win-btn close" title="Close" aria-label="Close">
-          <svg viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
+      <div class="bar-pill bar-right">
+        <div class="win-controls">
+          <button id="quick-menu-btn" class="win-btn" data-magnetic="0.22" title="Quick Menu (or Right-Click)" aria-label="Quick Menu">
+            <svg viewBox="0 0 24 24" class="icon"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+          </button>
+          <button id="audio-quick-btn" class="win-btn" title="Master Mute / Unmute (M)" aria-label="Toggle master audio">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <button id="compact-btn" class="win-btn" title="Compact desk companion" aria-label="Toggle compact mode">
+            <svg viewBox="0 0 24 24" class="icon"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg>
+          </button>
+          <button id="pin-btn" class="win-btn" title="Keep on top" aria-label="Keep on top">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3z"/></svg>
+          </button>
+          <button id="min-btn" class="win-btn" title="Minimize" aria-label="Minimize">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M5 12h14"/></svg>
+          </button>
+          <button id="max-btn" class="win-btn" title="Maximize" aria-label="Maximize">
+            <svg viewBox="0 0 24 24" class="icon"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+          </button>
+          <button id="close-btn" class="win-btn close" title="Close" aria-label="Close">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- Main Workspace -->
+    <!-- Main Cozy Workspace -->
     <main class="workspace">
 
-      <!-- VIEW 1: SANCTUARY (DEEP FOCUS STUDIO) -->
+      <!-- VIEW 1: SANCTUARY -->
       <section class="view active" id="view-sanctuary" aria-label="Focus Sanctuary">
         <div class="sanctuary-grid">
-          <!-- Left Editorial Art Frame -->
-          <aside class="art-stage" id="art-stage">
+          <!-- Left Scroll-Frame Artwork -->
+          <aside class="shoji-panel art-stage" id="art-stage">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">✿ <span id="art-coord">Sapporo Conservatory</span></span>
+              <span class="ribbon-pixel-tag" id="pixel-motif-label">Notes &amp; Blooms</span>
+            </div>
+
             <div class="art-frame skeleton-shell" id="hero-art-shell" data-velocity-tilt="7">
               <div class="skeleton-shimmer" aria-hidden="true"></div>
-              <img id="hero-art-img" src="assets/gallery/miku-melody.jpg" alt="Current sanctuary artwork">
+              <img id="hero-art-img" src="assets/gallery/miku-melody.jpg" alt="Current sanctuary artwork" decoding="async">
               <div class="art-vignette"></div>
 
               <div class="art-meta-top">
-                <span class="coord-tag" id="art-coord">43.0618° N · 141.3545° E</span>
-                <button class="zen-toggle-btn" id="zen-btn" data-magnetic="0.24" title="Toggle Zen Mode (Z)">
+                <!-- Interactive Traditional Edo Hanko Stamp -->
+                <button class="hanko-stamp" id="hanko-stamp" title="Tap to stamp your focus mood">
+                  <span id="hanko-glyph">旋律</span>
+                </button>
+                <button class="zen-toggle-btn" id="zen-btn" data-magnetic="0.24" title="Enter Zen View (Z)">
                   <svg viewBox="0 0 24 24" class="icon"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
                   <span>Zen</span>
                 </button>
@@ -97,13 +117,13 @@
                 <div class="art-titles">
                   <span class="art-jp" id="art-jp">初音ミク · 旋律</span>
                   <h2 class="art-title" id="art-title">Miku Melody</h2>
-                  <p class="art-quote" id="art-quote">Find the rhythm where focus feels effortless.</p>
+                  <p class="art-quote" id="art-quote">Find the gentle cadence where focus feels like song.</p>
                 </div>
                 <div class="art-nav">
                   <button class="art-nav-btn" id="prev-scene-btn" title="Previous artwork" aria-label="Previous artwork">
                     <svg viewBox="0 0 24 24" class="icon"><path d="M15 18l-6-6 6-6"/></svg>
                   </button>
-                  <span class="art-index" id="art-index">01 / 12</span>
+                  <span class="art-index" id="art-index">01/12</span>
                   <button class="art-nav-btn" id="next-scene-btn" title="Next artwork" aria-label="Next artwork">
                     <svg viewBox="0 0 24 24" class="icon"><path d="M9 18l6-6-6-6"/></svg>
                   </button>
@@ -112,175 +132,275 @@
             </div>
           </aside>
 
-          <!-- Right Focus Console -->
-          <div class="focus-console">
-            <!-- Mode Switcher + Auto-Cycle Squash Toggle -->
-            <div class="console-top-row">
-              <div class="mode-bar" id="mode-bar" data-glide>
-                <button class="mode-pill active" data-mode="focus">Deep Focus</button>
-                <button class="mode-pill" data-mode="short">Short Rest</button>
-                <button class="mode-pill" data-mode="long">Long Rest</button>
-                <button class="mode-pill" data-mode="flow">Flow ∞</button>
-              </div>
-              <button class="squash-switch-wrap" id="auto-cycle-btn" title="Auto-cycle Focus &amp; Rest">
-                <span class="squash-label">Auto</span>
-                <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
-              </button>
+          <!-- Right Translucent Cozy Study Desk -->
+          <div class="shoji-panel focus-console">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">❖ Quiet Study Desk</span>
+              <span class="ribbon-seal" id="tmux-mode">At Rest</span>
             </div>
 
-            <!-- Orbital Timer -->
-            <div class="timer-stage">
-              <div class="orbital-wrap" id="orbital-wrap">
-                <svg class="orbital-svg" viewBox="0 0 280 280" aria-hidden="true">
-                  <circle class="orbit-hairline" cx="140" cy="140" r="132" stroke-dasharray="2 6"/>
-                  <circle class="orbit-track" cx="140" cy="140" r="118"/>
-                  <circle class="orbit-progress" id="orbit-progress" cx="140" cy="140" r="118"/>
-                  <circle class="orbit-inner-hairline" cx="140" cy="140" r="102"/>
-                </svg>
+            <div class="console-body">
+              <div class="console-top-row">
+                <div class="mode-bar" id="mode-bar" data-glide>
+                  <button class="mode-pill active" data-mode="focus">Deep Focus</button>
+                  <button class="mode-pill" data-mode="short">Tea Break</button>
+                  <button class="mode-pill" data-mode="long">Long Rest</button>
+                  <button class="mode-pill" data-mode="flow">Flow ∞</button>
+                </div>
+                <button class="squash-switch-wrap" id="auto-cycle-btn" title="Automatically alternate Focus and Tea Break">
+                  <span class="squash-label">Auto</span>
+                  <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+                </button>
+              </div>
 
-                <div class="timer-center">
-                  <span class="timer-status" id="timer-status">READY TO IMMERSE</span>
-                  <div class="timer-readout" id="timer-readout">25:00</div>
-                  <div class="duration-presets" id="duration-presets">
-                    <button class="dur-chip" data-mins="15">15m</button>
-                    <button class="dur-chip active" data-mins="25">25m</button>
-                    <button class="dur-chip" data-mins="50">50m</button>
-                    <button class="dur-chip" data-mins="90">90m</button>
+              <!-- Warm Lantern Orbital Timer + Clean Gliding Duration Bar -->
+              <div class="timer-stage">
+                <div class="orbital-wrap" id="orbital-wrap">
+                  <svg class="orbital-svg" viewBox="0 0 280 280" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="edoRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="var(--accent)"/>
+                        <stop offset="100%" stop-color="var(--accent-2)"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="orbit-hairline" cx="140" cy="140" r="132" stroke-dasharray="2 7"/>
+                    <circle class="orbit-track" cx="140" cy="140" r="118"/>
+                    <circle class="orbit-progress" id="orbit-progress" cx="140" cy="140" r="118"/>
+                    <circle class="orbit-inner-hairline" cx="140" cy="140" r="102"/>
+                  </svg>
+
+                  <div class="timer-center">
+                    <span class="timer-status" id="timer-status">Ready to Immerse</span>
+                    <div class="timer-readout" id="timer-readout">25:00</div>
+                  </div>
+                </div>
+
+                <div class="duration-presets duration-pill-bar" id="duration-presets" data-glide>
+                  <button class="dur-chip" data-mins="15">15m</button>
+                  <button class="dur-chip active" data-mins="25">25m</button>
+                  <button class="dur-chip" data-mins="50">50m</button>
+                  <button class="dur-chip" data-mins="90">90m</button>
+                </div>
+              </div>
+
+              <!-- Cozy Intention Note -->
+              <div class="intention-box">
+                <div class="intention-input-row">
+                  <span class="lantern-dot" aria-hidden="true"></span>
+                  <input type="text" id="intention-input" maxlength="90"
+                         placeholder="Write one gentle intention for this session..." autocomplete="off">
+                </div>
+                <div class="craft-tags" id="craft-tags" aria-label="Craft category">
+                  <button class="craft-chip active" data-craft="Study">Study</button>
+                  <button class="craft-chip" data-craft="Create">Create</button>
+                  <button class="craft-chip" data-craft="Code">Code</button>
+                  <button class="craft-chip" data-craft="Read">Read</button>
+                  <button class="craft-chip" data-craft="Write">Write</button>
+                  <button class="craft-chip" data-craft="Recall">Recall</button>
+                </div>
+              </div>
+
+              <!-- Primary Controls -->
+              <div class="controls-row">
+                <button class="ctrl-secondary" id="reset-btn" title="Reset timer (R)" aria-label="Reset timer">
+                  <svg viewBox="0 0 24 24" class="icon"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+
+                <button class="ctrl-primary" id="start-btn" data-magnetic="0.22">
+                  <svg viewBox="0 0 24 24" class="icon" id="start-btn-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  <span id="start-btn-label">Begin Focus</span>
+                </button>
+
+                <button class="ctrl-secondary" id="complete-btn" title="Finish &amp; archive session early" aria-label="Finish and archive session">
+                  <svg viewBox="0 0 24 24" class="icon"><path d="M20 6L9 17l-5-5"/></svg>
+                </button>
+
+                <button class="ctrl-secondary" id="breathe-open-btn" title="Breathing pause (B)" aria-label="Breathing pause">
+                  <svg viewBox="0 0 24 24" class="icon"><path d="M12 22c4-4 6-7.5 6-11a6 6 0 1 0-12 0c0 3.5 2 7 6 11z"/></svg>
+                </button>
+              </div>
+
+              <!-- Main-Page Mode-Unique ASCII / Dot-Matrix Visualizer -->
+              <div class="sanctuary-vis-strip">
+                <canvas id="sanctuary-visualizer" width="520" height="28"></canvas>
+              </div>
+
+              <!-- Daily Progress + Sound Mini-Pill -->
+              <div class="sanctuary-footer">
+                <div class="goal-bar-wrap">
+                  <div class="goal-bar-top">
+                    <span class="strip-label">Today <strong id="today-minutes">0m</strong> / <span id="goal-target-label">120m</span></span>
+                    <span class="strip-label"><strong id="streak-days">0d</strong> streak · <strong id="today-sessions">0</strong> sessions</span>
+                  </div>
+                  <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
+                </div>
+
+                <button class="miku-mini-pill" id="miku-mini-pill" title="Open Sound Parlor">
+                  <span class="mini-eq" id="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+                  <span class="mini-track-name" id="mini-track-name">Sound Parlor</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hyprland-Style Auto-Tiling Side Pane inside Zen Mode (Sound / Gallery / Stats) -->
+          <aside class="shoji-panel zen-tile-pane hidden" id="zen-tile-pane" aria-label="Zen Tiled Window">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament" id="zen-tile-title">♫ Zen Sound</span>
+              <button class="zen-tile-close" id="zen-tile-close" aria-label="Close tiled pane">×</button>
+            </div>
+            <div class="zen-tile-body">
+              <!-- Sound Pane -->
+              <div class="zen-subpane" id="zen-pane-sound">
+                <div class="zen-music-head">
+                  <img id="zen-music-cover" src="assets/gallery/miku-melody.jpg" alt="">
+                  <div class="zen-music-meta">
+                    <strong id="zen-music-title">Select a melody</strong>
+                    <small id="zen-music-artist">Sound Parlor</small>
+                  </div>
+                </div>
+                <div class="zen-music-controls">
+                  <button class="ctrl-secondary small-round" id="zen-prev-btn" title="Previous track" aria-label="Previous track">
+                    <svg viewBox="0 0 24 24" class="icon"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
+                  </button>
+                  <button class="ctrl-primary zen-play-btn" id="zen-play-btn" aria-label="Play or pause">
+                    <svg viewBox="0 0 24 24" class="icon" id="zen-play-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span id="zen-play-label">Play</span>
+                  </button>
+                  <button class="ctrl-secondary small-round" id="zen-next-btn" title="Next track" aria-label="Next track">
+                    <svg viewBox="0 0 24 24" class="icon"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+                  </button>
+                </div>
+                <div class="zen-vol-row">
+                  <span class="strip-label">Master</span>
+                  <input type="range" id="zen-vol-slider" class="channel-slider" min="0" max="100" value="85" aria-label="Master Volume">
+                  <span class="channel-pct" id="zen-vol-pct">85%</span>
+                </div>
+                <div class="zen-amb-row" id="zen-amb-row">
+                  <button class="dur-chip" data-preset="rainy-garden">Rain</button>
+                  <button class="dur-chip" data-preset="midnight-desk">Study</button>
+                  <button class="dur-chip" data-preset="temple-wind">Chimes</button>
+                  <button class="dur-chip" data-preset="silence">Off</button>
+                </div>
+                <div class="zen-mini-tracks" id="zen-mini-tracks"></div>
+              </div>
+
+              <!-- Gallery Pane -->
+              <div class="zen-subpane hidden" id="zen-pane-gallery">
+                <div class="zen-mini-gallery" id="zen-mini-gallery"></div>
+              </div>
+
+              <!-- Stats Pane -->
+              <div class="zen-subpane hidden" id="zen-pane-stats">
+                <div class="zen-stats-stack">
+                  <div class="zen-stat-box">
+                    <span class="kpi-label">Today's Focus</span>
+                    <strong class="kpi-value" id="zen-stat-today">0m / 120m</strong>
+                  </div>
+                  <div class="zen-stat-box">
+                    <span class="kpi-label">Total Deep Time</span>
+                    <strong class="kpi-value" id="zen-stat-total">0h 0m</strong>
+                  </div>
+                  <div class="zen-stat-box">
+                    <span class="kpi-label">Current Streak</span>
+                    <strong class="kpi-value" id="zen-stat-streak">0 days</strong>
+                  </div>
+                  <div class="zen-stat-box">
+                    <span class="kpi-label">Favorite Craft</span>
+                    <strong class="kpi-value" id="zen-stat-craft">—</strong>
                   </div>
                 </div>
               </div>
             </div>
-
-            <!-- Single Mindful Intention Anchor -->
-            <div class="intention-box">
-              <div class="intention-input-row">
-                <span class="intention-dot" aria-hidden="true"></span>
-                <input type="text" id="intention-input" maxlength="90"
-                       placeholder="Set one intention for this block..." autocomplete="off">
-              </div>
-              <div class="craft-tags" id="craft-tags" aria-label="Craft category">
-                <button class="craft-chip active" data-craft="Study">Study</button>
-                <button class="craft-chip" data-craft="Create">Create</button>
-                <button class="craft-chip" data-craft="Code">Code</button>
-                <button class="craft-chip" data-craft="Read">Read</button>
-                <button class="craft-chip" data-craft="Write">Write</button>
-                <button class="craft-chip" data-craft="Recall">Recall</button>
-              </div>
-            </div>
-
-            <!-- Primary Controls -->
-            <div class="controls-row">
-              <button class="ctrl-secondary" id="reset-btn" title="Reset timer (R)" aria-label="Reset timer">
-                <svg viewBox="0 0 24 24" class="icon"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-              </button>
-
-              <button class="ctrl-primary" id="start-btn" data-magnetic="0.22">
-                <svg viewBox="0 0 24 24" class="icon" id="start-btn-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                <span id="start-btn-label">Begin Focus</span>
-              </button>
-
-              <button class="ctrl-secondary" id="complete-btn" title="Finish &amp; archive block early" aria-label="Finish and archive block">
-                <svg viewBox="0 0 24 24" class="icon"><path d="M20 6L9 17l-5-5"/></svg>
-              </button>
-
-              <button class="ctrl-secondary" id="breathe-open-btn" title="Breathing reset" aria-label="Breathing reset">
-                <svg viewBox="0 0 24 24" class="icon"><path d="M12 22c4-4 6-7.5 6-11a6 6 0 1 0-12 0c0 3.5 2 7 6 11z"/></svg>
-              </button>
-            </div>
-
-            <!-- Daily Goal Bar + Miku Radio Mini-Bar -->
-            <div class="sanctuary-footer">
-              <div class="goal-bar-wrap">
-                <div class="goal-bar-top">
-                  <span class="strip-label">DAILY GOAL · <strong id="today-minutes">0m</strong> / <span id="goal-target-label">120m</span></span>
-                  <span class="strip-label">STREAK <strong id="streak-days">0d</strong> · <strong id="today-sessions">0</strong> BLOCKS</span>
-                </div>
-                <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
-              </div>
-
-              <button class="miku-mini-pill" id="miku-mini-pill" title="Open Miku Radio &amp; Sound">
-                <span class="mini-eq" id="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="mini-track-name" id="mini-track-name">Miku Radio · Off</span>
-              </button>
-            </div>
-          </div>
+          </aside>
         </div>
       </section>
 
-      <!-- VIEW 2: UNIFIED SOUND STUDIO (NATIVE SHIORI AUDIO DECK + UNIFIED MIXER) -->
-      <section class="view" id="view-soundscape" aria-label="Sound Studio">
+      <!-- VIEW 2: COZY SOUND PARLOR -->
+      <section class="view" id="view-soundscape" aria-label="Sound Parlor">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">UNIFIED AUDIO ENGINE · MUSIC + AMBIENT LAYERS</span>
-            <h1>Sound Studio</h1>
+            <span class="eyebrow">Music &amp; Gentle Ambience</span>
+            <h1>Sound Parlor</h1>
           </div>
           <div class="master-audio-bar">
+            <button class="squash-switch-wrap" id="music-quick-toggle" title="Turn Music On / Off">
+              <span class="squash-label">♫ Music</span>
+              <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+            </button>
+            <button class="squash-switch-wrap" id="ambient-quick-toggle" title="Turn Ambient On / Off">
+              <span class="squash-label">☁ Ambient</span>
+              <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+            </button>
             <button class="squash-switch-wrap active" id="master-mute-btn" title="Master Audio On/Off (M)">
-              <span class="squash-label" id="master-mute-label">Audio</span>
+              <span class="squash-label" id="master-mute-label">Master</span>
               <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
             </button>
             <div class="master-vol-wrap">
-              <span class="strip-label">MASTER</span>
               <input type="range" id="master-vol-slider" class="channel-slider master-slider" min="0" max="100" value="85" aria-label="Master Volume">
               <span class="channel-pct" id="master-vol-pct">85%</span>
             </div>
           </div>
         </div>
 
-        <!-- Custom Native Shiori Audio Deck (Zero YouTube UI!) -->
         <div class="miku-radio-grid">
-          <div class="shiori-deck-card">
-            <div class="deck-top-row">
-              <div class="deck-cover-wrap skeleton-shell" id="deck-cover-shell" data-velocity-tilt="9">
-                <div class="skeleton-shimmer" aria-hidden="true"></div>
-                <img id="deck-cover-img" src="assets/gallery/miku-melody.jpg" alt="Track cover">
-                <div class="vinyl-ring" aria-hidden="true"></div>
-              </div>
+          <!-- Native Shiori Vinyl Deck -->
+          <div class="shoji-panel shiori-deck-card">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">♫ Listening Deck</span>
+              <span class="deck-status-pill" id="deck-status-pill">Ready</span>
+            </div>
 
-              <div class="deck-meta-col">
-                <span class="deck-status-pill" id="deck-status-pill">READY</span>
-                <h2 class="deck-title" id="miku-now-title">Select a focus track</h2>
-                <p class="deck-artist" id="miku-now-artist">Summer piano, haruka nakamura, Miku &amp; more</p>
+            <div class="deck-inner">
+              <div class="deck-top-row">
+                <div class="deck-cover-wrap skeleton-shell" id="deck-cover-shell" data-velocity-tilt="9">
+                  <div class="skeleton-shimmer" aria-hidden="true"></div>
+                  <img id="deck-cover-img" src="assets/gallery/miku-melody.jpg" alt="Track cover" decoding="async">
+                  <div class="vinyl-ring" aria-hidden="true"></div>
+                </div>
 
-                <!-- Custom Transport Controls -->
-                <div class="deck-transport">
-                  <button class="ctrl-secondary" id="miku-prev-btn" data-magnetic="0.2" title="Previous track" aria-label="Previous track">
-                    <svg viewBox="0 0 24 24" class="icon"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
-                  </button>
-                  <button class="ctrl-primary deck-play-btn" id="deck-play-btn" data-magnetic="0.24" aria-label="Play or pause track">
-                    <svg viewBox="0 0 24 24" class="icon" id="deck-play-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                    <span id="deck-play-label">Play</span>
-                  </button>
-                  <button class="ctrl-secondary" id="miku-next-btn" data-magnetic="0.2" title="Next track" aria-label="Next track">
-                    <svg viewBox="0 0 24 24" class="icon"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
-                  </button>
-                  <button class="squash-switch-wrap compact-switch" id="deck-loop-btn" title="Loop current track">
-                    <span class="squash-label">Loop</span>
-                    <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
-                  </button>
+                <div class="deck-meta-col">
+                  <h2 class="deck-title" id="miku-now-title">Choose a melody</h2>
+                  <p class="deck-artist" id="miku-now-artist">Summer piano, haruka nakamura, Miku &amp; more</p>
+
+                  <div class="deck-transport">
+                    <button class="ctrl-secondary" id="miku-prev-btn" data-magnetic="0.2" title="Previous track" aria-label="Previous track">
+                      <svg viewBox="0 0 24 24" class="icon"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
+                    </button>
+                    <button class="ctrl-primary deck-play-btn" id="deck-play-btn" data-magnetic="0.24" aria-label="Play or pause track">
+                      <svg viewBox="0 0 24 24" class="icon" id="deck-play-icon"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      <span id="deck-play-label">Play</span>
+                    </button>
+                    <button class="ctrl-secondary" id="miku-next-btn" data-magnetic="0.2" title="Next track" aria-label="Next track">
+                      <svg viewBox="0 0 24 24" class="icon"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+                    </button>
+                    <button class="squash-switch-wrap compact-switch" id="deck-loop-btn" title="Loop current track">
+                      <span class="squash-label">Loop</span>
+                      <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Custom Seek Scrubber -->
-            <div class="deck-scrubber-wrap">
-              <span class="time-code" id="deck-cur-time">00:00</span>
-              <div class="deck-scrubber" id="deck-scrubber" role="slider" aria-label="Track progress" tabindex="0">
-                <div class="deck-scrubber-fill" id="deck-scrubber-fill"></div>
+              <div class="deck-scrubber-wrap">
+                <span class="time-code" id="deck-cur-time">00:00</span>
+                <div class="deck-scrubber" id="deck-scrubber" role="slider" aria-label="Track progress" tabindex="0">
+                  <div class="deck-scrubber-fill" id="deck-scrubber-fill"></div>
+                </div>
+                <span class="time-code" id="deck-dur-time">00:00</span>
               </div>
-              <span class="time-code" id="deck-dur-time">00:00</span>
-            </div>
 
-            <!-- Live Unified Visualizer -->
-            <div class="deck-vis-wrap">
-              <canvas id="audio-visualizer" width="620" height="44"></canvas>
+              <div class="deck-vis-wrap">
+                <canvas id="audio-visualizer" width="620" height="42"></canvas>
+              </div>
             </div>
           </div>
 
-          <div class="miku-playlist-card">
-            <div class="pane-label">
-              <span>CURATED FOCUS COLLECTION</span>
-              <span id="miku-track-count">17 tracks</span>
+          <!-- Curated Collection -->
+          <div class="shoji-panel miku-playlist-card">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">✿ Curated Records</span>
+              <span class="ribbon-meta" id="miku-track-count">17 tracks</span>
             </div>
             <div class="radio-filters" id="radio-filters" data-glide>
               <button type="button" class="dur-chip active" data-tag="All">All</button>
@@ -291,17 +411,16 @@
             </div>
             <div class="miku-track-list" id="miku-track-list"></div>
             <form class="add-track-form" id="add-track-form" autocomplete="off">
-              <input type="text" id="custom-yt-url" placeholder="Add YouTube URL or ID..." required>
+              <input type="text" id="custom-yt-url" placeholder="Add a YouTube link or ID..." required>
               <input type="text" id="custom-yt-title" placeholder="Title (optional)">
               <button type="submit" class="btn-outline">Add</button>
             </form>
           </div>
         </div>
 
-        <!-- Unified 6-Channel Mixer (Music + 5 Ambient Layers) -->
         <div class="section-divider-label">
-          <span>UNIFIED SOUNDSCAPE MIXER · ALL CHANNELS SCALED BY MASTER VOLUME</span>
-          <span id="active-sound-label">Music Ready</span>
+          <span>Soundscape Mixer · Blended under Master Volume</span>
+          <span id="active-sound-label">Ready</span>
         </div>
 
         <div class="presets-row" id="sound-presets">
@@ -333,56 +452,74 @@
         </div>
 
         <div class="mixer-grid unified-6" id="mixer-grid">
-          <div class="channel-card music-channel active" data-channel="music">
+          <div class="channel-card music-channel" data-channel="music" role="button" tabindex="0">
             <div class="channel-top">
-              <div><h3>Music</h3><p>Active focus track</p></div>
+              <div><h3>Music</h3><p>Click to play/pause</p></div>
+              <span class="channel-state-pill" id="state-music">OFF</span>
+            </div>
+            <div class="channel-slider-row">
+              <input type="range" class="channel-slider" id="music-vol-slider" data-channel="music" min="0" max="100" value="80" aria-label="Music volume">
               <span class="channel-pct" id="pct-music">80%</span>
             </div>
-            <input type="range" class="channel-slider" id="music-vol-slider" data-channel="music" min="0" max="100" value="80" aria-label="Music volume">
           </div>
-          <div class="channel-card" data-channel="rain">
+          <div class="channel-card" data-channel="rain" role="button" tabindex="0">
             <div class="channel-top">
-              <div><h3>Rain</h3><p>Garden rainfall</p></div>
+              <div><h3>Rain</h3><p>Click to toggle</p></div>
+              <span class="channel-state-pill" id="state-rain">OFF</span>
+            </div>
+            <div class="channel-slider-row">
+              <input type="range" class="channel-slider" data-channel="rain" min="0" max="100" value="0" aria-label="Rain volume">
               <span class="channel-pct" id="pct-rain">0%</span>
             </div>
-            <input type="range" class="channel-slider" data-channel="rain" min="0" max="100" value="0" aria-label="Rain volume">
           </div>
-          <div class="channel-card" data-channel="wind">
+          <div class="channel-card" data-channel="wind" role="button" tabindex="0">
             <div class="channel-top">
-              <div><h3>Breeze</h3><p>Drifting air</p></div>
+              <div><h3>Breeze</h3><p>Click to toggle</p></div>
+              <span class="channel-state-pill" id="state-wind">OFF</span>
+            </div>
+            <div class="channel-slider-row">
+              <input type="range" class="channel-slider" data-channel="wind" min="0" max="100" value="0" aria-label="Night Breeze volume">
               <span class="channel-pct" id="pct-wind">0%</span>
             </div>
-            <input type="range" class="channel-slider" data-channel="wind" min="0" max="100" value="0" aria-label="Night Breeze volume">
           </div>
-          <div class="channel-card" data-channel="vinyl">
+          <div class="channel-card" data-channel="vinyl" role="button" tabindex="0">
             <div class="channel-top">
-              <div><h3>Vinyl</h3><p>Analog crackle</p></div>
+              <div><h3>Vinyl</h3><p>Click to toggle</p></div>
+              <span class="channel-state-pill" id="state-vinyl">OFF</span>
+            </div>
+            <div class="channel-slider-row">
+              <input type="range" class="channel-slider" data-channel="vinyl" min="0" max="100" value="0" aria-label="Warm Vinyl volume">
               <span class="channel-pct" id="pct-vinyl">0%</span>
             </div>
-            <input type="range" class="channel-slider" data-channel="vinyl" min="0" max="100" value="0" aria-label="Warm Vinyl volume">
           </div>
-          <div class="channel-card" data-channel="drone">
+          <div class="channel-card" data-channel="drone" role="button" tabindex="0">
             <div class="channel-top">
-              <div><h3>Drone</h3><p>Warm resonance</p></div>
+              <div><h3>Drone</h3><p>Click to toggle</p></div>
+              <span class="channel-state-pill" id="state-drone">OFF</span>
+            </div>
+            <div class="channel-slider-row">
+              <input type="range" class="channel-slider" data-channel="drone" min="0" max="100" value="0" aria-label="Harmonic Drone volume">
               <span class="channel-pct" id="pct-drone">0%</span>
             </div>
-            <input type="range" class="channel-slider" data-channel="drone" min="0" max="100" value="0" aria-label="Harmonic Drone volume">
           </div>
-          <div class="channel-card" data-channel="chimes">
+          <div class="channel-card" data-channel="chimes" role="button" tabindex="0">
             <div class="channel-top">
-              <div><h3>Chimes</h3><p>Fūrin bells</p></div>
+              <div><h3>Chimes</h3><p>Click to toggle</p></div>
+              <span class="channel-state-pill" id="state-chimes">OFF</span>
+            </div>
+            <div class="channel-slider-row">
+              <input type="range" class="channel-slider" data-channel="chimes" min="0" max="100" value="0" aria-label="Glass Chimes volume">
               <span class="channel-pct" id="pct-chimes">0%</span>
             </div>
-            <input type="range" class="channel-slider" data-channel="chimes" min="0" max="100" value="0" aria-label="Glass Chimes volume">
           </div>
         </div>
       </section>
 
-      <!-- VIEW 3: RECALL STUDIO (3D SPACED-REPETITION FLASHCARDS) -->
+      <!-- VIEW 3: RECALL DECKS -->
       <section class="view" id="view-recall" aria-label="Recall Flashcard Studio">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">ACTIVE RECALL · 3D FLASHCARD STUDIO</span>
+            <span class="eyebrow">Gentle Active Recall</span>
             <h1>Recall Decks</h1>
           </div>
           <div class="recall-header-actions">
@@ -392,137 +529,172 @@
         </div>
 
         <div class="recall-layout">
-          <!-- Deck Sidebar -->
-          <aside class="deck-sidebar">
-            <div class="pane-label">
-              <span>STUDY DECKS</span>
-              <span id="deck-count-label">2 decks</span>
+          <aside class="shoji-panel deck-sidebar">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">❖ Study Decks</span>
+              <span class="ribbon-meta" id="deck-count-label">2 decks</span>
             </div>
             <div class="deck-list" id="deck-list"></div>
 
             <form class="add-card-form" id="add-card-form" autocomplete="off">
-              <span class="pane-mini-title">ADD CARD TO CURRENT DECK</span>
-              <input type="text" id="card-front-input" placeholder="Prompt / Term (front)" required>
-              <textarea id="card-back-input" rows="2" placeholder="Answer / Explanation (back)" required></textarea>
+              <span class="pane-mini-title">Add a new card</span>
+              <input type="text" id="card-front-input" placeholder="Prompt or term (front)" required>
+              <textarea id="card-back-input" rows="2" placeholder="Meaning or answer (back)" required></textarea>
               <button type="submit" class="ctrl-primary small-btn">Add Card</button>
             </form>
           </aside>
 
-          <!-- 3D Flip Card Stage -->
-          <div class="recall-stage">
-            <div class="deck-progress-bar">
-              <div class="deck-progress-meta">
-                <strong id="active-deck-name">Japanese Aesthetics</strong>
-                <span id="deck-mastery-label">0 / 5 mastered</span>
-              </div>
-              <div class="goal-track"><div class="goal-fill" id="deck-mastery-fill"></div></div>
+          <div class="shoji-panel recall-stage">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">✿ Practice Card</span>
+              <span class="ribbon-meta" id="deck-mastery-label">0 / 5 mastered</span>
             </div>
 
-            <div class="flashcard-scene" id="flashcard-scene" data-velocity-tilt="8" tabindex="0" role="button" aria-label="Flip flashcard">
-              <div class="flashcard" id="flashcard">
-                <div class="flashcard-face flashcard-front">
-                  <span class="card-badge" id="card-index-badge">CARD 1 / 5</span>
-                  <div class="card-text" id="card-front-text">栞 (Shiori)</div>
-                  <span class="card-hint">Click card or press F to reveal</span>
+            <div class="recall-stage-inner">
+              <div class="deck-progress-bar">
+                <div class="deck-progress-meta">
+                  <strong id="active-deck-name">Japanese Aesthetics</strong>
                 </div>
-                <div class="flashcard-face flashcard-back">
-                  <span class="card-badge accent">ANSWER</span>
-                  <div class="card-text answer" id="card-back-text">Bookmark; a quiet guidepost.</div>
-                  <span class="card-hint">Rate your recall below</span>
+                <div class="goal-track"><div class="goal-fill" id="deck-mastery-fill"></div></div>
+              </div>
+
+              <div class="flashcard-scene" id="flashcard-scene" data-velocity-tilt="8" tabindex="0" role="button" aria-label="Flip flashcard">
+                <div class="flashcard" id="flashcard">
+                  <div class="flashcard-face flashcard-front">
+                    <span class="card-badge" id="card-index-badge">Card 1 of 5</span>
+                    <div class="card-text" id="card-front-text">栞 (Shiori)</div>
+                    <span class="card-hint">Click card or press F to reveal</span>
+                  </div>
+                  <div class="flashcard-face flashcard-back">
+                    <span class="card-badge accent">Answer</span>
+                    <div class="card-text answer" id="card-back-text">Bookmark; a quiet guidepost.</div>
+                    <span class="card-hint">Rate your recall below (1 · 2 · 3)</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="recall-controls">
-              <button class="rate-btn again" data-rate="again">1 · Again</button>
-              <button class="rate-btn good" data-rate="good">2 · Good</button>
-              <button class="rate-btn mastered" data-rate="mastered">3 · Mastered</button>
-              <button class="ctrl-secondary delete-card-btn" id="delete-card-btn" title="Delete current card" aria-label="Delete current card">
-                <svg viewBox="0 0 24 24" class="icon"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-              </button>
+              <div class="recall-controls">
+                <button class="rate-btn again" data-rate="again">1 · Again</button>
+                <button class="rate-btn good" data-rate="good">2 · Good</button>
+                <button class="rate-btn mastered" data-rate="mastered">3 · Mastered</button>
+                <button class="ctrl-secondary delete-card-btn" id="delete-card-btn" title="Remove current card" aria-label="Remove current card">
+                  <svg viewBox="0 0 24 24" class="icon"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- VIEW 4: CURATED ARTWORK GALLERY & THEMES -->
+      <!-- VIEW 4: CURATED PORTRAIT GALLERY -->
       <section class="view" id="view-gallery" aria-label="Atmosphere Gallery">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">HIGH-RES PORTRAIT COLLECTION · 12 SCENES</span>
+            <span class="eyebrow">16 Cozy Worlds · Unique Fonts &amp; Pixel Art</span>
             <h1>Sanctuary Gallery</h1>
           </div>
-          <p class="panel-sub">Every artwork is curated in crisp portrait resolution to fit without distortion.</p>
+          <p class="panel-sub">Each artwork brings its own cozy palette and matching pixel-art ambience.</p>
         </div>
 
         <div class="gallery-grid" id="gallery-grid"></div>
       </section>
 
-      <!-- VIEW 5: FOCUS RHYTHM & INSIGHTS -->
-      <section class="view" id="view-rhythm" aria-label="Focus Rhythm and Insights">
+      <!-- VIEW 5: RHYTHM ALMANAC -->
+      <section class="view" id="view-rhythm" aria-label="Focus Rhythm">
         <div class="panel-header">
           <div>
-            <span class="eyebrow">PERSONAL ANALYTICS · LOCAL ONLY</span>
+            <span class="eyebrow">Your Quiet Study Almanac</span>
             <h1>Focus Rhythm</h1>
           </div>
           <div class="rhythm-header-actions">
             <div class="goal-selector" id="goal-selector" aria-label="Daily focus goal">
-              <span class="strip-label">DAILY GOAL</span>
+              <span class="strip-label">Daily Goal</span>
               <button class="dur-chip" data-goal="60">1h</button>
               <button class="dur-chip active" data-goal="120">2h</button>
               <button class="dur-chip" data-goal="180">3h</button>
               <button class="dur-chip" data-goal="240">4h</button>
             </div>
-            <button class="btn-outline danger-ghost" id="clear-history-btn">Reset Analytics</button>
+            <button class="btn-outline danger-ghost" id="clear-history-btn">Reset</button>
           </div>
         </div>
 
-        <div class="kpi-row">
-          <div class="kpi-card">
-            <span class="kpi-label">TOTAL DEEP TIME</span>
-            <strong class="kpi-value" id="kpi-total-time">0h 0m</strong>
+        <!-- Cozy Almanac Hero: Daily Goal Ring + Sanctuary Stats -->
+        <div class="almanac-hero">
+          <div class="shoji-panel goal-ring-card">
+            <div class="mini-ring-wrap">
+              <svg class="mini-ring-svg" viewBox="0 0 110 110" aria-hidden="true">
+                <circle class="mini-ring-track" cx="55" cy="55" r="46"/>
+                <circle class="mini-ring-fill" id="rhythm-goal-ring" cx="55" cy="55" r="46"/>
+              </svg>
+              <div class="mini-ring-center">
+                <strong id="rhythm-goal-pct">0%</strong>
+                <span>today</span>
+              </div>
+            </div>
+            <div class="goal-ring-copy">
+              <span class="eyebrow">Daily Sanctuary Goal</span>
+              <h2 id="rhythm-today-big">0m of 120m</h2>
+              <p id="rhythm-cheer">Every quiet minute counts toward your rhythm.</p>
+            </div>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-label">COMPLETED BLOCKS</span>
-            <strong class="kpi-value" id="kpi-total-sessions">0</strong>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">CURRENT STREAK</span>
-            <strong class="kpi-value" id="kpi-streak">0 days</strong>
-          </div>
-          <div class="kpi-card">
-            <span class="kpi-label">TOP CRAFT</span>
-            <strong class="kpi-value" id="kpi-top-craft">—</strong>
+
+          <div class="shoji-panel almanac-stats-card">
+            <div class="almanac-stat">
+              <span class="kpi-label">Total Deep Time</span>
+              <strong class="kpi-value" id="kpi-total-time">0h 0m</strong>
+            </div>
+            <div class="almanac-div"></div>
+            <div class="almanac-stat">
+              <span class="kpi-label">Completed Blocks</span>
+              <strong class="kpi-value" id="kpi-total-sessions">0</strong>
+            </div>
+            <div class="almanac-div"></div>
+            <div class="almanac-stat">
+              <span class="kpi-label">Current Streak</span>
+              <strong class="kpi-value" id="kpi-streak">0 days</strong>
+            </div>
+            <div class="almanac-div"></div>
+            <div class="almanac-stat">
+              <span class="kpi-label">Favorite Craft</span>
+              <strong class="kpi-value" id="kpi-top-craft">—</strong>
+            </div>
           </div>
         </div>
 
         <div class="insights-grid">
-          <div class="insight-card">
-            <div class="pane-label">
-              <span>LAST 7 DAYS (MINUTES)</span>
-              <span id="week-total-label">0m total</span>
+          <div class="shoji-panel insight-card">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">✿ Past 7 Days</span>
+              <span class="ribbon-meta" id="week-total-label">0m total</span>
             </div>
             <div class="week-bars" id="week-bars"></div>
           </div>
 
-          <div class="insight-card">
-            <div class="pane-label">
-              <span>TIME BY CRAFT</span>
-              <span>DISTRIBUTION</span>
+          <div class="shoji-panel insight-card">
+            <div class="panel-ribbon">
+              <span class="ribbon-ornament">❖ Time by Craft</span>
+              <span class="ribbon-meta">Balance</span>
             </div>
             <div class="craft-bars" id="craft-bars"></div>
           </div>
         </div>
 
-        <div class="insight-card heatmap-card">
-          <div class="pane-label">
-            <span>28-DAY CONSISTENCY</span>
-            <span>LIGHTER → DEEPER FOCUS</span>
+        <div class="shoji-panel insight-card heatmap-card">
+          <div class="panel-ribbon">
+            <span class="ribbon-ornament">〰 28-Day Consistency</span>
+            <span class="ribbon-meta">Soft → Deep Focus</span>
           </div>
           <div class="heatmap-grid" id="heatmap-grid"></div>
         </div>
       </section>
     </main>
+
+    <!-- COZY WHISPER FOOTER RIBBON -->
+    <footer class="cozy-footer">
+      <span class="footer-room" id="tmux-scene">Miku Melody · Notes &amp; Blooms</span>
+      <span class="footer-audio" id="tmux-audio">♫ Quiet room</span>
+      <span class="footer-hints">Space Timer · P Music · M Mute · G Art · Z Zen · Right-Click Menu</span>
+    </footer>
   </div>
 
   <!-- MODAL: BREATHING RESET GUIDE -->
@@ -531,7 +703,7 @@
       <button class="modal-close" id="breathe-close-btn" aria-label="Close breathing guide">
         <svg viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
-      <span class="eyebrow">MINDFUL RESET</span>
+      <span class="eyebrow">Gentle Pause</span>
       <h2 id="breathe-title">Breathing Cadence</h2>
       <div class="breathe-pattern-tabs" id="breathe-patterns">
         <button class="dur-chip active" data-pattern="box">Box (4-4-4-4)</button>
@@ -555,11 +727,11 @@
       <button class="modal-close" id="deck-modal-close" aria-label="Close">
         <svg viewBox="0 0 24 24" class="icon"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
-      <span class="eyebrow">RECALL STUDIO</span>
+      <span class="eyebrow">Recall Studio</span>
       <h2 id="deck-modal-title" style="font-family: var(--font-serif); font-weight: 400; margin-bottom: 14px;">Create New Deck</h2>
       <form id="new-deck-form" autocomplete="off">
         <label class="field-label" for="new-deck-name">Deck title</label>
-        <input type="text" id="new-deck-name" class="modal-input" placeholder="e.g. Algorithms, Kanji N3, Physics..." maxlength="48" required>
+        <input type="text" id="new-deck-name" class="modal-input" placeholder="e.g. Japanese Poetry, Algorithms, Art History..." maxlength="48" required>
         <div class="modal-actions">
           <button type="button" class="btn-outline" id="deck-modal-cancel">Cancel</button>
           <button type="submit" class="ctrl-primary">Create Deck</button>
@@ -568,34 +740,45 @@
     </div>
   </div>
 
-  <!-- ORIGIN-AWARE QUICK STUDIO MENU -->
+  <!-- ORIGIN-AWARE QUICK MENU -->
   <div class="origin-menu hidden" id="origin-menu" role="menu">
-    <div class="origin-menu-header">QUICK STUDIO</div>
+    <div class="origin-menu-header">✿ Sanctuary Menu</div>
     <button class="origin-menu-item" data-action="toggle-timer" role="menuitem"><span>Start / Pause Timer</span><kbd>Space</kbd></button>
     <button class="origin-menu-item" data-action="toggle-music" role="menuitem"><span>Play / Pause Music</span><kbd>P</kbd></button>
     <button class="origin-menu-item" data-action="next-track" role="menuitem"><span>Next Focus Track</span><kbd>N</kbd></button>
     <button class="origin-menu-item" data-action="toggle-mute" role="menuitem"><span>Master Mute / Unmute</span><kbd>M</kbd></button>
     <div class="origin-menu-sep"></div>
-    <button class="origin-menu-item" data-action="next-scene" role="menuitem"><span>Cycle Artwork Scene</span><kbd>→</kbd></button>
+    <button class="origin-menu-item" data-action="cycle-bg" role="menuitem"><span>Switch Pixel / BG Style</span><kbd>G</kbd></button>
+    <button class="origin-menu-item" data-action="next-scene" role="menuitem"><span>Next Artwork Scene</span><kbd>→</kbd></button>
     <button class="origin-menu-item" data-action="zen" role="menuitem"><span>Toggle Zen Mode</span><kbd>Z</kbd></button>
-    <button class="origin-menu-item" data-action="breathe" role="menuitem"><span>Breathing Reset</span><kbd>B</kbd></button>
+    <button class="origin-menu-item" data-action="breathe" role="menuitem"><span>Breathing Pause</span><kbd>B</kbd></button>
   </div>
 
-  <!-- HIDDEN HEADLESS AUDIO ENGINE HOST (NO VISIBLE YOUTUBE UI) -->
+  <!-- HIDDEN HEADLESS AUDIO ENGINE HOST -->
   <div class="yt-headless-wrap" aria-hidden="true"><div id="yt-headless-host"></div></div>
 
   <!-- TOAST NOTIFICATION -->
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- ZEN MODE FLOATING EXIT -->
-  <button class="zen-exit-btn hidden" id="zen-exit-btn" title="Exit Zen Mode (Esc)">
-    Exit Zen Mode
-  </button>
+  <!-- ZEN MODE HYPRLAND DOCK (Toggle tiled Sound / Gallery / Stats without leaving Zen!) -->
+  <div class="zen-dock hidden" id="zen-dock">
+    <button class="zen-dock-btn" data-zen-pane="sound" title="Tile Sound Controls">♫ Sound</button>
+    <button class="zen-dock-btn" data-zen-pane="gallery" title="Tile Quick Gallery">✿ Gallery</button>
+    <button class="zen-dock-btn" data-zen-pane="stats" title="Tile Rhythm Stats">❖ Stats</button>
+    <span class="bar-sep" aria-hidden="true">·</span>
+    <button class="zen-dock-btn exit" id="zen-exit-btn" title="Exit Zen Mode (Esc)">Exit Zen</button>
+  </div>
+
+  <!-- ZEN MODE FULL-WIDTH BOTTOM ASCII / DOT-MATRIX VISUALIZER -->
+  <div class="zen-bottom-vis hidden" id="zen-bottom-vis" aria-hidden="true">
+    <canvas id="zen-visualizer" width="900" height="36"></canvas>
+  </div>
 
   <script src="js/scenes.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/radio.js"></script>
+  <script src="js/creative.js"></script>
   <script src="js/motion.js"></script>
   <script src="js/app.js"></script>
 </body>

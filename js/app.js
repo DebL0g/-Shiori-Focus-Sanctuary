@@ -4,6 +4,7 @@
   const storage = window.ShioriStorage;
   const audio = window.ShioriAudio;
   const radio = window.ShioriRadio;
+  const creative = window.ShioriCreative;
   const motion = window.ShioriMotion;
 
   const ORBIT_R = 118;
@@ -12,6 +13,16 @@
   // Core DOM
   const appShell = document.getElementById("app-shell");
   const backdrop = document.getElementById("backdrop");
+  const creativeCanvas = document.getElementById("creative-canvas");
+  const pixelOverlay = document.getElementById("pixel-overlay");
+  const creativeModeBtn = document.getElementById("creative-mode-btn");
+  const creativeModeLabel = document.getElementById("creative-mode-label");
+  const ewwClock = document.getElementById("eww-clock");
+  const tmuxMode = document.getElementById("tmux-mode");
+  const tmuxScene = document.getElementById("tmux-scene");
+  const tmuxAudio = document.getElementById("tmux-audio");
+  const hankoStamp = document.getElementById("hanko-stamp");
+  const hankoGlyph = document.getElementById("hanko-glyph");
   const titlebarScene = document.getElementById("titlebar-scene");
   const navTabs = document.getElementById("nav-tabs");
   const views = document.querySelectorAll(".view");
@@ -21,6 +32,7 @@
   const heroArtShell = document.getElementById("hero-art-shell");
   const heroArtImg = document.getElementById("hero-art-img");
   const artCoord = document.getElementById("art-coord");
+  const pixelMotifLabel = document.getElementById("pixel-motif-label");
   const artJp = document.getElementById("art-jp");
   const artTitle = document.getElementById("art-title");
   const artQuote = document.getElementById("art-quote");
@@ -59,6 +71,8 @@
   const quickMenuBtn = document.getElementById("quick-menu-btn");
   const originMenuEl = document.getElementById("origin-menu");
   const audioQuickBtn = document.getElementById("audio-quick-btn");
+  const musicQuickToggle = document.getElementById("music-quick-toggle");
+  const ambientQuickToggle = document.getElementById("ambient-quick-toggle");
   const masterMuteBtn = document.getElementById("master-mute-btn");
   const masterMuteLabel = document.getElementById("master-mute-label");
   const masterVolSlider = document.getElementById("master-vol-slider");
@@ -91,6 +105,38 @@
   const channelSliders = document.querySelectorAll(".channel-slider:not(.master-slider)");
   const visualizerCanvas = document.getElementById("audio-visualizer");
   const visCtx = visualizerCanvas.getContext("2d");
+  const sanctuaryVisCanvas = document.getElementById("sanctuary-visualizer");
+  const sanctuaryVisCtx = sanctuaryVisCanvas.getContext("2d");
+
+  // Zen Hyprland Tiling Dock & Auto-Reflow Side Pane
+  const zenDock = document.getElementById("zen-dock");
+  const zenBottomVis = document.getElementById("zen-bottom-vis");
+  const zenTilePane = document.getElementById("zen-tile-pane");
+  const zenTileTitle = document.getElementById("zen-tile-title");
+  const zenTileClose = document.getElementById("zen-tile-close");
+  const zenPaneSound = document.getElementById("zen-pane-sound");
+  const zenPaneGallery = document.getElementById("zen-pane-gallery");
+  const zenPaneStats = document.getElementById("zen-pane-stats");
+  const zenMiniTracks = document.getElementById("zen-mini-tracks");
+  const zenMiniGallery = document.getElementById("zen-mini-gallery");
+  const zenStatToday = document.getElementById("zen-stat-today");
+  const zenStatTotal = document.getElementById("zen-stat-total");
+  const zenStatStreak = document.getElementById("zen-stat-streak");
+  const zenStatCraft = document.getElementById("zen-stat-craft");
+
+  const zenMusicCover = document.getElementById("zen-music-cover");
+  const zenMusicTitle = document.getElementById("zen-music-title");
+  const zenMusicArtist = document.getElementById("zen-music-artist");
+  const zenPrevBtn = document.getElementById("zen-prev-btn");
+  const zenPlayBtn = document.getElementById("zen-play-btn");
+  const zenPlayIcon = document.getElementById("zen-play-icon");
+  const zenPlayLabel = document.getElementById("zen-play-label");
+  const zenNextBtn = document.getElementById("zen-next-btn");
+  const zenVolSlider = document.getElementById("zen-vol-slider");
+  const zenVolPct = document.getElementById("zen-vol-pct");
+  const zenAmbRow = document.getElementById("zen-amb-row");
+  const zenVisCanvas = document.getElementById("zen-visualizer");
+  const zenVisCtx = zenVisCanvas.getContext("2d");
 
   // Recall Flashcard Studio
   const deckListEl = document.getElementById("deck-list");
@@ -121,6 +167,10 @@
   // Gallery & Rhythm
   const galleryGrid = document.getElementById("gallery-grid");
   const goalSelector = document.getElementById("goal-selector");
+  const rhythmGoalRing = document.getElementById("rhythm-goal-ring");
+  const rhythmGoalPct = document.getElementById("rhythm-goal-pct");
+  const rhythmTodayBig = document.getElementById("rhythm-today-big");
+  const rhythmCheer = document.getElementById("rhythm-cheer");
   const kpiTotalTime = document.getElementById("kpi-total-time");
   const kpiTotalSessions = document.getElementById("kpi-total-sessions");
   const kpiStreak = document.getElementById("kpi-streak");
@@ -232,9 +282,13 @@
     views.forEach((v) => {
       v.classList.toggle("active", v.id === `view-${viewName}`);
     });
-    requestAnimationFrame(() => motion.refreshGlides());
+    requestAnimationFrame(() => {
+      motion.refreshGlides();
+      creative.refreshPanels();
+    });
     if (viewName === "rhythm") renderInsights();
     if (viewName === "recall") renderRecall();
+    if (viewName === "soundscape") ensureVisualizerLoop();
   }
 
   navTabs.addEventListener("click", (e) => {
@@ -243,12 +297,106 @@
     switchView(btn.dataset.view);
   });
 
-  mikuMiniPill.addEventListener("click", () => switchView("soundscape"));
+  // Hyprland-Style Auto-Tiling Side Panes inside Zen Mode
+  let activeZenPane = null;
+
+  function renderZenMiniLists() {
+    zenMiniTracks.innerHTML = "";
+    mikuTracks.forEach((t, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "zen-mini-track" + (idx === currentTrackIdx ? " active" : "");
+      b.innerHTML = `<span>${escapeHtml(t.title)}</span><small>${escapeHtml(t.tag)}</small>`;
+      b.addEventListener("click", () => playMikuTrack(idx));
+      zenMiniTracks.appendChild(b);
+    });
+
+    zenMiniGallery.innerHTML = "";
+    scenes.forEach((s, idx) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "zen-gal-thumb" + (idx === currentSceneIdx ? " active" : "");
+      b.innerHTML = `<img src="${s.image}" alt="${escapeHtml(s.title)}" loading="lazy"><span>${escapeHtml(s.title)}</span>`;
+      b.addEventListener("click", () => applyScene(idx));
+      zenMiniGallery.appendChild(b);
+    });
+
+    const st = storage.getStats();
+    zenStatToday.textContent = `${st.todayMinutes}m / ${dailyGoal}m`;
+    zenStatTotal.textContent = `${Math.floor(st.totalMinutes / 60)}h ${st.totalMinutes % 60}m`;
+    zenStatStreak.textContent = `${st.streak} ${st.streak === 1 ? "day" : "days"}`;
+    zenStatCraft.textContent = st.topCraft;
+  }
+
+  function openZenTile(paneName) {
+    if (!paneName || activeZenPane === paneName) {
+      activeZenPane = null;
+      zenTilePane.classList.add("hidden");
+    } else {
+      activeZenPane = paneName;
+      zenTilePane.classList.remove("hidden");
+      zenPaneSound.classList.toggle("hidden", paneName !== "sound");
+      zenPaneGallery.classList.toggle("hidden", paneName !== "gallery");
+      zenPaneStats.classList.toggle("hidden", paneName !== "stats");
+      zenTileTitle.textContent =
+        paneName === "sound" ? "♫ Zen Sound" :
+        paneName === "gallery" ? "✿ Zen Gallery" :
+        "❖ Zen Rhythm";
+      renderZenMiniLists();
+    }
+    zenDock.querySelectorAll("[data-zen-pane]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.zenPane === activeZenPane);
+    });
+    // Re-measure tiled panels so pixel art wraps around the newly tiled Zen pane!
+    setTimeout(() => creative.refreshPanels(), 80);
+  }
+
+  zenDock.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-zen-pane]");
+    if (!btn) return;
+    openZenTile(btn.dataset.zenPane);
+  });
+
+  zenTileClose.addEventListener("click", () => openZenTile(null));
+
+  mikuMiniPill.addEventListener("click", () => {
+    if (appShell.classList.contains("zen-mode")) {
+      openZenTile("sound");
+    } else {
+      switchView("soundscape");
+    }
+  });
+
+  zenPrevBtn.addEventListener("click", () => mikuPrevBtn.click());
+  zenNextBtn.addEventListener("click", () => mikuNextBtn.click());
+  zenPlayBtn.addEventListener("click", () => deckPlayBtn.click());
+  zenVolSlider.addEventListener("input", () => {
+    masterVolume = Number(zenVolSlider.value);
+    if (masterVolume > 0 && masterMuted) masterMuted = false;
+    applyMasterAudio();
+  });
+  zenAmbRow.addEventListener("click", (e) => {
+    const chip = e.target.closest(".dur-chip");
+    if (!chip) return;
+    if (masterMuted && chip.dataset.preset !== "silence") {
+      masterMuted = false;
+      applyMasterAudio();
+    }
+    audio.applyPreset(chip.dataset.preset);
+    zenAmbRow.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    syncSoundUI();
+  });
 
   function setZenMode(enabled) {
     appShell.classList.toggle("zen-mode", enabled);
-    zenExitBtn.classList.toggle("hidden", !enabled);
-    if (enabled) switchView("sanctuary");
+    zenDock.classList.toggle("hidden", !enabled);
+    zenBottomVis.classList.toggle("hidden", !enabled);
+    if (!enabled) openZenTile(null);
+    creative.setZenBoost(enabled);
+    if (enabled) {
+      switchView("sanctuary");
+      ensureVisualizerLoop();
+    }
   }
   zenBtn.addEventListener("click", () => setZenMode(true));
   zenExitBtn.addEventListener("click", () => setZenMode(false));
@@ -263,22 +411,31 @@
 
     const root = document.documentElement.style;
     root.setProperty("--accent", s.accent);
+    root.setProperty("--accent-2", s.accent2 || s.accent);
     root.setProperty("--accent-soft", s.accentSoft);
     root.setProperty("--accent-glow", s.accentGlow);
+    root.setProperty("--bg-tint", s.bgTint || "#12141a");
+    root.setProperty("--font-display", s.fontDisplay || '"Shippori Mincho", Georgia, serif');
+    creative.setSceneTheme(s.accent, s.accent2, s.pixelTheme);
 
     backdrop.style.backgroundImage = `url("${s.image}")`;
     motion.handoffImage(heroArtShell, heroArtImg, s.image, s.title);
 
-    artCoord.textContent = s.coord;
+    artCoord.textContent = s.place || s.title;
+    if (pixelMotifLabel) pixelMotifLabel.textContent = s.pixelLabel || "Pixel Art";
     artJp.textContent = s.jp;
     artTitle.textContent = s.title;
     artQuote.textContent = s.quote;
-    artIndex.textContent = `${String(currentSceneIdx + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
+    artIndex.textContent = `${String(currentSceneIdx + 1).padStart(2, "0")}/${String(scenes.length).padStart(2, "0")}`;
     titlebarScene.textContent = s.title;
+    if (s.stamp) hankoGlyph.textContent = s.stamp;
+    tmuxScene.textContent = `${s.title} · ${s.pixelLabel || ""}`;
 
     galleryGrid.querySelectorAll(".gallery-card").forEach((card) => {
       card.classList.toggle("active", card.dataset.id === s.id);
     });
+    if (activeZenPane) renderZenMiniLists();
+    ensureVisualizerLoop();
   }
 
   function renderGallery() {
@@ -289,11 +446,12 @@
       card.dataset.id = s.id;
       card.type = "button";
       card.innerHTML = `
-        <img src="${s.image}" alt="${escapeHtml(s.title)}" loading="lazy">
-        <span class="gallery-swatch" style="background:${s.accent}"></span>
+        <img src="${s.image}" alt="${escapeHtml(s.title)}" loading="lazy" decoding="async">
+        <span class="gallery-swatch" style="background:linear-gradient(135deg,${s.accent},${s.accent2 || s.accent})"></span>
         <div class="gallery-card-overlay">
           <span class="gallery-jp">${escapeHtml(s.jp)}</span>
           <span class="gallery-name">${escapeHtml(s.title)}</span>
+          <span class="gallery-pixel">✿ ${escapeHtml(s.pixelLabel || "")}</span>
         </div>
       `;
       card.addEventListener("click", () => {
@@ -334,16 +492,21 @@
 
     if (isRunning) {
       timerStatus.textContent =
-        mode === "focus" ? "DEEP IMMERSION" :
-        mode === "flow" ? "OPEN FLOW" :
-        "RESTORING ENERGY";
+        mode === "focus" ? "Deep Immersion" :
+        mode === "flow" ? "Open Flow" :
+        "Tea & Rest";
+      tmuxMode.textContent =
+        mode === "focus" ? "In Focus" :
+        mode === "flow" ? "In Flow" :
+        "Resting";
       startBtnLabel.textContent = "Pause";
       startBtnIcon.innerHTML = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
     } else {
       timerStatus.textContent =
-        mode === "focus" ? "READY TO IMMERSE" :
-        mode === "flow" ? "UNBOUNDED FLOW" :
-        "QUIET PAUSE";
+        mode === "focus" ? "Ready to Immerse" :
+        mode === "flow" ? "Unbounded Flow" :
+        "Quiet Pause";
+      tmuxMode.textContent = "At Rest";
       startBtnLabel.textContent =
         mode === "focus" ? "Begin Focus" :
         mode === "flow" ? "Enter Flow" :
@@ -473,6 +636,7 @@
     if (!chip) return;
     focusMins = Number(chip.dataset.mins);
     durationPresets.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", c === chip));
+    motion.refreshGlides();
     if (mode === "focus") {
       stopTimer();
       totalSeconds = focusMins * 60;
@@ -525,6 +689,8 @@
 
     masterVolSlider.value = masterVolume;
     masterVolPct.textContent = masterMuted ? "MUTED" : `${masterVolume}%`;
+    zenVolSlider.value = masterVolume;
+    zenVolPct.textContent = masterMuted ? "OFF" : `${masterVolume}%`;
     masterMuteBtn.classList.toggle("active", !masterMuted);
     masterMuteLabel.textContent = masterMuted ? "Muted" : "Audio";
     audioQuickBtn.classList.toggle("active", !masterMuted && (radio.isPlaying() || audio.isPlaying()));
@@ -540,6 +706,26 @@
 
   masterMuteBtn.addEventListener("click", toggleMasterMute);
   audioQuickBtn.addEventListener("click", toggleMasterMute);
+
+  musicQuickToggle.addEventListener("click", () => {
+    motion.triggerSquash(musicQuickToggle);
+    if (masterMuted) { masterMuted = false; applyMasterAudio(); }
+    if (radio.getMusicVolume() === 0) radio.setMusicVolume(savedChannelVol.music || 80);
+    if (currentTrackIdx < 0) playMikuTrack(0);
+    else radio.togglePlay();
+    syncSoundUI();
+  });
+
+  ambientQuickToggle.addEventListener("click", () => {
+    motion.triggerSquash(ambientQuickToggle);
+    if (masterMuted) { masterMuted = false; applyMasterAudio(); }
+    if (audio.isPlaying()) {
+      audio.setAmbientMuted(true);
+    } else {
+      audio.setAmbientMuted(false);
+    }
+    syncSoundUI();
+  });
 
   masterVolSlider.addEventListener("input", () => {
     masterVolume = Number(masterVolSlider.value);
@@ -594,14 +780,18 @@
     deckPlayIcon.innerHTML = playing
       ? `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`
       : `<polygon points="6 4 20 12 6 20 6 4"/>`;
+    zenPlayLabel.textContent = playing ? "Pause" : "Play";
+    zenPlayIcon.innerHTML = deckPlayIcon.innerHTML;
 
     mikuMiniPill.classList.toggle("playing", Boolean(playing));
     if (currentTrackIdx >= 0 && mikuTracks[currentTrackIdx]) {
-      miniTrackName.textContent = playing
-        ? mikuTracks[currentTrackIdx].title
-        : `Paused · ${mikuTracks[currentTrackIdx].title}`;
+      const tr = mikuTracks[currentTrackIdx];
+      zenMusicTitle.textContent = tr.title;
+      zenMusicArtist.textContent = tr.artist;
+      zenMusicCover.src = `https://i.ytimg.com/vi/${encodeURIComponent(tr.id)}/mqdefault.jpg`;
+      miniTrackName.textContent = playing ? tr.title : `Paused · ${tr.title}`;
     } else {
-      miniTrackName.textContent = "Sound Studio · Off";
+      miniTrackName.textContent = "Sound Parlor";
     }
     applyMasterAudio();
     syncSoundUI();
@@ -642,6 +832,7 @@
 
     radio.loadTrack(t.id);
     renderMikuTracks();
+    if (activeZenPane) renderZenMiniLists();
   }
 
   deckPlayBtn.addEventListener("click", () => {
@@ -685,31 +876,44 @@
     showToast(`Added "${title}" to Sound Studio`);
   });
 
-  // Unified 6-Channel Mixer (Music + 5 Procedural Ambient Channels)
+  // Unified 6-Channel Mixer (Music + 5 Procedural Ambient Channels — synced ON/OFF pills!)
   function syncSoundUI() {
     const ambientPlaying = audio.isPlaying();
-    const musicPlaying = radio.isPlaying();
+    const musicPlaying = radio.isPlaying() && !masterMuted && radio.getMusicVolume() > 0;
     const musicVal = radio.getMusicVolume();
 
+    musicQuickToggle.classList.toggle("active", musicPlaying);
+    ambientQuickToggle.classList.toggle("active", ambientPlaying);
+
     const parts = [];
-    if (musicPlaying) parts.push("Music");
+    if (musicPlaying && currentTrackIdx >= 0 && mikuTracks[currentTrackIdx]) {
+      parts.push(mikuTracks[currentTrackIdx].title);
+    }
     const ambSummary = audio.getActiveSummary();
     if (ambientPlaying && ambSummary !== "Silent") parts.push(ambSummary);
-    activeSoundLabelEl.textContent = masterMuted
+    const summaryText = masterMuted
       ? "Master Muted"
-      : parts.length > 0 ? parts.join(" + ") : "Ready";
+      : parts.length > 0 ? parts.join(" + ") : "Quiet";
+    activeSoundLabelEl.textContent = summaryText;
+    tmuxAudio.textContent = masterMuted ? "♫ Muted" : parts.length > 0 ? `♫ ${summaryText}` : "♫ Quiet room";
+    ensureVisualizerLoop();
 
     channelSliders.forEach((slider) => {
       const ch = slider.dataset.channel;
+      const card = slider.closest(".channel-card");
+      const pill = document.getElementById(`state-${ch}`);
       if (ch === "music") {
         slider.value = musicVal;
         document.getElementById("pct-music").textContent = `${musicVal}%`;
-        slider.closest(".channel-card").classList.toggle("active", !masterMuted && musicVal > 0);
+        card.classList.toggle("active", musicPlaying);
+        if (pill) pill.textContent = musicPlaying ? "ON" : "OFF";
       } else {
         const val = audio.volumes[ch];
+        const on = audio.isChannelActive(ch);
         slider.value = val;
         document.getElementById(`pct-${ch}`).textContent = `${val}%`;
-        slider.closest(".channel-card").classList.toggle("active", ambientPlaying && val > 0);
+        card.classList.toggle("active", on);
+        if (pill) pill.textContent = on ? "ON" : "OFF";
       }
     });
   }
@@ -726,55 +930,205 @@
     syncSoundUI();
   });
 
+  // Remember last non-zero level for click-to-toggle channel cards
+  const savedChannelVol = { music: 80, rain: 55, wind: 42, vinyl: 45, drone: 40, chimes: 45 };
+
+  document.querySelectorAll("#mixer-grid .channel-card").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("input")) return; // let slider drag normally
+      const ch = card.dataset.channel;
+      motion.triggerSquash(card);
+
+      if (ch === "music") {
+        if (masterMuted) { masterMuted = false; applyMasterAudio(); }
+        if (radio.getMusicVolume() === 0) radio.setMusicVolume(savedChannelVol.music || 80);
+        if (currentTrackIdx < 0) playMikuTrack(0);
+        else radio.togglePlay();
+        syncSoundUI();
+        return;
+      }
+
+      if (audio.isChannelActive(ch)) {
+        savedChannelVol[ch] = audio.volumes[ch] || savedChannelVol[ch] || 50;
+        audio.setChannel(ch, 0);
+      } else {
+        if (masterMuted) { masterMuted = false; applyMasterAudio(); }
+        const restore = audio.volumes[ch] > 0 ? audio.volumes[ch] : (savedChannelVol[ch] || 50);
+        audio.setChannel(ch, restore);
+      }
+      soundPresetsEl.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
+      syncSoundUI();
+    });
+  });
+
   channelSliders.forEach((slider) => {
     slider.addEventListener("input", () => {
       const ch = slider.dataset.channel;
-      if (masterMuted && Number(slider.value) > 0) {
+      const val = Number(slider.value);
+      if (val > 0) savedChannelVol[ch] = val;
+      if (masterMuted && val > 0) {
         masterMuted = false;
         applyMasterAudio();
       }
       if (ch === "music") {
-        radio.setMusicVolume(slider.value);
+        radio.setMusicVolume(val);
       } else {
-        audio.setChannel(ch, slider.value);
+        audio.setChannel(ch, val);
         soundPresetsEl.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("active"));
       }
       syncSoundUI();
     });
   });
 
-  function drawVisualizer() {
-    const w = visualizerCanvas.width;
-    const h = visualizerCanvas.height;
-    visCtx.clearRect(0, 0, w, h);
+  // Mode-Unique ASCII & Dot-Matrix Music Visualizer (Sound Parlor + Zen Music Card!)
+  const VIS_STYLES = {
+    toxic:     { type: "ascii", glyphs: ["·", "°", "○", "░", "▒", "▓", "█"] },
+    sakura:    { type: "ascii", glyphs: ["·", ":", "+", "*", "✿"] },
+    camellia:  { type: "ascii", glyphs: ["·", "∘", "○", "❀", "✿"] },
+    melody:    { type: "ascii", glyphs: ["·", "♩", "♪", "♫", "♬"] },
+    bamboo:    { type: "ascii", glyphs: ["·", "╵", "│", "┃", "║"] },
+    higanbana: { type: "ascii", glyphs: ["·", "˙", "✦", "✺", "✹"] },
+    goldfish:  { type: "ascii", glyphs: ["·", "~", "≈", "≋", "●"] },
+    bubbles:   { type: "ascii", glyphs: ["·", "°", "∘", "○", "◎"] },
+    fish:      { type: "ascii", glyphs: ["·", "~", "≈", "○", "●"] },
+    snow:      { type: "ascii", glyphs: ["·", "˙", "*", "❄", "✦"] },
+    phantom:   { type: "ascii", glyphs: ["·", "∘", "⋆", "✦", "✧"] },
+    starlight: { type: "ascii", glyphs: ["·", "∘", "⋆", "✦", "☾"] },
+    apple:     { type: "dotmatrix" },
+    filigree:  { type: "dotmatrix" },
+    lantern:   { type: "dotmatrix" },
+  };
 
+  let visRafId = null;
+
+  function renderModeVisualizer(ctx, canvasEl, active) {
+    const w = canvasEl.width;
+    const h = canvasEl.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const s = scenes[currentSceneIdx] || scenes[0];
+    const style = VIS_STYLES[s.pixelTheme] || { type: "dotmatrix" };
     const ambData = audio.getFrequencyData();
     const musicActive = !masterMuted && radio.isPlaying() && radio.getMusicVolume() > 0;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#39c5bb";
-    const bars = 56;
-    const gap = w / bars;
-    visPhase += musicActive ? 0.055 : 0.015;
+    const c1 = s.accent || "#5cd4c6";
+    const c2 = s.accent2 || "#f5c97b";
 
-    for (let i = 0; i < bars; i++) {
-      const ambVal = ambData ? ambData[i] / 255 : 0;
-      const musicVal = musicActive
-        ? (0.28 + 0.34 * Math.abs(Math.sin(visPhase + i * 0.27)) + 0.22 * Math.abs(Math.cos(visPhase * 1.3 - i * 0.14))) *
-          ((radio.getMusicVolume() * masterVolume) / 10000)
-        : 0;
-      const combined = Math.min(1, Math.max(ambVal, musicVal, 0.05));
-      const barH = Math.max(3, combined * (h - 8));
-      const x = i * gap + gap * 0.24;
-      const y = (h - barH) / 2;
-      visCtx.fillStyle = (ambVal > 0.02 || musicActive) ? accent : "rgba(255,255,255,0.14)";
-      visCtx.globalAlpha = (ambVal > 0.02 || musicActive) ? 0.35 + combined * 0.65 : 0.35;
-      visCtx.beginPath();
-      visCtx.roundRect(x, y, Math.max(3, gap * 0.48), barH, 3);
-      visCtx.fill();
+    if (style.type === "ascii") {
+      const cols = w > 400 ? 44 : 22;
+      const cellW = w / cols;
+      ctx.font = w > 400 ? '13px "Cascadia Code", monospace' : '11px "Cascadia Code", monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < cols; i++) {
+        const ambVal = ambData ? ambData[i] / 255 : 0;
+        const musicVal = musicActive
+          ? (0.25 + 0.38 * Math.abs(Math.sin(visPhase + i * 0.31)) + 0.25 * Math.abs(Math.cos(visPhase * 1.4 - i * 0.19))) *
+            ((radio.getMusicVolume() * masterVolume) / 10000)
+          : 0;
+        const val = active ? Math.min(1, Math.max(ambVal, musicVal, 0.08)) : 0.06;
+        const gIdx = Math.min(style.glyphs.length - 1, Math.floor(val * style.glyphs.length));
+        const glyph = style.glyphs[gIdx];
+        const x = i * cellW + cellW / 2;
+        const y = h / 2 + (active ? Math.sin(visPhase * 1.2 + i * 0.4) * (h * 0.18 * val) : 0);
+
+        ctx.fillStyle = val > 0.55 ? c2 : c1;
+        ctx.globalAlpha = active ? 0.35 + val * 0.65 : 0.28;
+        ctx.fillText(glyph, x, y);
+      }
+    } else {
+      // Crisp LED Dot-Matrix Grid (5 rows x N columns)
+      const rows = 5;
+      const cols = w > 400 ? 46 : 24;
+      const cellW = w / cols;
+      const cellH = h / rows;
+      const dotR = Math.max(1.5, Math.min(cellW, cellH) * 0.32);
+
+      for (let i = 0; i < cols; i++) {
+        const ambVal = ambData ? ambData[i] / 255 : 0;
+        const musicVal = musicActive
+          ? (0.25 + 0.38 * Math.abs(Math.sin(visPhase + i * 0.29)) + 0.24 * Math.abs(Math.cos(visPhase * 1.3 - i * 0.17))) *
+            ((radio.getMusicVolume() * masterVolume) / 10000)
+          : 0;
+        const val = active ? Math.min(1, Math.max(ambVal, musicVal, 0.05)) : 0.05;
+        const litRows = active ? Math.max(1, Math.round(val * rows)) : 1;
+
+        for (let r = 0; r < rows; r++) {
+          const fromBottom = rows - 1 - r;
+          const isLit = fromBottom < litRows;
+          ctx.fillStyle = isLit ? (fromBottom >= rows - 2 ? c2 : c1) : "rgba(246,232,206,0.12)";
+          ctx.globalAlpha = isLit ? (active ? 0.88 : 0.28) : 0.25;
+          ctx.fillRect(
+            Math.round(i * cellW + cellW / 2 - dotR),
+            Math.round(r * cellH + cellH / 2 - dotR),
+            Math.round(dotR * 2),
+            Math.round(dotR * 2)
+          );
+        }
+      }
     }
-    visCtx.globalAlpha = 1;
-    requestAnimationFrame(drawVisualizer);
+    ctx.globalAlpha = 1;
   }
-  requestAnimationFrame(drawVisualizer);
+
+  function drawVisualizerLoop() {
+    const inZen = appShell.classList.contains("zen-mode");
+    const visible = (activeView === "soundscape" || activeView === "sanctuary" || inZen) && !document.hidden;
+    const isActive = visible && !masterMuted && (radio.isPlaying() || audio.isPlaying());
+
+    if (isActive) visPhase += radio.isPlaying() ? 0.06 : 0.025;
+    if (activeView === "soundscape") renderModeVisualizer(visCtx, visualizerCanvas, isActive);
+    if (activeView === "sanctuary" && !inZen) renderModeVisualizer(sanctuaryVisCtx, sanctuaryVisCanvas, isActive);
+    if (inZen) renderModeVisualizer(zenVisCtx, zenVisCanvas, isActive);
+
+    if (isActive) {
+      visRafId = requestAnimationFrame(drawVisualizerLoop);
+    } else {
+      visRafId = null;
+    }
+  }
+
+  function ensureVisualizerLoop() {
+    if (!visRafId) {
+      visRafId = requestAnimationFrame(drawVisualizerLoop);
+    }
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) ensureVisualizerLoop();
+  });
+
+  // ========================================================================
+  // 5B. WAYBAR CLOCK, CREATIVE CANVAS & HANKO MOOD STAMP
+  // ========================================================================
+  function updateEwwClock() {
+    const now = new Date();
+    ewwClock.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  }
+  updateEwwClock();
+  setInterval(updateEwwClock, 15000);
+
+  function cycleCreativeCanvas() {
+    const next = creative.cycleMode();
+    creativeModeLabel.textContent = next.toUpperCase();
+    motion.triggerSquash(creativeModeBtn);
+    showToast(`Creative Canvas: ${next.toUpperCase()}`);
+  }
+  creativeModeBtn.addEventListener("click", cycleCreativeCanvas);
+
+  const HANKO_MOODS = [
+    { glyph: "集中", label: "Shūchū — Deep Focus" },
+    { glyph: "静寂", label: "Seijaku — Stillness" },
+    { glyph: "没頭", label: "Bottō — Immersion" },
+    { glyph: "無心", label: "Mushin — Clear Mind" },
+    { glyph: "栞", label: "Shiori — Guidepost" },
+  ];
+  let hankoIdx = 0;
+  hankoStamp.addEventListener("click", () => {
+    hankoIdx = (hankoIdx + 1) % HANKO_MOODS.length;
+    hankoGlyph.textContent = HANKO_MOODS[hankoIdx].glyph;
+    motion.triggerSquash(hankoStamp);
+    showToast(`Stamp: ${HANKO_MOODS[hankoIdx].label}`);
+  });
 
   // ========================================================================
   // 5B. ORIGIN-AWARE QUICK STUDIO MENU
@@ -804,6 +1158,7 @@
     else if (action === "toggle-music") deckPlayBtn.click();
     else if (action === "next-track") playMikuTrack(currentTrackIdx + 1);
     else if (action === "toggle-mute") toggleMasterMute();
+    else if (action === "cycle-bg") cycleCreativeCanvas();
     else if (action === "next-scene") applyScene(currentSceneIdx + 1);
     else if (action === "zen") setZenMode(!appShell.classList.contains("zen-mode"));
     else if (action === "breathe") breatheModal.classList.remove("hidden");
@@ -992,6 +1347,21 @@
     kpiStreak.textContent = `${stats.streak} ${stats.streak === 1 ? "day" : "days"}`;
     kpiTopCraft.textContent = stats.topCraft;
 
+    // Daily Goal Ring in Almanac Hero
+    if (rhythmGoalRing) {
+      const ringC = 2 * Math.PI * 46;
+      const pct = Math.min(100, Math.round((stats.todayMinutes / dailyGoal) * 100));
+      rhythmGoalRing.style.strokeDasharray = `${ringC}`;
+      rhythmGoalRing.style.strokeDashoffset = `${ringC * (1 - pct / 100)}`;
+      rhythmGoalPct.textContent = `${pct}%`;
+      rhythmTodayBig.textContent = `${stats.todayMinutes}m of ${dailyGoal}m`;
+      rhythmCheer.textContent =
+        pct >= 100 ? "Daily sanctuary goal fulfilled — well done!" :
+        pct >= 50 ? "Past halfway — your rhythm is glowing nicely." :
+        stats.todayMinutes > 0 ? "A calm start sets the tone for the whole day." :
+        "Every quiet minute counts toward your rhythm.";
+    }
+
     const maxDay = Math.max(25, ...stats.last7.map((d) => d.minutes));
     const weekSum = stats.last7.reduce((acc, d) => acc + d.minutes, 0);
     weekTotalLabel.textContent = `${weekSum}m total`;
@@ -1158,9 +1528,13 @@
       playMikuTrack(currentTrackIdx + 1);
     } else if (e.key.toLowerCase() === "b") {
       breatheModal.classList.remove("hidden");
+    } else if (e.key.toLowerCase() === "g") {
+      cycleCreativeCanvas();
     }
   });
 
+  creative.init(creativeCanvas, pixelOverlay);
+  creativeModeLabel.textContent = creative.getMode().toUpperCase();
   renderGallery();
   applyScene(currentSceneIdx);
   renderMikuTracks();
