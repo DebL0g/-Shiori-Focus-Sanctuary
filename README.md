@@ -73,6 +73,20 @@ Press `Z` to turn the sanctuary into a **dwindle tiling workspace**:
 
 ![Gallery](screenshots/gallery.png)
 
+#### A few of the modes
+Each mode recolours the whole app and brings its own pixel art around the panels.
+
+| | |
+| :---: | :---: |
+| ![Sakura Gaze](screenshots/modes/sakura-gaze.png) | ![Bamboo Wanderer](screenshots/modes/bamboo-wanderer.png) |
+| **Sakura Gaze**: blossom vines | **Bamboo Wanderer**: bamboo & leaves |
+| ![Vermilion Koi](screenshots/modes/goldfish-dream.png) | ![Crimson Ribbon](screenshots/modes/crimson-ribbon.png) |
+| **Vermilion Koi**: big goldfish & ring bubbles | **Crimson Ribbon**: shrine lanterns |
+| ![Winter Silk](screenshots/modes/frost-kimono.png) | ![Phantom Dragon](screenshots/modes/phantom-dragon.png) |
+| **Winter Silk**: yuki-onna hair & ice crystals | **Phantom Dragon**: ghost-dragon tail & darts |
+| ![Spider Lily](screenshots/modes/spider-lily.png) | ![Kasa Spirit](screenshots/modes/kasa-spirit.png) |
+| **Spider Lily**: crimson lilies | **Kasa Spirit**: kasa-obake & oak leaves |
+
 ### Focus rhythm
 - Daily goal ring, total time, streak, 7-day bars, time by craft and a 28-day heatmap.
 - **Session journal** with your notes and moods.
