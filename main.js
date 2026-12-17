@@ -65,7 +65,33 @@ function startLocalServer(port = 43921) {
   });
 }
 
+const EXTRA_GALLERY_SYNC = [
+  ["585749495326594806.jpg", "bamboo-wanderer.jpg"],
+  ["1019502434417989899.jpg", "pressed-bloom.jpg"],
+  ["田浦🌻有償依頼受付中 (@ta_u_la) on X.jpg", "sakura-gaze.jpg"],
+  ["rn_image_picker_lib_temp_f7f17fdb-4be0-4025-adba-1f6e8c93fd5a.jpg", "camellia-shade.jpg"],
+  ["rn_image_picker_lib_temp_ff842466-d253-47b0-be36-c52ca9132dfc.jpg", "crimson-ribbon.jpg"],
+  ["72479875251643845.jpg", "phantom-dragon.jpg"],
+  ["720083427904126657.jpg", "kasa-spirit.jpg"],
+];
+
+function syncExtraGallery() {
+  const pfpDir = "D:\\Pictures\\pfp";
+  const destDir = path.join(__dirname, "assets", "gallery");
+  try {
+    fs.mkdirSync(destDir, { recursive: true });
+    for (const [srcName, dstName] of EXTRA_GALLERY_SYNC) {
+      const src = path.join(pfpDir, srcName);
+      const dst = path.join(destDir, dstName);
+      if (!fs.existsSync(dst) && fs.existsSync(src)) {
+        fs.copyFileSync(src, dst);
+      }
+    }
+  } catch {}
+}
+
 async function createWindow() {
+  syncExtraGallery();
   const url = await startLocalServer(43921);
 
   // Send a clean HTTP Referer so YouTube embeds never reject playback
