@@ -736,11 +736,15 @@ window.ShioriSound = (() => {
     const amb = audio.getAmbientSpectrum();
     const mus = radio.isLocal() && radio.isPlaying() ? audio.getMusicSpectrum() : null;
     const bin = (arr) => (arr ? arr[Math.floor((i / cols) * 40)] / 255 : 0);
-    let v = Math.max(bin(amb) * 0.85, bin(mus));
+    let v = Math.max(Math.min(1, bin(amb) * 1.6), Math.min(1, bin(mus) * 1.3));
     if (radio.isPlaying() && !radio.isLocal() && !masterMuted) {
       // YouTube audio can't be analysed (cross-origin), so animate a gentle synthetic spectrum
-      const scale = (radio.getMusicVolume() * masterVolume) / 10000;
-      const synth = (0.28 + 0.4 * Math.abs(Math.sin(phase + i * 0.31)) + 0.24 * Math.abs(Math.cos(phase * 1.4 - i * 0.19))) * scale;
+      // Volume only nudges the height a little: at a quiet listening volume the
+      // visualizer should still clearly dance
+      const vol = (radio.getMusicVolume() * masterVolume) / 10000;
+      const scale = 0.75 + 0.25 * Math.min(1, vol * 1.5);
+      const beat = 0.5 + 0.5 * Math.sin(phase * 2.3);
+      const synth = (0.22 + 0.42 * Math.abs(Math.sin(phase + i * 0.31)) + 0.3 * Math.abs(Math.cos(phase * 1.4 - i * 0.19)) * beat) * scale;
       v = Math.max(v, synth);
     }
     return Math.min(1, Math.max(v, 0.07));
