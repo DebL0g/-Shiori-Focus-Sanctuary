@@ -4,6 +4,8 @@ A cozy, art-driven focus desktop app built with **Electron** and plain HTML/CSS/
 
 ![Shiori Focus Sanctuary](screenshots/sanctuary.png)
 
+> **A passion project.** Shiori is a personal, non-commercial project made for fun and for studying with friends. It is not sold, has no ads, Shiori itself collects no data, and it will never be monetised.
+
 ---
 
 ## Features
@@ -126,6 +128,7 @@ Fonts are bundled in `fonts/`, so the app works fully offline except for YouTube
 
 ## Credits & artwork disclaimer
 
+- **Non-commercial:** Shiori is a free passion project with no commercial intent. Nothing in it is sold or monetised, and no money is made from any of the artwork, music or characters below.
 - **Artwork & icons:** I do **not** own any of the illustrations in `assets/gallery/`, `assets/icon.*` or the screenshots above. All images were collected from **Pinterest** and **X (Twitter)** for personal, non-commercial use only. All rights belong to their original artists and copyright holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, and Takehiko Inoue / *Vagabond*).
 - **Music & characters:** Hatsune Miku and all embedded *STUDY WITH MIKU*, *haruka nakamura*, *thermosento*, *Soseono*, *Nujabes*, *Uyama Hiroto* and *Ichiko Aoba* streams belong to **Crypton Future Media, Inc.** and their respective artists and copyright holders. Music is streamed through YouTube's official embedded player.
 - **Fonts:** Cormorant Garamond, Fraunces, Kiwi Maru, Shippori Mincho and Silkscreen are used under the SIL Open Font License.
