@@ -6,7 +6,9 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "dist:all": "electron-builder --win --linux"
   },
   "devDependencies": {
     "electron": "^40.1.0",
@@ -39,12 +41,36 @@
           ]
         }
       ],
-      "icon": "assets/icon.ico"
+      "icon": "assets/icon.ico",
+      "artifactName": "Shiori-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Shiori"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "icon": "assets/icon.png",
+      "category": "Utility",
+      "executableName": "shiori",
+      "synopsis": "A cozy focus sanctuary",
+      "artifactName": "Shiori-${version}-${arch}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "DebL0g",
+      "repo": "Shiori",
+      "releaseType": "release"
+    },
+    "releaseInfo": {
+      "releaseName": "Shiori ${version}",
+      "releaseNotesFile": "build/release-notes.md"
     }
-  }
+  },
+  "homepage": "https://github.com/DebL0g/Shiori",
+  "license": "UNLICENSED"
 }
