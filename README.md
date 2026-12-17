@@ -1,6 +1,6 @@
 # 栞 Shiori — Focus Sanctuary
 
-A serene, art-driven deep-focus desktop studio built with **Electron**. Designed for uninterrupted study, creative flow, and active recall — pairing an orbital focus timer with a **native custom Sound Studio** (nostalgic summer piano, *haruka nakamura*, *STUDY WITH MIKU*, and offline procedural ambient soundscapes under one unified master mixer), 3D spaced-repetition flashcards, tactile physics interactions, and dynamic high-resolution portrait themes.
+A cozy, art-driven focus desktop app built with **Electron** and plain HTML/CSS/JS. It pairs a focus timer with a music deck (YouTube videos, YouTube playlists and your own local music folder), offline procedural ambience, spaced-repetition flashcards, a session journal, and 16 artwork modes. Each mode has its own palette, fonts, ambience and pixel art that wraps around the UI.
 
 ![Shiori Focus Sanctuary](screenshots/sanctuary.png)
 
@@ -8,102 +8,124 @@ A serene, art-driven deep-focus desktop studio built with **Electron**. Designed
 
 ## Features
 
-### 1. Deep Focus Sanctuary
-- **Orbital SVG Timer** with **Deep Focus** (`15m`, `25m`, `50m`, `90m`), **Short Rest** (`5m`), **Long Rest** (`15m`), and **Flow ∞** (open stopwatch) modes.
-- **Single Mindful Intention** anchor with craft tags (*Study, Create, Code, Read, Write, Recall*).
-- **Auto-Cycle** toggle to automatically transition between Focus and Rest blocks, with desktop notifications and a synthesized completion chime.
-- **Breathing Reset Guide** (*Box 4-4-4-4* and *Calm 4-7-8* animated cadence).
-- **Zen Mode** (`Z`) for full-bleed artwork + floating timer, and a **Compact Desk Widget** (`420×580`) with pin-on-top support.
+### Focus sanctuary
+- **Focus timer** with Deep Focus (`15m` / `25m` / `50m` / `90m`), Tea Break (`5m`), Long Rest (`15m`) and **Flow ∞** (open stopwatch). It is timestamp-based, so it stays accurate when minimised or in the tray.
+- **Intention + craft tags** (Study, Create, Code, Read, Write, Recall) and **Auto-cycle** between focus and breaks.
+- **Desktop notification + chime** when a block ends, then a short **reflection**: a mood and a note, saved to your journal.
+- **Breathing pause** (Box 4-4-4-4 and Calm 4-7-8).
 
-### 2. Native Sound Studio & Unified Mixer
-- **Custom Native Audio Deck** powered by a headless audio engine (zero third-party video UI) with a spinning vinyl cover, Play/Pause/Prev/Next, Loop switch, interactive seek scrubber, and live waveform visualizer.
-- **17 Curated Focus Tracks** filtered by **All · Summer · Haruka · Miku · Serene** — including nostalgic summer piano (*Midsummer Dream*, *summertime record*, *at the edge of the world*, *Lit*), *haruka nakamura* (*Light Song*, *Lamp feat. Nujabes*, *Still Life*, *Blue Forest II*, *Curtain Call*), official *STUDY WITH MIKU* sessions, Nujabes, Uyama Hiroto, and Ichiko Aoba — plus custom URL importing.
-- **Unified Master Volume & 6-Channel Mixer:** One **Master Volume** slider and **Master Audio** mute toggle scales **Music** and all **5 Offline Procedural Ambient Channels** (*Rain, Breeze, Vinyl, Drone, Chimes*) together.
+### Zen — Hyprland-style tiling
+Press `Z` to turn the sanctuary into a **dwindle tiling workspace**:
+- Windows (Art, Timer, Sound, Gallery, Rhythm) split the space automatically. Each new window halves the focused one, horizontally or vertically depending on its shape.
+- Gaps, an **animated gradient border** on the focused window, pop-in animations, and focus that follows the mouse.
+- **Drag the gaps** to resize splits (double-click a gap to reset it to 50/50).
+- Keyboard: `Alt+1…5` toggle windows · `Alt+←↑→↓` focus · `Alt+Shift+arrows` swap · `Alt+S` flip a split · `Alt+F` fullscreen · `Alt+Q` close · `Alt+R` reset layout · `Esc` leaves fullscreen, then Zen.
+- The layout is remembered between sessions.
 
-![Shiori Sound Studio](screenshots/miku-sound.png)
+![Zen tiling](screenshots/zen.png)
 
-### 3. Tactile Micro-Interaction Physics
-- **Toggle to Squash:** Elastic capsule-stretch & spring overshoot on pill switches (*Auto-Cycle, Master Audio, Loop*).
-- **Magnetic Buttons:** Cursor-tracking magnetic pull with smooth spring return on primary action controls.
-- **Skeleton Handoff:** Shimmering skeleton loader that cross-fades cleanly into decoded artwork and track covers.
-- **Tab Pill Glide:** Spring-gliding frosted glass highlight across Navigation Tabs, Timer Modes, and Radio Filters.
-- **Origin-Aware Menu:** Click `⋯` in the titlebar or **right-click anywhere** to open the Quick Studio menu scaling directly from your cursor/anchor quadrant.
-- **Velocity Tilt:** Real-time pointer-velocity 3D tilt with damped spring return on the Hero Art Frame, Album Cover, 3D Flashcards, and Gallery cards.
+### Sound parlor
+- **Listening deck** with cover, play/pause, previous/next, shuffle, repeat, seek and music volume.
+- **17 curated tracks** (summer piano, *haruka nakamura*, STUDY WITH MIKU, serene picks), plus:
+  - **Add any YouTube video or playlist link.** Shiori checks first that the uploader allows playback outside YouTube. Playlists play through, and next/previous move within the playlist.
+  - **Local music folder.** Pick a folder of mp3 / m4a / ogg / wav / flac files and it plays fully offline.
+  - Remove your own tracks (×) at any time.
+- **Ambience mixer** with 6 offline procedural channels: Rain, Breeze, Waves, Vinyl, Drone and Chimes. Tap a tile to switch it on or off and slide to set its level. Presets are included, and "Follows mode" gives each artwork its own ambience.
+- **One master volume / mute** covers everything. Volume, mix, repeat and shuffle are all saved.
+- **Mini player**: a small always-on-top window with the timer and music controls, plus a **tray icon** menu.
 
-### 4. Recall Studio (3D Flashcards)
-- Active-recall **3D flip flashcards** with custom decks, card creation, shuffle, mastery progress tracking, and keyboard shortcuts (`F` to flip, `1` / `2` / `3` to rate *Again / Good / Mastered*).
+![Sound parlor](screenshots/miku-sound.png)
 
-![Recall Flashcard Studio](screenshots/recall.png)
+### Recall (spaced repetition)
+- 3D flip flashcards with **real spaced repetition** (SM-2 style). Cards come back when they're due, and "Again" repeats a card within the same sitting.
+- Rate a card only after revealing it (`F` to flip, then `1` / `2` / `3`).
+- Create, rename and delete decks; add and delete cards; "Practice anyway" when you're caught up.
 
-### 5. Curated High-Res Portrait Gallery
-- **12 curated portrait artworks** with dynamic theme palettes — selecting any scene shifts the editorial hero frame, atmospheric backdrop, and UI accent color.
+![Recall](screenshots/recall.png)
 
-![Sanctuary Gallery](screenshots/gallery.png)
+### Gallery & pixel art
+- **16 artwork modes.** Each one recolours the UI and brings its own fonts, ambience and pixel art.
+- Hand-made pixel art wraps around the panels: vines, bamboo, lanterns, a hydrangea garland, a music staff, a goldfish, a leviathan, a fish school, yuki-onna hair, a ghost-dragon tail and a kasa-obake.
+- **Low-power art** (Auto / On / Off) slows the animation on battery, when the window loses focus, or when your system asks for reduced motion.
 
-### 6. Focus Rhythm & Daily Goal
-- Configurable **Daily Focus Goal** (`1h` / `2h` / `3h` / `4h`) with live progress tracking.
-- Local analytics including total deep time, completed blocks, daily streak, 7-day breakdown, craft distribution, and a **28-day consistency heatmap**.
+![Gallery](screenshots/gallery.png)
 
-![Focus Rhythm Analytics](screenshots/rhythm.png)
+### Focus rhythm
+- Daily goal ring, total time, streak, 7-day bars, time by craft and a 28-day heatmap.
+- **Session journal** with your notes and moods.
+- **Export / Import** a JSON backup of everything (sessions, decks, tracks, settings).
+
+![Focus rhythm](screenshots/rhythm.png)
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard shortcuts
 
 | Key | Action |
 | --- | --- |
-| `Space` | Start / Pause focus timer |
-| `R` | Reset timer |
-| `P` | Play / Pause current music track |
-| `N` | Next focus track |
-| `M` | Master Mute / Unmute (Music + Ambient) |
-| `Z` | Toggle Zen Mode |
-| `B` | Open Breathing Reset guide |
-| `F` | Flip flashcard (in Recall view) |
-| `1` / `2` / `3` | Rate card: Again / Good / Mastered (in Recall view) |
-| `Esc` | Close Origin Menu, close modal, or exit Zen Mode |
+| `Space` | Start / pause the timer |
+| `R` | Reset the timer |
+| `P` / `N` | Play-pause music / next track |
+| `A` | Ambience on / off |
+| `M` | Mute / unmute everything |
+| `←` / `→` | Previous / next artwork mode |
+| `G` | Switch background art style |
+| `Z` | Zen tiling mode |
+| `B` | Breathing pause |
+| `F`, then `1` `2` `3` | Flip and rate a flashcard (Recall) |
+| `Esc` | Close the top-most menu, dialog or window, then leave Zen |
+| Right-click | Quick menu |
 
 ---
 
-## Getting Started
+## Getting started
 
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v18 or later)
+Requires [Node.js](https://nodejs.org/) 18 or later.
 
-### Installation & Run
 ```bash
-git clone https://github.com/DebL0g/To-Do-list.git
-cd To-Do-list
+git clone https://github.com/DebL0g/Shiori.git
+cd Shiori
 npm install
-npm start
+npm start          # run in development
+npm run dist       # build a Windows installer into dist/
 ```
 
+Fonts are bundled in `fonts/`, so the app works fully offline except for YouTube streams.
+
 ---
 
-## Project Structure
+## Project structure
 
 ```text
-├── main.js              # Electron main process, local HTTP server & frameless window
-├── Preload.js           # Secure IPC bridge for window controls
-├── index.html           # Application shell, studio views & origin-aware quick menu
-├── style.css            # Editorial glassmorphism, unified mixer & tactile physics CSS
-├── js/
-│   ├── scenes.js        # 12 curated high-res portrait themes & accent palettes
-│   ├── storage.js       # LocalStorage persistence, decks, 17 focus tracks & analytics
-│   ├── audio.js         # Offline procedural Web Audio ambient synthesizer + master gain
-│   ├── radio.js         # Headless native audio deck engine synced with master volume
-│   ├── motion.js        # Tactile physics (squash, magnetic, glide, skeleton, menu, tilt)
-│   └── app.js           # Central studio controller
-├── assets/
-│   ├── icon.ico / .png  # Rounded Hatsune Miku app icon
-│   └── gallery/         # High-resolution portrait artwork collection
-└── screenshots/         # App preview screenshots
+├── main.js              # Main process: local whitelist-only server, window, tray, mini player, IPC
+├── Preload.js           # Secure bridge (window controls, mini player, YouTube lookup, music folder, backup)
+├── index.html           # App shell and views
+├── mini.html / mini.css # Always-on-top mini player
+├── style.css            # All styling, including the Zen tiling
+├── fonts/               # Locally bundled web fonts (SIL OFL)
+└── js/
+    ├── core.js          # Event bus, shared state, toast, confirm / prompt dialogs
+    ├── scenes.js        # 16 artwork modes: palettes, fonts, ambience
+    ├── storage.js       # localStorage persistence, spaced-repetition scheduling, backup
+    ├── audio.js         # Procedural Web Audio ambience + master gain
+    ├── radio.js         # Music engine: YouTube video / playlist and local files
+    ├── creative.js      # Pixel-art engine: flowing backgrounds and panel-wrapping art
+    ├── motion.js        # Micro-interactions (squash, magnetic, glide, tilt, menu)
+    ├── timer.js         # Timestamp-based focus timer + reflection
+    ├── sound.js         # Sound parlor UI, visualizers, mini-player state
+    ├── zen.js           # Hyprland-style dwindle tiling manager
+    ├── recall.js        # Flashcards
+    ├── rhythm.js        # Analytics, journal, export / import
+    ├── breathe.js       # Breathing guide
+    ├── mini.js          # Mini player window
+    └── app.js           # Shell: views, scenes, keyboard, quick menu
 ```
 
 ---
 
-## Credits & Artwork Disclaimer
+## Credits & artwork disclaimer
 
-- **Artwork & Icons:** I do **not** own any of the illustrations used in `assets/gallery/`, `assets/icon.*`, or the screenshots above. All images were collected from **Pinterest** and **X (Twitter)** for personal, non-commercial use only. All rights belong strictly to their respective original artists and copyright holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, and Takehiko Inoue / *Vagabond*).
-- **Music & Characters:** Hatsune Miku and all embedded *STUDY WITH MIKU*, *haruka nakamura*, *thermosento*, *Soseono*, *Nujabes*, *Uyama Hiroto*, and *Ichiko Aoba* streams belong to **Crypton Future Media, Inc.** and their respective artists and copyright holders.
-- **Credit or Removal:** If you are the artist or rights holder of any image in this repository and would like proper attribution added or your artwork removed, please open an issue on this repository and it will be updated or taken down promptly.
+- **Artwork & icons:** I do **not** own any of the illustrations in `assets/gallery/`, `assets/icon.*` or the screenshots above. All images were collected from **Pinterest** and **X (Twitter)** for personal, non-commercial use only. All rights belong to their original artists and copyright holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, and Takehiko Inoue / *Vagabond*).
+- **Music & characters:** Hatsune Miku and all embedded *STUDY WITH MIKU*, *haruka nakamura*, *thermosento*, *Soseono*, *Nujabes*, *Uyama Hiroto* and *Ichiko Aoba* streams belong to **Crypton Future Media, Inc.** and their respective artists and copyright holders. Music is streamed through YouTube's official embedded player.
+- **Fonts:** Cormorant Garamond, Fraunces, Kiwi Maru, Shippori Mincho and Silkscreen are used under the SIL Open Font License.
+- **Credit or removal:** If you are the artist or rights holder of any image in this repository and would like attribution added or your artwork removed, please open an issue and it will be updated or taken down promptly.
