@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self';">
+  <title>Shiori Mini</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="mini.css">
+</head>
+<body>
+  <div class="mini" id="mini">
+    <div class="mini-art" id="mini-art" aria-hidden="true"></div>
+    <div class="mini-veil" aria-hidden="true"></div>
+
+    <div class="mini-top">
+      <span class="mini-brand"><b>栞</b> <span id="mini-scene">Shiori</span></span>
+      <div class="mini-win">
+        <button id="mini-expand" title="Open Shiori" aria-label="Open the main window">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+        <button id="mini-close" title="Close mini player" aria-label="Close mini player">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mini-main">
+      <button class="mini-timer" id="mini-timer" title="Start / pause the timer" aria-label="Start or pause the timer">
+        <svg viewBox="0 0 60 60" class="mini-ring" aria-hidden="true">
+          <circle cx="30" cy="30" r="26" class="ring-track"/>
+          <circle cx="30" cy="30" r="26" class="ring-fill" id="mini-ring-fill"/>
+        </svg>
+        <span class="mini-timer-icon" id="mini-timer-icon">▶</span>
+      </button>
+      <div class="mini-readout-col">
+        <span class="mini-mode" id="mini-mode">Deep Focus</span>
+        <strong class="mini-readout" id="mini-readout">25:00</strong>
+      </div>
+    </div>
+
+    <div class="mini-music">
+      <span class="mini-eq" id="mini-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="mini-track" id="mini-track">Nothing playing</span>
+      <button id="mini-play" title="Play / pause music" aria-label="Play or pause music">
+        <svg viewBox="0 0 24 24" id="mini-play-icon" aria-hidden="true"><polygon points="7 4 19 12 7 20 7 4"/></svg>
+      </button>
+      <button id="mini-next" title="Next track" aria-label="Next track">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+      </button>
+    </div>
+  </div>
+  <script src="js/mini.js"></script>
+</body>
+</html>

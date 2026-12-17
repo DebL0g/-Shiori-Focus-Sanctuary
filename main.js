@@ -1,14 +1,36 @@
-const { app, BrowserWindow, ipcMain, session } = require("electron");
+const {
+  app, BrowserWindow, ipcMain, session, Tray, Menu, nativeImage, Notification, dialog, net, shell,
+} = require("electron");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-let win;
-let localServer;
-let serverUrl = "";
-let isCompact = false;
-let savedBounds = null;
+const ROOT = __dirname;
+const PORT = 43921;
 
+let win = null;
+let miniWin = null;
+let tray = null;
+let localServer = null;
+let serverUrl = "";
+let isQuitting = false;
+let lastState = null; // latest timer/music snapshot from the main renderer
+
+// --------------------------------------------------------------------------
+// Settings stored in userData (local music folder etc.)
+// --------------------------------------------------------------------------
+const settingsPath = () => path.join(app.getPath("userData"), "shiori-settings.json");
+function readSettings() {
+  try { return JSON.parse(fs.readFileSync(settingsPath(), "utf8")); } catch { return {}; }
+}
+function writeSettings(next) {
+  try { fs.writeFileSync(settingsPath(), JSON.stringify(next, null, 2)); } catch {}
+}
+
+// --------------------------------------------------------------------------
+// Local HTTP server — YouTube embeds refuse file:// origins, so the app is
+// served from 127.0.0.1. Only the app's own public files are exposed.
+// --------------------------------------------------------------------------
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -20,81 +42,113 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
+  ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".aac": "audio/aac",
+  ".ogg": "audio/ogg",
+  ".opus": "audio/ogg",
+  ".wav": "audio/wav",
+  ".flac": "audio/flac",
 };
+const PUBLIC_FILES = new Set(["index.html", "mini.html", "style.css", "mini.css"]);
+const PUBLIC_DIRS = new Set(["js", "assets", "fonts"]);
+const AUDIO_EXTS = new Set([".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"]);
 
-function startLocalServer(port = 43921) {
-  return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const cleanUrl = (req.url || "/").split("?")[0];
-      const relPath = cleanUrl === "/" ? "index.html" : decodeURIComponent(cleanUrl).replace(/^\/+/, "");
-      const filePath = path.resolve(__dirname, relPath);
+function isInside(parent, child) {
+  const rel = path.relative(parent, child);
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
 
-      // Keep requests strictly inside the project directory
-      if (!filePath.startsWith(path.resolve(__dirname))) {
-        res.writeHead(403);
-        res.end("Forbidden");
+function resolveRequest(urlPath) {
+  let rel;
+  try { rel = decodeURIComponent(urlPath.split("?")[0]).replace(/^\/+/, ""); } catch { return null; }
+  if (rel === "") rel = "index.html";
+
+  // Local music: /local-music/<file name inside the chosen folder>
+  if (rel.startsWith("local-music/")) {
+    const folder = readSettings().musicFolder;
+    if (!folder) return null;
+    const file = path.resolve(folder, rel.slice("local-music/".length));
+    if (!isInside(path.resolve(folder), file)) return null;
+    if (!AUDIO_EXTS.has(path.extname(file).toLowerCase())) return null;
+    return file;
+  }
+
+  const file = path.resolve(ROOT, rel);
+  if (!isInside(ROOT, file)) return null;
+  const top = path.relative(ROOT, file).split(path.sep)[0];
+  if (PUBLIC_FILES.has(top) || PUBLIC_DIRS.has(top)) return file;
+  return null;
+}
+
+function serveFile(req, res, file) {
+  fs.stat(file, (err, stat) => {
+    if (err || !stat.isFile()) { res.writeHead(404); res.end("Not found"); return; }
+    const type = MIME_TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
+    const range = req.headers.range;
+    // Audio seeking needs byte ranges
+    if (range && AUDIO_EXTS.has(path.extname(file).toLowerCase())) {
+      const m = /bytes=(\d*)-(\d*)/.exec(range);
+      const start = m && m[1] ? Number(m[1]) : 0;
+      const end = m && m[2] ? Math.min(Number(m[2]), stat.size - 1) : stat.size - 1;
+      if (start >= stat.size || start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+        res.end();
         return;
       }
-
-      fs.readFile(filePath, (err, data) => {
-        if (err) {
-          res.writeHead(404);
-          res.end("Not found");
-          return;
-        }
-        const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
-        res.end(data);
+      res.writeHead(206, {
+        "Content-Type": type,
+        "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+        "Accept-Ranges": "bytes",
+        "Content-Length": end - start + 1,
       });
-    });
+      fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+    res.writeHead(200, { "Content-Type": type, "Content-Length": stat.size, "Accept-Ranges": "bytes" });
+    fs.createReadStream(file).pipe(res);
+  });
+}
 
+function startLocalServer(port = PORT) {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const file = resolveRequest(req.url || "/");
+      if (!file) { res.writeHead(404); res.end("Not found"); return; }
+      serveFile(req, res, file);
+    });
     server.on("error", (err) => {
-      if (err.code === "EADDRINUSE" && port !== 0) {
-        startLocalServer(0).then(resolve, reject);
-      } else {
-        reject(err);
-      }
+      if (err.code === "EADDRINUSE" && port !== 0) startLocalServer(0).then(resolve, reject);
+      else reject(err);
     });
-
     server.listen(port, "127.0.0.1", () => {
-      const addr = server.address();
       localServer = server;
-      serverUrl = `http://127.0.0.1:${addr.port}`;
+      serverUrl = `http://127.0.0.1:${server.address().port}`;
       resolve(serverUrl);
     });
   });
 }
 
-const EXTRA_GALLERY_SYNC = [
-  ["585749495326594806.jpg", "bamboo-wanderer.jpg"],
-  ["1019502434417989899.jpg", "pressed-bloom.jpg"],
-  ["田浦🌻有償依頼受付中 (@ta_u_la) on X.jpg", "sakura-gaze.jpg"],
-  ["rn_image_picker_lib_temp_f7f17fdb-4be0-4025-adba-1f6e8c93fd5a.jpg", "camellia-shade.jpg"],
-  ["rn_image_picker_lib_temp_ff842466-d253-47b0-be36-c52ca9132dfc.jpg", "crimson-ribbon.jpg"],
-  ["72479875251643845.jpg", "phantom-dragon.jpg"],
-  ["720083427904126657.jpg", "kasa-spirit.jpg"],
-];
+// --------------------------------------------------------------------------
+// Windows
+// --------------------------------------------------------------------------
+const iconPath = path.join(ROOT, "assets", process.platform === "win32" ? "icon.ico" : "icon.png");
 
-function syncExtraGallery() {
-  const pfpDir = "D:\\Pictures\\pfp";
-  const destDir = path.join(__dirname, "assets", "gallery");
-  try {
-    fs.mkdirSync(destDir, { recursive: true });
-    for (const [srcName, dstName] of EXTRA_GALLERY_SYNC) {
-      const src = path.join(pfpDir, srcName);
-      const dst = path.join(destDir, dstName);
-      if (!fs.existsSync(dst) && fs.existsSync(src)) {
-        fs.copyFileSync(src, dst);
-      }
-    }
-  } catch {}
+function lockDownNavigation(w) {
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(www\.)?youtube\.com\//.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  w.webContents.on("will-navigate", (e, url) => {
+    if (!url.startsWith(serverUrl)) e.preventDefault();
+  });
 }
 
 async function createWindow() {
-  syncExtraGallery();
-  const url = await startLocalServer(43921);
+  const url = await startLocalServer(PORT);
 
-  // Send a clean HTTP Referer so YouTube embeds never reject playback
+  // Send a clean Referer so YouTube embeds accept playback
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*", "*://*.googlevideo.com/*", "*://*.ytimg.com/*"] },
     (details, callback) => {
@@ -103,43 +157,128 @@ async function createWindow() {
     }
   );
 
-  const iconPath = path.join(
-    __dirname,
-    "assets",
-    process.platform === "win32" ? "icon.ico" : "icon.png"
-  );
-
   win = new BrowserWindow({
-    width: 1140,
-    height: 750,
-    minWidth: 780,
-    minHeight: 560,
+    width: 1180,
+    height: 770,
+    minWidth: 820,
+    minHeight: 580,
     frame: false,
     backgroundColor: "#0b0d12",
     title: "Shiori — Focus Sanctuary",
     icon: iconPath,
+    show: false,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      preload: path.join(__dirname, "Preload.js"),
+      sandbox: true,
+      backgroundThrottling: false, // keep the timer and audio accurate while minimized
+      preload: path.join(ROOT, "Preload.js"),
     },
   });
-
+  lockDownNavigation(win);
+  win.once("ready-to-show", () => win.show());
   win.loadURL(url);
 
   win.on("maximize", () => win.webContents.send("win:maximized-changed", true));
   win.on("unmaximize", () => win.webContents.send("win:maximized-changed", false));
+  win.on("closed", () => {
+    win = null;
+    if (miniWin) miniWin.close();
+  });
+
+  createTray();
 }
 
+function createMiniWindow() {
+  if (miniWin) { miniWin.show(); miniWin.focus(); return; }
+  miniWin = new BrowserWindow({
+    width: 320,
+    height: 150,
+    resizable: false,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    transparent: true,
+    backgroundColor: "#00000000",
+    title: "Shiori Mini",
+    icon: iconPath,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(ROOT, "Preload.js"),
+    },
+  });
+  miniWin.setAlwaysOnTop(true, "floating");
+  lockDownNavigation(miniWin);
+  miniWin.loadURL(`${serverUrl}/mini.html`);
+  miniWin.webContents.on("did-finish-load", () => {
+    if (lastState) miniWin?.webContents.send("state:update", lastState);
+  });
+  miniWin.on("closed", () => { miniWin = null; });
+}
+
+function showMain() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+// --------------------------------------------------------------------------
+// Tray
+// --------------------------------------------------------------------------
+function sendCommand(cmd) {
+  win?.webContents.send("cmd", cmd);
+}
+
+function buildTrayMenu() {
+  const s = lastState || {};
+  return Menu.buildFromTemplate([
+    { label: "Show Shiori", click: showMain },
+    { label: "Mini Player", click: createMiniWindow },
+    { type: "separator" },
+    { label: s.timerRunning ? "Pause Timer" : "Start Timer", click: () => sendCommand("toggle-timer") },
+    { label: s.musicPlaying ? "Pause Music" : "Play Music", click: () => sendCommand("toggle-music") },
+    { label: "Next Track", click: () => sendCommand("next-track") },
+    { type: "separator" },
+    { label: "Hide to Tray", click: () => win?.hide() },
+    { label: "Quit Shiori", click: () => { isQuitting = true; app.quit(); } },
+  ]);
+}
+
+function createTray() {
+  if (tray) return;
+  const img = nativeImage.createFromPath(path.join(ROOT, "assets", "icon.png")).resize({ width: 16, height: 16 });
+  tray = new Tray(img);
+  tray.setToolTip("Shiori — Focus Sanctuary");
+  tray.setContextMenu(buildTrayMenu());
+  tray.on("click", () => {
+    if (!win) return;
+    if (win.isVisible() && !win.isMinimized()) win.hide();
+    else showMain();
+  });
+}
+
+function updateTray() {
+  if (!tray || !lastState) return;
+  const s = lastState;
+  const timerText = s.timerRunning ? `${s.timerReadout} · ${s.modeLabel}` : "Timer paused";
+  const music = s.musicPlaying && s.trackTitle ? `\n♫ ${s.trackTitle}` : "";
+  tray.setToolTip(`Shiori — ${timerText}${music}`.slice(0, 127));
+  tray.setContextMenu(buildTrayMenu());
+}
+
+// --------------------------------------------------------------------------
+// IPC
+// --------------------------------------------------------------------------
 ipcMain.on("win:minimize", () => win?.minimize());
 ipcMain.on("win:close", () => win?.close());
+ipcMain.on("win:hide", () => win?.hide());
 
 ipcMain.handle("win:toggle-maximize", () => {
   if (!win) return false;
-  if (win.isMaximized()) {
-    win.unmaximize();
-    return false;
-  }
+  if (win.isMaximized()) { win.unmaximize(); return false; }
   win.maximize();
   return true;
 });
@@ -151,34 +290,121 @@ ipcMain.handle("win:toggle-pin", () => {
   return next;
 });
 
-ipcMain.handle("win:toggle-compact", () => {
-  if (!win) return false;
-  if (!isCompact) {
-    if (win.isMaximized()) win.unmaximize();
-    savedBounds = win.getBounds();
-    win.setMinimumSize(380, 500);
-    win.setSize(420, 580, true);
-    isCompact = true;
-  } else {
-    win.setMinimumSize(780, 560);
-    if (savedBounds) {
-      win.setBounds(savedBounds, true);
-    } else {
-      win.setSize(1140, 750, true);
-    }
-    isCompact = false;
-  }
-  return isCompact;
+ipcMain.on("mini:open", () => createMiniWindow());
+ipcMain.on("mini:close", () => miniWin?.close());
+ipcMain.on("mini:show-main", () => showMain());
+// Commands from the mini player are forwarded to the main window
+ipcMain.on("mini:cmd", (_, cmd) => sendCommand(cmd));
+
+// Snapshot pushed by the main window (timer tick, track change...)
+let lastTrayKey = "";
+ipcMain.on("state:update", (_, state) => {
+  lastState = state;
+  miniWin?.webContents.send("state:update", state);
+  const key = `${state.timerRunning}|${state.musicPlaying}|${state.trackTitle}|${state.timerReadout}`;
+  if (key !== lastTrayKey) { lastTrayKey = key; updateTray(); }
 });
 
-if (process.platform === "win32") {
-  app.setAppUserModelId("com.shiori.focus");
+ipcMain.on("notify", (_, { title, body }) => {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title, body, icon: path.join(ROOT, "assets", "icon.png"), silent: true });
+  n.on("click", showMain);
+  n.show();
+});
+
+// YouTube oEmbed lookup (title + embeddability) for videos and playlists
+ipcMain.handle("yt:lookup", async (_, { kind, id }) => {
+  const target = kind === "playlist"
+    ? `https://www.youtube.com/playlist?list=${encodeURIComponent(id)}`
+    : `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  try {
+    const res = await net.fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(target)}`);
+    if (res.status === 401 || res.status === 403) return { ok: false, reason: "embedding-disabled" };
+    if (!res.ok) return { ok: false, reason: res.status === 404 ? "not-found" : "error" };
+    const data = await res.json();
+    return { ok: true, title: data.title || "", author: data.author_name || "", thumbnail: data.thumbnail_url || "" };
+  } catch {
+    return { ok: false, reason: "offline" };
+  }
+});
+
+// Local music folder
+function listMusic(folder) {
+  try {
+    return fs.readdirSync(folder, { withFileTypes: true })
+      .filter((d) => d.isFile() && AUDIO_EXTS.has(path.extname(d.name).toLowerCase()))
+      .map((d) => d.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  } catch {
+    return [];
+  }
 }
 
-app.whenReady().then(createWindow);
+ipcMain.handle("music:get-folder", () => {
+  const folder = readSettings().musicFolder || null;
+  return { folder, files: folder ? listMusic(folder) : [] };
+});
+
+ipcMain.handle("music:choose-folder", async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: "Choose a music folder",
+    properties: ["openDirectory"],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const folder = result.filePaths[0];
+  writeSettings({ ...readSettings(), musicFolder: folder });
+  return { folder, files: listMusic(folder) };
+});
+
+ipcMain.handle("music:clear-folder", () => {
+  const s = readSettings();
+  delete s.musicFolder;
+  writeSettings(s);
+  return true;
+});
+
+// Export / import of all app data
+ipcMain.handle("data:export", async (_, json) => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const result = await dialog.showSaveDialog(win, {
+    title: "Export Shiori data",
+    defaultPath: path.join(app.getPath("documents"), `shiori-backup-${stamp}.json`),
+    filters: [{ name: "JSON", extensions: ["json"] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  fs.writeFileSync(result.filePath, json, "utf8");
+  return result.filePath;
+});
+
+ipcMain.handle("data:import", async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: "Import Shiori data",
+    properties: ["openFile"],
+    filters: [{ name: "JSON", extensions: ["json"] }],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  return fs.readFileSync(result.filePaths[0], "utf8");
+});
+
+// --------------------------------------------------------------------------
+// Lifecycle
+// --------------------------------------------------------------------------
+if (process.platform === "win32") app.setAppUserModelId("com.shiori.focus");
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on("second-instance", showMain);
+  app.whenReady().then(createWindow);
+}
+
+app.on("before-quit", () => { isQuitting = true; });
 
 app.on("window-all-closed", () => {
   if (localServer) localServer.close();
+  tray?.destroy();
+  tray = null;
   if (process.platform !== "darwin") app.quit();
 });
 
