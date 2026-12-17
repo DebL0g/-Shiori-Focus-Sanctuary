@@ -91,9 +91,10 @@ html, body {
 
 .pixel-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 96px;
   z-index: 12;
   pointer-events: none;
   image-rendering: pixelated;
@@ -256,7 +257,7 @@ html, body {
   border-radius: var(--radius-lg);
   background: var(--panel-bg);
   border: 1px solid color-mix(in srgb, var(--accent-2) 26%, var(--border));
-  backdrop-filter: blur(11px) saturate(1.16);
+  backdrop-filter: blur(8px) saturate(1.16);
   box-shadow:
     0 18px 42px rgba(0, 0, 0, 0.32),
     inset 0 0 0 1px rgba(255, 248, 232, 0.07),
@@ -509,7 +510,7 @@ html, body {
   transition: stroke-dashoffset 0.5s linear;
 }
 .orbit-inner-hairline { fill: none; stroke: rgba(246, 232, 206, 0.07); stroke-width: 1; }
-.orbital-wrap.running .orbit-hairline { animation: slowSpin 48s linear infinite; transform-origin: center; }
+.orbital-wrap.running .orbit-hairline { animation: slowSpin 48s steps(96) infinite; transform-origin: center; }
 @keyframes slowSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 .timer-center {
@@ -683,7 +684,7 @@ html, body {
 
 .mini-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
 .mini-eq i { width: 2.5px; height: 4px; border-radius: 2px; background: var(--accent-2); }
-.miku-mini-pill.playing .mini-eq i { animation: eqBounce 0.9s ease-in-out infinite; }
+.miku-mini-pill.playing .mini-eq i { animation: eqBounce 0.9s steps(4) infinite; }
 .miku-mini-pill.playing .mini-eq i:nth-child(2) { animation-delay: 0.2s; }
 .miku-mini-pill.playing .mini-eq i:nth-child(3) { animation-delay: 0.4s; }
 @keyframes eqBounce { 0%, 100% { height: 4px; } 50% { height: 11px; } }
@@ -777,7 +778,7 @@ html, body {
   pointer-events: none;
   transition: opacity 0.3s;
 }
-.deck-cover-wrap.playing .vinyl-ring { opacity: 1; animation: slowSpin 10s linear infinite; }
+.deck-cover-wrap.playing .vinyl-ring { opacity: 1; animation: slowSpin 10s steps(40) infinite; }
 
 .deck-meta-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .deck-status-pill { font-family: var(--font-serif); font-style: italic; font-size: 11.5px; color: var(--accent-2); }
@@ -1599,7 +1600,7 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--a
   z-index: 6;
   transition: opacity 0.25s ease;
 }
-.app-shell.zen-mode .sanctuary-grid > .shoji-panel.zen-focused::after { opacity: 1; animation: zenBorderSpin 6s linear infinite; }
+.app-shell.zen-mode .sanctuary-grid > .shoji-panel.zen-focused::after { opacity: 1; animation: zenBorderSpin 8s steps(32) infinite; }
 @keyframes zenBorderSpin { to { --zen-angle: 360deg; } }
 
 .app-shell.zen-mode .zen-win-close {
@@ -1733,3 +1734,32 @@ button:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--a
 .deck-card .deck-vis-wrap { margin-top: auto; }
 .deck-card .deck-scrubber-wrap { margin-top: 6px; }
 .zen-dock-hint { white-space: nowrap; }
+
+
+/* ==========================================================================
+   PIXEL-ART WRAP LAYER — one canvas inside each view, so it scrolls with it
+   ========================================================================== */
+.workspace { margin: -10px -14px 0; }
+.view { padding: 14px 14px 14px; }
+.wrap-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.app-shell.zen-mode .workspace { margin: 0; }
+.app-shell.zen-mode .view { padding: 0; }
+
+/* Blur only the big panels — small tiles use a slightly denser glass instead
+   (each backdrop blur re-renders whenever the art behind it moves) */
+.preset-card, .amb-tile, .master-audio-bar, .goal-selector, .cozy-footer { backdrop-filter: none; background: rgba(20, 18, 26, 0.72); }
+.amb-tile.active { background: linear-gradient(180deg, var(--accent-soft), rgba(20, 18, 26, 0.72)); }
+.preset-card.active { background: var(--accent-soft); }
+[data-magnetic] { will-change: auto; }
+[data-magnetic]:hover { will-change: transform; }
+
+/* Progress updates arrive every 250 ms; animating between them would repaint on
+   every display refresh (very costly on 120-144 Hz screens) */
+.deck-scrubber-fill, .orbit-progress { transition: none; }

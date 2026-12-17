@@ -787,9 +787,14 @@ window.ShioriSound = (() => {
     ctx.globalAlpha = 1;
   }
 
-  function frame() {
+  let lastVisFrame = 0;
+  function frame(now = performance.now()) {
+    // ~15fps is plenty for a glyph visualizer, and keeps compositing cheap on
+    // high-refresh displays
+    if (rafId && now - lastVisFrame < 66) { rafId = requestAnimationFrame(frame); return; }
+    lastVisFrame = now;
     const active = !masterMuted && (radio.isPlaying() || audio.isPlaying()) && !document.hidden;
-    if (active) phase += radio.isPlaying() ? 0.06 : 0.025;
+    if (active) phase += radio.isPlaying() ? 0.15 : 0.06;
     canvases.forEach((c) => { if (c.when()) draw(c, active); });
     if (active) {
       idleDrawn = false;
