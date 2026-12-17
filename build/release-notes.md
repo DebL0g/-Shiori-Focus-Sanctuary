@@ -1,8 +1,8 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
 ### Download
-- **Windows:** `Shiori-Setup-2.1.0.exe`. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
-- **Linux:** `Shiori-2.1.0-x86_64.AppImage`. Make it executable (`chmod +x Shiori-*.AppImage`) and double-click it. There's also a `.tar.gz` if you prefer.
+- **Windows:** the `Shiori-Setup-….exe` file. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
+- **Linux:** the `….AppImage` file. Make it executable (`chmod +x Shiori-*.AppImage`) and double-click it. There's also a `.tar.gz` if you prefer.
 
 ### Good to know
 - All artwork, pixel art, fonts and ambience sounds are built in and work offline.
