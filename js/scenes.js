@@ -48,7 +48,7 @@ window.SHIORI_SCENES = [
     accentGlow: "rgba(88, 217, 203, 0.44)",
     bgTint: "#101b1e",
     pixelTheme: "melody",
-    pixelLabel: "Melody Staff & Egg Blooms",
+    pixelLabel: "Twin-tails & Egg Blooms",
     fontDisplay: '"Kiwi Maru", Georgia, serif',
     stamp: "旋律",
   },

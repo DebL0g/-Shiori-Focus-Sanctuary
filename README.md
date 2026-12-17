@@ -45,8 +45,9 @@ Press `Z` to turn the sanctuary into a **dwindle tiling workspace**:
 
 ### Gallery & pixel art
 - **16 artwork modes.** Each one recolours the UI and brings its own fonts, ambience and pixel art.
-- Hand-made pixel art wraps around the panels: vines, bamboo, lanterns, a hydrangea garland, a music staff, a goldfish, a leviathan, a fish school, yuki-onna hair, a ghost-dragon tail and a kasa-obake.
-- **Low-power art** (Auto / On / Off) slows the animation on battery, when the window loses focus, or when your system asks for reduced motion.
+- Hand-made pixel art wraps around the panels and scrolls with them. In the Sanctuary each mode has its own piece: vines, bamboo, lanterns, a hydrangea garland, Miku's twin-tails, a goldfish, a leviathan, a fish school, yuki-onna hair, a ghost-dragon tail and a kasa-obake.
+- Every room has its own art in the mode's colours: headphones, a coiled cord and a cassette in **Sound**; books and silk *shiori* bookmarks in **Recall**; morning glories and a moon-phase week in **Rhythm**.
+- Built to stay light: the art renders at low resolution and a gentle frame rate, and slows further when you're idle or in another app. **Low-power art** (Auto / On / Off) goes further on battery or with reduced motion.
 
 ![Gallery](screenshots/gallery.png)
 

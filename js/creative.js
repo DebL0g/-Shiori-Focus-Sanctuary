@@ -1,8 +1,12 @@
 // Shiori pixel-art engine
 // Layer 1 (#creative-canvas): big flowing pixel-art world + drifting sprites behind the UI
-// Layer 2 (#pixel-overlay, click-through): mode-specific pixel art that wraps around
-// the live panels — vines and branches, lanterns, and a unique piece for every other mode.
-// Slow-moving layers are cached and redrawn at a lower rate to keep CPU use small.
+// Layer 2 (one canvas inside each scrolling view): pixel art that wraps around that
+// view's panels. It lives in the scroll container, so it scrolls natively with the UI.
+// Each room has its own piece: the Sanctuary uses the artwork mode's piece, while
+// Sound, Recall and Rhythm have their own, tinted with the mode's colours.
+// Layer 3 (#pixel-overlay, a thin strip): small accents under the header pills.
+// The background is drawn at half resolution and upscaled with crisp pixels, at ~15fps,
+// which keeps GPU compositing cheap.
 window.ShioriCreative = (() => {
   const MODES = ["pixel", "flow", "nodes", "off"];
   const STORAGE_KEY = "shiori.creativeMode.v2";
@@ -36,7 +40,7 @@ window.ShioriCreative = (() => {
     toxic: { motion: "rise", sprites: ["toxicCloud", "toxicWisp", "mintPetal"], pal: { 1: "#8d9c2b", 2: "#cde055", 3: "#68cfc5", 4: "#bdf5ee" }, bgFlow: "toxicRiver", wrap: "hydrangeaWreath" },
     sakura: { motion: "flutter", sprites: ["sakuraBloom", "sakuraPetal", "leaf"], pal: { 1: "#f09db3", 2: "#ffd6e2", 3: "#f5d78e" }, altPal: { 1: "#5ea878", 2: "#95d8a8", 3: "#e8f5e0" }, bgFlow: "sakuraBough", wrap: "overgrownVines" },
     camellia: { motion: "flutter", sprites: ["sakuraBloom", "leaf", "sakuraPetal"], pal: { 1: "#dce0c8", 2: "#ffffff", 3: "#e8d288" }, altPal: { 1: "#5b7a50", 2: "#91b380", 3: "#e4ebd8" }, bgFlow: "sakuraBough", wrap: "overgrownVines" },
-    melody: { motion: "float", sprites: ["note", "sparkle", "sakuraBloom"], pal: { 1: "#58d9cb", 2: "#f7ce7c", 3: "#fff5dc" }, bgFlow: "mikuWave", wrap: "melodyStaff" },
+    melody: { motion: "float", sprites: ["note", "sparkle", "sakuraBloom"], pal: { 1: "#58d9cb", 2: "#f7ce7c", 3: "#fff5dc" }, bgFlow: "mikuWave", wrap: "mikuTwintails" },
     bamboo: { motion: "flutter", sprites: ["leaf", "sparkle"], pal: { 1: "#5da674", 2: "#92d4a2", 3: "#e8f5d6" }, bgFlow: "bambooEdges", wrap: "bambooOvergrown" },
     higanbana: { motion: "rise", sprites: ["higanbana", "sakuraPetal", "sparkle"], pal: { 1: "#d94645", 2: "#f28d7b", 3: "#f4cb84" }, bgFlow: "crimsonStream", wrap: "crimsonOvergrown" },
     goldfish: { motion: "swim", sprites: ["goldfish", "ripple", "sparkle"], pal: { 1: "#e86e38", 2: "#f7aa56", 3: "#fff3d8" }, bgFlow: "oceanSwell", wrap: "goldfishDrape" },
@@ -205,6 +209,16 @@ window.ShioriCreative = (() => {
   // State
   // ------------------------------------------------------------------------
   let bgCanvas = null, bgCtx = null, fgCanvas = null, fgCtx = null;
+  const wrapLayers = new Map(); // view element -> { view, canvas, ctx, w, h, dpr }
+  const PILL_H = 96; // height of the header accent strip
+  const VIEW_WRAPS = {
+    "view-sanctuary": "theme",
+    "view-soundscape": "soundCable",
+    "view-recall": "bookmarks",
+    "view-rhythm": "rhythmVine",
+  };
+  let bgScale = 0.5;
+  const tintCache = {};
   let worldCanvas = null, worldCtx = null; // cached big background world
 
   let mode = localStorage.getItem(STORAGE_KEY) || "pixel";
@@ -218,6 +232,7 @@ window.ShioriCreative = (() => {
   let cachedPanels = [];
   let cachedPills = [];
   let cachedGuards = [];
+  let cachedViewW = 0;
   let rafId = null;
   let lastFrameTime = 0;
   let paused = false;
@@ -226,6 +241,7 @@ window.ShioriCreative = (() => {
   let windowFocused = true;
   let tick = 0;
   let panelsDirty = true;
+  let lastInput = performance.now();
 
   const pointer = { x: -999, y: -999, active: false };
   const MAX_COUNT = 56;
@@ -241,18 +257,45 @@ window.ShioriCreative = (() => {
   // ------------------------------------------------------------------------
   // Helpers
   // ------------------------------------------------------------------------
+  function sizeLayer(L, w, h) {
+    const d = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    if (L.w === w && L.h === h && L.dpr === d) return;
+    L.w = w; L.h = h; L.dpr = d;
+    L.canvas.width = Math.max(1, Math.round(w * d));
+    L.canvas.height = Math.max(1, Math.round(h * d));
+    L.canvas.style.width = `${w}px`;
+    L.canvas.style.height = `${h}px`;
+  }
+
+  // Panels and guarded text are measured in the active view's *content* coordinates,
+  // so scrolling never changes them and the art never has to catch up.
   function measurePanels() {
     const view = document.querySelector(".view.active");
+    const L = view ? wrapLayers.get(view) : null;
     const panels = [];
-    if (view) {
+    const guards = [];
+    if (L) {
+      const vr = view.getBoundingClientRect();
+      const ox = vr.left - view.scrollLeft, oy = vr.top - view.scrollTop;
       view.querySelectorAll(".shoji-panel").forEach((el) => {
-        if (el.offsetParent === null) return;
-        if (el.classList.contains("zen-fs-hidden")) return;
+        if (el.offsetParent === null || el.classList.contains("zen-fs-hidden")) return;
         const r = el.getBoundingClientRect();
-        if (r.width > 120 && r.height > 90 && r.bottom > 0 && r.top < window.innerHeight) {
-          panels.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, area: r.width * r.height });
+        if (r.width > 120 && r.height > 90) {
+          const left = r.left - ox, top = r.top - oy;
+          panels.push({ left, top, right: left + r.width, bottom: top + r.height, width: r.width, height: r.height, area: r.width * r.height });
         }
       });
+      // text the art must never cover: page titles and header controls
+      view.querySelectorAll(".panel-header > *, .ambience-head").forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) guards.push({ x: r.left - ox - 3, y: r.top - oy - 3, w: r.width + 6, h: r.height + 6 });
+      });
+      let contentH = view.clientHeight;
+      for (const ch of view.children) {
+        if (ch !== L.canvas) contentH = Math.max(contentH, ch.offsetTop + ch.offsetHeight + 14);
+      }
+      sizeLayer(L, view.clientWidth, Math.ceil(contentH));
+      cachedViewW = view.clientWidth;
     }
     // Biggest panels get the full piece, smaller ones a light accent
     panels.sort((a, b) => b.area - a.area);
@@ -261,14 +304,6 @@ window.ShioriCreative = (() => {
       if (el.offsetParent === null) return;
       const r = el.getBoundingClientRect();
       if (r.width > 80 && r.height > 20) pills.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
-    });
-    // UI text the art must never cover: header pills, page titles, the Zen dock
-    const guards = [];
-    const guardSel = ".bar-pill, .view.active .panel-header > *, .view.active .ambience-head, .zen-dock:not(.hidden)";
-    document.querySelectorAll(guardSel).forEach((el) => {
-      if (el.offsetParent === null && !el.classList.contains("zen-dock")) return;
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) guards.push({ x: r.left - 3, y: r.top - 3, w: r.width + 6, h: r.height + 6 });
     });
     cachedPanels = panels;
     cachedPills = pills;
@@ -360,16 +395,25 @@ window.ShioriCreative = (() => {
     dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
-    [bgCanvas, fgCanvas, worldCanvas].forEach((c) => {
+    // Pixel art is chunky anyway: render the background at a fraction of the
+    // resolution and let CSS upscale it with crisp (pixelated) scaling.
+    bgScale = mode === "pixel" ? (lowPower ? 0.34 : 0.4) : (lowPower ? 0.75 : 1);
+    [bgCanvas, worldCanvas].forEach((c) => {
       if (!c) return;
-      c.width = Math.floor(width * dpr);
-      c.height = Math.floor(height * dpr);
+      c.width = Math.ceil(width * bgScale);
+      c.height = Math.ceil(height * bgScale);
     });
-    [bgCtx, fgCtx, worldCtx].forEach((c) => {
+    [bgCtx, worldCtx].forEach((c) => {
       if (!c) return;
-      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.setTransform(bgScale, 0, 0, bgScale, 0, 0);
       c.imageSmoothingEnabled = false;
     });
+    if (fgCanvas) {
+      fgCanvas.width = Math.floor(width * dpr);
+      fgCanvas.height = Math.floor(PILL_H * dpr);
+      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fgCtx.imageSmoothingEnabled = false;
+    }
     measurePanels();
     for (let i = 0; i < MAX_COUNT; i++) {
       if (particles[i].x === 0 && particles[i].y === 0) resetParticle(particles[i], true);
@@ -546,6 +590,168 @@ window.ShioriCreative = (() => {
     }
   }
 
+
+  // ------------------------------------------------------------------------
+  // Helpers for the room pieces
+  // ------------------------------------------------------------------------
+  function shade(hex, f) {
+    const n = parseInt(String(hex).slice(1, 7), 16);
+    let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    if (f < 1) { r *= f; g *= f; b *= f; }
+    else { const k = f - 1; r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
+    return `rgb(${r | 0},${g | 0},${b | 0})`;
+  }
+
+  // Sprites tinted with the current mode's colours (rebuilt when the mode changes)
+  const TINTED = {
+    headphones: {
+      px: 4,
+      m: [
+        ".....kkkkk.....",
+        "...kkhhhhhkk...",
+        "..kh.......hk..",
+        ".kh.........hk.",
+        ".k...........k.",
+        "kk...........kk",
+        "aAa.........aAa",
+        "aAac.......caAa",
+        "aAac.......caAa",
+        "aAa.........aAa",
+        ".a...........a.",
+      ],
+      pal: () => ({ k: "#2a2730", h: accent2Hex, a: accentHex, A: shade(accentHex, 0.6), c: "#f3e9d8" }),
+    },
+    cassette: {
+      px: 3,
+      m: [
+        ".kkkkkkkkkkkkkk.",
+        "kaaaaaaaaaaaaaak",
+        "kaccccccccccccak",
+        "kac.kk....kk.cak",
+        "kackddk..kddkcak",
+        "kac.kk....kk.cak",
+        "kaccccccccccccak",
+        "kaaa.kkkkkk.aaak",
+        ".kkkkkkkkkkkkkk.",
+      ],
+      pal: () => ({ k: "#2a2730", a: accentHex, c: "#f3e9d8", d: accent2Hex }),
+    },
+    asagao: {
+      px: 3,
+      m: [
+        "..111..",
+        ".12421.",
+        "1224221",
+        "1443441",
+        "1224221",
+        ".12421.",
+        "..111..",
+      ],
+      // morning glories: deep violet-blue rims fading to a pale star centre
+      pal: () => ({ 1: "#3f4fb8", 2: "#6f7fe0", 3: "#fffbea", 4: "#c9d2ff" }),
+    },
+  };
+  function tinted(name) {
+    if (!tintCache[name]) {
+      const def = TINTED[name];
+      tintCache[name] = bakeSprite(def.m, def.pal(), def.px);
+    }
+    return tintCache[name];
+  }
+
+  // A coiled cable along a polyline (front of each loop light, back dark)
+  function coil(ctx, pts, phase) {
+    const front = shade(accentHex, 1.25), back = shade(accentHex, 0.55);
+    let s = 0;
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k];
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      for (let d = 0; d < len; d += 0.8, s += 0.8) {
+        const ang = s * 0.5 + phase;
+        const off = Math.sin(ang) * 4.5;
+        const x = a.x + (dx * d) / len + nx * off;
+        const y = a.y + (dy * d) / len + ny * off;
+        ctx.fillStyle = Math.cos(ang) > 0 ? front : back;
+        ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 3, 3);
+      }
+    }
+  }
+
+  function plug(ctx, x, y) {
+    ctx.fillStyle = "#2a2730";
+    ctx.fillRect(Math.round(x - 4), Math.round(y), 9, 13);
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(Math.round(x - 4), Math.round(y + 3), 9, 2);
+    ctx.fillStyle = "#c9ccd6";
+    ctx.fillRect(Math.round(x - 1), Math.round(y + 13), 3, 9);
+    ctx.fillStyle = "#8a8e9a";
+    ctx.fillRect(Math.round(x - 1), Math.round(y + 17), 3, 1);
+  }
+
+  function book(ctx, x, y, w, h, col, k) {
+    const dark = shade(col.startsWith("#") ? col : accentHex, 0.55);
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+    ctx.fillStyle = dark;
+    ctx.fillRect(Math.round(x), Math.round(y), 1, h);
+    ctx.fillRect(Math.round(x), Math.round(y + 3), w, 2);
+    ctx.fillRect(Math.round(x), Math.round(y + h - 5), w, 2);
+    if (h > 22) {
+      ctx.fillStyle = "#f3e9d8";
+      ctx.fillRect(Math.round(x + 2), Math.round(y + 8 + (k % 2) * 2), w - 4, 3);
+    }
+  }
+
+  // A silk ribbon hanging from (x, y), swaying, with a notched tail and optional tassel
+  function ribbon(ctx, x, y, len, w, col, dark, t, tassel) {
+    for (let d = 0; d < len; d++) {
+      const f = d / len;
+      const sx = x + Math.sin(t * 0.9 + f * 2) * f * 3;
+      const notch = d > len - 4;
+      ctx.fillStyle = d % 9 === 0 ? dark : col;
+      if (notch) {
+        const cut = d - (len - 4);
+        ctx.fillRect(Math.round(sx), Math.round(y + d), Math.max(1, Math.floor(w / 2) - cut + 1), 1);
+        ctx.fillRect(Math.round(sx + w - Math.max(1, Math.floor(w / 2) - cut + 1)), Math.round(y + d), Math.max(1, Math.floor(w / 2) - cut + 1), 1);
+      } else {
+        ctx.fillRect(Math.round(sx), Math.round(y + d), w, 1);
+      }
+    }
+    if (tassel) {
+      const tx = x + Math.sin(t * 0.9 + 2) * 3 + w / 2;
+      ctx.fillStyle = "#e8c060";
+      ctx.fillRect(Math.round(tx - 3), Math.round(y + len + 1), 6, 5);
+      for (let k = -3; k <= 3; k += 2) ctx.fillRect(Math.round(tx + k), Math.round(y + len + 6), 2, 10);
+    }
+  }
+
+  // Seven moon phases hanging from a thread — one for each day of the week
+  function moonWeek(ctx, r, ph) {
+    const t = tick * 0.03;
+    const x0 = r.left + r.width * 0.32, x1 = r.left + r.width * 0.68;
+    ctx.fillStyle = "rgba(233, 222, 196, 0.7)";
+    for (let x = x0; x <= x1; x += 2) {
+      const f = (x - x0) / (x1 - x0);
+      ctx.fillRect(Math.round(x), Math.round(r.top + 2 + Math.sin(f * Math.PI) * 7), 1, 1);
+    }
+    for (let k = 0; k < 7; k++) {
+      const f = k / 6;
+      const mx = x0 + (x1 - x0) * f + Math.sin(t + k) * 0.8;
+      const ty = r.top + 2 + Math.sin(f * Math.PI) * 7;
+      ctx.fillStyle = "rgba(233, 222, 196, 0.6)";
+      ctx.fillRect(Math.round(mx), Math.round(ty), 1, 6);
+      const my = ty + 13;
+      ctx.globalAlpha = 0.5;
+      pxCircle(ctx, mx, my, 3.4, 2, accentHex);
+      ctx.globalAlpha = 1;
+      pxCircle(ctx, mx, my, 3, 2, "#f4ecd6");
+      // the shadow slides off as the week waxes towards full
+      pxCircle(ctx, mx - (k / 6) * 14, my, 3, 2, "#1d1b25");
+    }
+    ctx.globalAlpha = 0.95;
+  }
+
   const WRAPS = {
     // ---- kept styles --------------------------------------------------------
     overgrownVines(ctx, r, i, light, theme) {
@@ -647,36 +853,156 @@ window.ShioriCreative = (() => {
       });
     },
 
-    // ---- Miku Melody: a music staff with notes, egg-flowers and sparkles -----
-    melodyStaff(ctx, r, i, light) {
-      const t = tick * 0.05, ph = i * 0.9;
-      const x0 = r.left + 30, len = Math.min(r.width * (light ? 0.35 : 0.62), 420);
-      ctx.globalAlpha = 0.85;
-      ctx.fillStyle = "#9ce8df";
-      for (let l = 0; l < 5; l++) ctx.fillRect(Math.round(x0), Math.round(r.top - 10 + l * 3), Math.round(len), 1);
-      // bar lines
-      ctx.fillStyle = "#58d9cb";
-      for (let b = 0; b <= 3; b++) ctx.fillRect(Math.round(x0 + (len / 3) * b), Math.round(r.top - 10), 2, 13);
-      // notes bobbing on the staff
-      const note = big("note");
-      const count = light ? 3 : 7;
-      ctx.globalAlpha = 0.95;
-      for (let n = 0; n < count; n++) {
-        const nx = x0 + 10 + (len - 30) * (n / Math.max(1, count - 1));
-        const step = Math.round(Math.sin(n * 1.7 + ph) * 2 + Math.sin(t + n) * 0.6);
-        draw(ctx, note, nx, r.top - 22 + step * 3);
-      }
+    // ---- Miku Melody: flowing twin-tails with egg-flower hair clips --------
+    mikuTwintails(ctx, r, i, light) {
       if (light) return;
-      // egg-flower hair ornaments at the corners
+      const t = tick * 0.03, ph = i * 1.4;
+      const hair = ["#167a74", "#26a89f", "#46c8bc", "#8ae3d9"];
       const egg = big("eggFlower");
-      draw(ctx, egg, r.left - egg.width / 2 - 3, r.top - egg.height / 2 - 5 + Math.sin(t * 0.8 + ph) * 1.5);
-      draw(ctx, egg, r.right - egg.width / 2 - 2, r.bottom - egg.height / 2 + Math.cos(t * 0.8 + ph) * 1.5);
-      // twinkling gold sparkles
+      // one tail per panel, on its outer side, so the pair frames the whole room
+      const mid = (cachedViewW || width) / 2;
+      const dir = (r.left + r.right) / 2 < mid ? -1 : 1;
+      // only panels on the outer edge of the room get a tail (keeps Zen tidy)
+      if (dir < 0 ? r.left > 60 : r.right < (cachedViewW || width) - 60) return;
+      const ax = dir < 0 ? r.left + 14 : r.right - 14;
+      const len = r.height * 0.78;
+      ctx.globalAlpha = 0.95;
+      for (let lock = 0; lock < 3; lock++) {
+        const pts = [];
+        const L = len - lock * 40;
+        const steps = Math.ceil(L / 2);
+        for (let st = 0; st <= steps; st++) {
+          const f = st / steps;
+          // sweeps out from the clip, then falls along the outer edge in soft waves
+          const out = Math.sin(Math.min(1, f * 3) * Math.PI * 0.5) * (16 + lock * 5);
+          const wave = Math.sin(f * 7 + t + ph + lock * 1.1) * (1 + f * 5);
+          pts.push({ x: ax + dir * (out + wave), y: r.top - 2 + f * L });
+        }
+        strand(ctx, pts, 2, lock === 2 ? hair.slice(1) : hair, 3.6 - lock * 0.8, 0.6);
+      }
+      ctx.fillStyle = "#f2c4d2";
+      ctx.fillRect(Math.round(ax + dir * 9 - 4), Math.round(r.top + 6), 8, 5);
+      draw(ctx, egg, ax - egg.width / 2, r.top - egg.height / 2 - 3 + Math.sin(t * 0.8) * 1.2);
+      // twinkles drifting beside the tail
       const sp = big("sparkle4");
-      [[r.right - 40, r.top - 18], [r.right + 4, r.top + 30], [r.left - 14, r.bottom - 50], [r.left + 40, r.bottom + 4]].forEach(([sx, sy], k) => {
-        ctx.globalAlpha = 0.35 + 0.6 * Math.max(0, Math.sin(t * 1.4 + k * 1.9 + ph));
-        draw(ctx, sp, sx - sp.width / 2, sy - sp.height / 2);
+      [0.3, 0.55].forEach((f, k) => {
+        ctx.globalAlpha = Math.max(0, Math.sin(t * 1.3 + k * 2.1 + ph)) * 0.85;
+        draw(ctx, sp, ax + dir * 34 - sp.width / 2, r.top + r.height * f);
       });
+      ctx.globalAlpha = 1;
+    },
+
+    // ---- SOUND ROOM: headphones on the deck with a coiled cord; a cassette on the library --
+    soundCable(ctx, r, i) {
+      const t = tick * 0.05, ph = i * 1.3;
+      const playing = Boolean(window.ShioriRadio?.isPlaying?.());
+      if (i === 0) {
+        const hp = tinted("headphones");
+        const hx = r.left + r.width * 0.55 - hp.width / 2;
+        const hy = r.top - hp.height + 22 - (playing ? Math.round(Math.abs(Math.sin(t * 2.2)) * 2) : 0);
+        const cordEnd = r.top + r.height * 0.55;
+        coil(ctx, [
+          { x: hx + 6, y: hy + hp.height - 2 },
+          { x: hx - 10, y: r.top },
+          { x: r.left + 8, y: r.top },
+          { x: r.left - 5, y: r.top + 14 },
+          { x: r.left - 5, y: cordEnd },
+        ], ph);
+        plug(ctx, r.left - 5, cordEnd);
+        draw(ctx, hp, hx, hy);
+        if (playing) {
+          ctx.fillStyle = accent2Hex;
+          [-1, 1].forEach((dir) => {
+            const cx = dir < 0 ? hx - 4 : hx + hp.width + 4, cy = hy + hp.height - 12;
+            for (let k = 0; k < 3; k++) {
+              const rad = 6 + k * 5;
+              ctx.globalAlpha = Math.max(0, Math.sin(t * 2 - k * 0.9)) * 0.8;
+              for (let a = -0.8; a <= 0.81; a += 0.16) {
+                ctx.fillRect(Math.round(cx + dir * Math.cos(a) * rad), Math.round(cy + Math.sin(a) * rad), 3, 3);
+              }
+            }
+          });
+          ctx.globalAlpha = 1;
+        }
+      } else if (i === 1) {
+        const cas = tinted("cassette");
+        const cx = r.left + r.width * 0.5 - cas.width / 2, cy = r.top - cas.height + 16;
+        // tape ribbon spilling out of the cassette and down the outer edge
+        ctx.fillStyle = "#4a3426";
+        for (let d = 0; d < r.height * 0.45; d += 1) {
+          const f = d / (r.height * 0.45);
+          const x = r.right + 4 + Math.sin(f * 9 + t * 0.6 + ph) * (2 + f * 3);
+          ctx.fillRect(Math.round(x), Math.round(r.top + 8 + d), 3, 1);
+        }
+        ctx.fillRect(Math.round(cx + cas.width - 6), Math.round(r.top + 2), Math.round(r.right - (cx + cas.width - 6) + 6), 3);
+        draw(ctx, cas, cx, cy);
+        if (playing) {
+          [[cx + 15, cy + 13], [cx + 33, cy + 13]].forEach(([rx, ry], k) => {
+            const a = t * 2.4 + k;
+            ctx.fillStyle = "#f3e9d8";
+            ctx.fillRect(Math.round(rx + Math.cos(a) * 3), Math.round(ry + Math.sin(a) * 3), 3, 3);
+          });
+        }
+      }
+    },
+
+    // ---- RECALL ROOM: books standing on the card, silk shiori bookmarks -----
+    bookmarks(ctx, r, i) {
+      const t = tick * 0.04, ph = i * 1.7;
+      if (i === 0) {
+        const base = r.top + 4;
+        let bx = r.left + r.width * 0.4;
+        const books = [
+          { w: 13, h: 34, c: accentHex },
+          { w: 10, h: 27, c: "#e7d8bd" },
+          { w: 15, h: 38, c: accent2Hex },
+          { w: 11, h: 30, c: shade(accentHex, 0.6) },
+          { w: 12, h: 33, c: "#c9a774" },
+        ];
+        books.forEach((b, k) => {
+          book(ctx, bx, base - b.h, b.w, b.h, b.c, k);
+          if (k === 2) ribbon(ctx, bx + 5, base - 3, 40, 5, "#d9524a", "#8e2c2a", t + ph, false);
+          bx += b.w + 2;
+        });
+        // a leaning book closing the row
+        const lw = 11, lh = 32, lc = shade(accent2Hex, 0.7);
+        for (let y = 0; y < lh; y++) {
+          const off = Math.floor((lh - y) * 0.45);
+          ctx.fillStyle = y < 3 || y > lh - 4 ? shade(accent2Hex, 0.45) : lc;
+          ctx.fillRect(Math.round(bx + off), Math.round(base - lh + y), lw, 1);
+        }
+        // ink stone and brush on the bottom-left corner
+        const ix = r.left + 14, iy = r.bottom - 8;
+        ctx.fillStyle = "#24222b"; ctx.fillRect(ix, Math.round(iy), 30, 12);
+        ctx.fillStyle = "#4a4654"; ctx.fillRect(ix + 3, Math.round(iy + 2), 24, 4);
+        ctx.fillStyle = "#0f0e13"; ctx.fillRect(ix + 5, Math.round(iy + 3), 8, 2);
+        ctx.fillStyle = "#c9a774"; ctx.fillRect(ix - 6, Math.round(iy - 5), 46, 4);
+        ctx.fillStyle = "#1d1b22"; ctx.fillRect(ix + 38, Math.round(iy - 6), 9, 6);
+      } else if (i === 1) {
+        // a silk bookmark tucked over the top-right corner, hanging down the gap
+        const col = accentHex, dark = shade(accentHex, 0.62);
+        ctx.fillStyle = dark;
+        ctx.fillRect(Math.round(r.right - 26), Math.round(r.top - 3), 30, 7);
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(r.right - 26), Math.round(r.top - 3), 30, 4);
+        ribbon(ctx, r.right + 1, r.top + 3, 96, 7, col, dark, t + ph, true);
+      }
+    },
+
+    // ---- RHYTHM ROOM: morning glories climbing the panels + a moon-phase week --
+    rhythmVine(ctx, r, i, light) {
+      const ph = i * 1.9;
+      const bloom = tinted("asagao");
+      const stem = "#45663a", leafC = "#7ab56d";
+      ctx.globalAlpha = 0.96;
+      if (i === 0) {
+        vine(ctx, r.left - 3, r.bottom + 4, 34, -Math.PI * 0.5, 4, stem, leafC, bloom, ph);
+        moonWeek(ctx, r, ph);
+      } else if (i === 1) {
+        vine(ctx, r.right + 3, r.top + 22, 30, Math.PI * 0.5, 4, stem, leafC, bloom, ph);
+      } else if (i === 2) {
+        vine(ctx, r.right - 70, r.bottom + 3, 16, 0.02, 4, stem, leafC, bloom, ph);
+      }
     },
 
     // ---- Goldfish Dream: a big goldfish over the corner + ring bubbles -----
@@ -900,51 +1226,51 @@ window.ShioriCreative = (() => {
     });
   }
 
-  function drawPills(ctx, theme) {
-    if (zenBoost || !cachedPills.length) return;
+  function drawPills(theme) {
+    if (!fgCtx) return;
+    fgCtx.clearRect(0, 0, width, PILL_H);
+    if (zenBoost || mode === "off" || !cachedPills.length) return;
     const style = theme.wrap;
-    ctx.globalAlpha = 0.85;
+    fgCtx.globalAlpha = 0.85;
     cachedPills.forEach((p, idx) => {
       if (style === "overgrownVines" || style === "bambooOvergrown" || style === "crimsonOvergrown" || style === "kasaObake") {
         const leafC = style === "crimsonOvergrown" ? "#e35a52" : style === "kasaObake" ? "#b49aa9" : "#6db884";
-        vine(ctx, p.left + 18, p.bottom, 10, 0.08, 3, "#4d3832", leafC, spriteCache[1]?.s3, idx);
-      } else if (style === "melodyStaff") {
-        const t = tick * 0.06;
-        for (let i = 0; i < 6; i++) {
-          const bh = 2 + Math.round(Math.abs(Math.sin(t + i + idx)) * 3);
-          ctx.fillStyle = i % 2 ? accent2Hex : accentHex;
-          ctx.fillRect(Math.round(p.left + 16 + i * ((p.width - 32) / 5)), Math.round(p.bottom - bh * 2), 4, bh * 2);
-        }
+        vine(fgCtx, p.left + 18, p.bottom, 10, 0.08, 3, "#4d3832", leafC, spriteCache[1]?.s3, idx);
       }
     });
+    fgCtx.globalAlpha = 1;
   }
 
   function drawPanelWraps() {
-    if (!fgCtx) return;
-    fgCtx.clearRect(0, 0, width, height);
-    if (mode === "off") return;
     const theme = THEMES[pixelThemeKey] || THEMES.sakura;
-    const fn = WRAPS[theme.wrap] || WRAPS.overgrownVines;
-    fgCtx.save();
-    fgCtx.imageSmoothingEnabled = false;
-    drawPills(fgCtx, theme);
+    drawPills(theme);
+    const view = document.querySelector(".view.active");
+    const L = view ? wrapLayers.get(view) : null;
+    if (!L || !L.w) return;
+    const ctx = L.ctx;
+    ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, L.w, L.h);
+    if (mode === "off") return;
+    const kind = VIEW_WRAPS[view.id];
+    if (!kind) return;
+    const fn = WRAPS[kind === "theme" ? theme.wrap : kind] || WRAPS.overgrownVines;
     const fullCount = zenBoost ? 3 : 2;
-    cachedPanels.forEach((r, idx) => {
-      // Each piece may hug its own panel but never spill into another panel's
-      // content or over header text.
-      fgCtx.save();
-      fgCtx.beginPath();
-      fgCtx.rect(0, 0, width, height);
-      cachedGuards.forEach((g) => fgCtx.rect(g.x, g.y, g.w, g.h));
+    cachedPanels.slice(0, zenBoost ? 5 : 4).forEach((r, idx) => {
+      // Each piece may hug its own panel but never spills into another panel's
+      // content or over page titles.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, L.w, L.h);
+      cachedGuards.forEach((g) => ctx.rect(g.x, g.y, g.w, g.h));
       cachedPanels.forEach((o) => {
-        if (o !== r) fgCtx.rect(o.left + 6, o.top + 6, o.width - 12, o.height - 12);
+        if (o !== r) ctx.rect(o.left + 6, o.top + 6, o.width - 12, o.height - 12);
       });
-      fgCtx.clip("evenodd");
-      fgCtx.globalAlpha = 1;
-      fn(fgCtx, r, idx, idx >= fullCount, theme);
-      fgCtx.restore();
+      ctx.clip("evenodd");
+      ctx.globalAlpha = 1;
+      fn(ctx, r, idx, idx >= fullCount, theme);
+      ctx.restore();
     });
-    fgCtx.restore();
   }
 
   // ------------------------------------------------------------------------
@@ -1003,7 +1329,7 @@ window.ShioriCreative = (() => {
     bgCtx.globalAlpha = 1;
     bgCtx.setTransform(1, 0, 0, 1, 0, 0);
     bgCtx.drawImage(worldCanvas, 0, 0);
-    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bgCtx.setTransform(bgScale, 0, 0, bgScale, 0, 0);
     drawParticles(theme);
     if (tick % slowEvery === 0 || panelsDirty) {
       drawPanelWraps();
@@ -1067,9 +1393,10 @@ window.ShioriCreative = (() => {
   }
 
   function frameInterval() {
-    if (lowPower) return 66; // ~15fps
-    if (!windowFocused) return 80; // ~12fps while another app has focus
-    return 36; // ~28fps
+    if (!windowFocused) return 160; // ~6fps while another app has focus
+    if (performance.now() - lastInput > 45000) return 160; // nobody touching it: drift slowly
+    if (lowPower) return 110; // ~9fps
+    return 83; // ~12fps — pixel art reads fine at a gentle cadence
   }
 
   function loop(now) {
@@ -1078,7 +1405,7 @@ window.ShioriCreative = (() => {
     if (now - lastFrameTime < frameInterval()) return;
     lastFrameTime = now;
     tick += 1;
-    if (tick % 30 === 0) measurePanels();
+    if (tick % 45 === 0) measurePanels();
     if (mode === "pixel") drawPixelScene();
     else if (mode === "flow") drawFlow();
     else drawNodes();
@@ -1096,13 +1423,15 @@ window.ShioriCreative = (() => {
 
   function clearAll() {
     bgCtx?.clearRect(0, 0, width, height);
-    fgCtx?.clearRect(0, 0, width, height);
+    fgCtx?.clearRect(0, 0, width, PILL_H);
+    wrapLayers.forEach((L) => L.ctx.clearRect(0, 0, L.canvas.width, L.canvas.height));
   }
 
   function setMode(next) {
     if (!MODES.includes(next)) return mode;
     mode = next;
     localStorage.setItem(STORAGE_KEY, mode);
+    resize();
     clearAll();
     panelsDirty = true;
     if (mode === "off") stop();
@@ -1116,6 +1445,7 @@ window.ShioriCreative = (() => {
     accentHex = accent || "#c9d858";
     accent2Hex = accent2 || "#69d1c5";
     pixelThemeKey = THEMES[themeKey] ? themeKey : "sakura";
+    Object.keys(tintCache).forEach((k) => delete tintCache[k]);
     rebuildSprites();
     clearAll();
     for (let i = 0; i < MAX_COUNT; i++) resetParticle(particles[i], true);
@@ -1148,11 +1478,29 @@ window.ShioriCreative = (() => {
     fgCtx = fgCanvas ? fgCanvas.getContext("2d") : null;
     worldCanvas = document.createElement("canvas");
     worldCtx = worldCanvas.getContext("2d");
+    document.querySelectorAll(".view").forEach((view) => {
+      const canvas = document.createElement("canvas");
+      canvas.className = "wrap-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      view.appendChild(canvas);
+      wrapLayers.set(view, { view, canvas, ctx: canvas.getContext("2d"), w: 0, h: 0, dpr: 0 });
+    });
     rebuildSprites();
     resize();
+    // Re-measure when any panel changes size (content loads, window resizes, tiling)
+    let measureQueued = false;
+    const ro = new ResizeObserver(() => {
+      if (measureQueued) return;
+      measureQueued = true;
+      requestAnimationFrame(() => { measureQueued = false; measurePanels(); });
+    });
+    document.querySelectorAll(".shoji-panel").forEach((el) => ro.observe(el));
 
     window.addEventListener("resize", resize, { passive: true });
+    const wake = () => { lastInput = performance.now(); };
+    ["pointerdown", "keydown", "wheel"].forEach((ev) => window.addEventListener(ev, wake, { passive: true, capture: true }));
     window.addEventListener("pointermove", (e) => {
+      lastInput = performance.now();
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
