@@ -8,6 +8,23 @@ A cozy, art-driven focus desktop app built with **Electron** and plain HTML/CSS/
 
 ---
 
+## Download
+
+Grab the latest build from **[Releases](https://github.com/DebL0g/Shiori/releases/latest)**. No Node.js or setup needed.
+
+| Platform | File | How to run |
+| --- | --- | --- |
+| **Windows 10 / 11** | `Shiori-Setup-x.y.z.exe` | Run the installer. The app isn't code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**. |
+| **Linux** (any distro) | `Shiori-x.y.z-x86_64.AppImage` | `chmod +x Shiori-*.AppImage && ./Shiori-*.AppImage`, or right-click → Properties → *Allow executing as program*. |
+| **Linux** (manual) | `Shiori-x.y.z-x64.tar.gz` | Extract it anywhere and run `./shiori`. |
+
+**What comes with the app:** all artwork, pixel art, fonts, the offline ambience sounds and the 17 curated tracks.
+The curated music **streams from YouTube**, so it needs an internet connection; YouTube audio can't be bundled into the installer. To listen offline, use **Local** in the Sound parlor and pick a folder of music files you own.
+
+Your sessions, decks, tracks and settings are stored on your own computer. Use **Rhythm → Export** to back them up or move them to another PC (**Import** there).
+
+---
+
 ## Features
 
 ### Focus sanctuary
@@ -34,9 +51,12 @@ Press `Z` to turn the sanctuary into a **dwindle tiling workspace**:
   - Remove your own tracks (×) at any time.
 - **Ambience mixer** with 6 offline procedural channels: Rain, Breeze, Waves, Vinyl, Drone and Chimes. Tap a tile to switch it on or off and slide to set its level. Presets are included, and "Follows mode" gives each artwork its own ambience.
 - **One master volume / mute** covers everything. Volume, mix, repeat and shuffle are all saved.
+- **Live visualizer**: the waveform under the deck dances with whatever is playing, music and ambience together.
 - **Mini player**: a small always-on-top window with the timer and music controls, plus a **tray icon** menu.
 
 ![Sound parlor](screenshots/miku-sound.png)
+
+<p align="center"><img src="screenshots/mini.png" alt="Mini player" width="400"></p>
 
 ### Recall (spaced repetition)
 - 3D flip flashcards with **real spaced repetition** (SM-2 style). Cards come back when they're due, and "Again" repeats a card within the same sitting.
@@ -89,11 +109,23 @@ Requires [Node.js](https://nodejs.org/) 18 or later.
 git clone https://github.com/DebL0g/Shiori.git
 cd Shiori
 npm install
-npm start          # run in development
-npm run dist       # build a Windows installer into dist/
+npm start             # run in development
+npm run dist          # build a Windows installer into dist/
+npm run dist:linux    # build a Linux AppImage + tar.gz (run this on Linux or WSL)
 ```
 
 Fonts are bundled in `fonts/`, so the app works fully offline except for YouTube streams.
+
+### Making a release
+
+Releases are built automatically by GitHub Actions (`.github/workflows/release.yml`). Bump `version` in `package.json`, commit, then push a matching tag:
+
+```bash
+git tag v2.1.0
+git push origin v2.1.0
+```
+
+The workflow builds the Windows installer and the Linux AppImage / tar.gz on GitHub's machines and attaches them to a new release. The release text comes from `build/release-notes.md`.
 
 ---
 
