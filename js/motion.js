@@ -2,6 +2,8 @@
 // Implements: Toggle-to-Squash, Magnetic Buttons, Skeleton Handoff,
 // Tab Pill Glide, Origin-Aware Menu, and Velocity Tilt.
 window.ShioriMotion = (() => {
+  // Respect the OS "reduce motion" setting: no tilt / magnetic pull
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   // ========================================================================
   // 1. TAB PILL GLIDE
   // ========================================================================
@@ -41,7 +43,7 @@ window.ShioriMotion = (() => {
   // 2. MAGNETIC BUTTONS
   // ========================================================================
   function bindMagnetic(el, strength = 0.24) {
-    if (!el || el.dataset.magneticBound) return;
+    if (!el || el.dataset.magneticBound || reduce.matches) return;
     el.dataset.magneticBound = "1";
 
     el.addEventListener("pointermove", (e) => {
@@ -71,7 +73,7 @@ window.ShioriMotion = (() => {
   // 3. VELOCITY TILT (pointer speed -> 3D tilt with damped spring return)
   // ========================================================================
   function bindVelocityTilt(el, maxDeg = 8) {
-    if (!el || el.dataset.tiltBound) return;
+    if (!el || el.dataset.tiltBound || reduce.matches) return;
     el.dataset.tiltBound = "1";
 
     let lastX = 0;
