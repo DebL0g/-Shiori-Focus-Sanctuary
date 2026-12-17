@@ -1,12 +1,50 @@
 {
   "name": "shiori-focus-sanctuary",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Shiori — A serene deep-focus sanctuary with procedural ambient soundscapes, curated visual atmospheres, breathing resets, and reflective study journaling.",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win"
   },
   "devDependencies": {
-    "electron": "^40.1.0"
+    "electron": "^40.1.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "DebL0g",
+  "build": {
+    "appId": "dev.debl0g.shiori",
+    "productName": "Shiori",
+    "files": [
+      "main.js",
+      "Preload.js",
+      "index.html",
+      "mini.html",
+      "style.css",
+      "mini.css",
+      "js/**",
+      "fonts/**",
+      "assets/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Shiori"
+    }
   }
 }
