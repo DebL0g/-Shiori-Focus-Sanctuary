@@ -6,6 +6,7 @@ window.ShioriAudio = (() => {
   let isEnabled = false;
   let masterVolume = 85;
   let masterMuted = false;
+  let ambientMuted = false;
   let chimeTimer = null;
 
   const volumes = {
@@ -192,12 +193,12 @@ window.ShioriAudio = (() => {
   function applyGains() {
     if (!ctx) return;
     const now = ctx.currentTime;
-    const masterScale = masterMuted ? 0 : masterVolume / 100;
-    masterGain.gain.setTargetAtTime(masterScale * 0.92, now, 0.12);
+    const masterScale = (masterMuted || ambientMuted) ? 0 : masterVolume / 100;
+    masterGain.gain.setTargetAtTime(masterScale * 0.92, now, 0.1);
     const scales = { rain: 0.45, wind: 0.35, vinyl: 0.32, drone: 0.38, chimes: 0.45 };
     for (const key of Object.keys(volumes)) {
       const target = isEnabled ? (volumes[key] / 100) * scales[key] : 0;
-      channelGains[key].gain.setTargetAtTime(target, now, 0.16);
+      channelGains[key].gain.setTargetAtTime(target, now, 0.14);
     }
   }
 
@@ -211,12 +212,22 @@ window.ShioriAudio = (() => {
     applyGains();
   }
 
-  async function ensureStarted() {
+  function setAmbientMuted(muted) {
+    ambientMuted = Boolean(muted);
+    if (!ambientMuted && Object.values(volumes).every((v) => v === 0)) {
+      applyPreset("rainy-garden");
+      return;
+    }
+    if (!ambientMuted) ensureStarted();
+    applyGains();
+  }
+
+  function ensureStarted() {
+    isEnabled = true;
     initGraph();
     if (ctx.state === "suspended") {
-      await ctx.resume();
+      ctx.resume().catch(() => {});
     }
-    isEnabled = true;
     applyGains();
   }
 
@@ -237,7 +248,8 @@ window.ShioriAudio = (() => {
 
   function setChannel(name, value) {
     volumes[name] = Math.max(0, Math.min(100, Number(value) || 0));
-    if (volumes[name] > 0 && !isEnabled) {
+    if (volumes[name] > 0) {
+      ambientMuted = false;
       ensureStarted();
     } else {
       applyGains();
@@ -254,9 +266,14 @@ window.ShioriAudio = (() => {
       isEnabled = false;
       applyGains();
     } else {
+      ambientMuted = false;
       ensureStarted();
     }
     return preset;
+  }
+
+  function isChannelActive(ch) {
+    return isEnabled && !masterMuted && !ambientMuted && (volumes[ch] || 0) > 0;
   }
 
   function getActiveSummary() {
@@ -311,10 +328,13 @@ window.ShioriAudio = (() => {
     setChannel,
     setMasterVolume,
     setMasterMuted,
+    setAmbientMuted,
+    isAmbientMuted: () => ambientMuted,
+    isChannelActive,
     applyPreset,
     getActiveSummary,
     playCompletionChime,
     getFrequencyData,
-    isPlaying: () => isEnabled && !masterMuted && Object.values(volumes).some((v) => v > 0),
+    isPlaying: () => isEnabled && !masterMuted && !ambientMuted && Object.values(volumes).some((v) => v > 0),
   };
 })();
