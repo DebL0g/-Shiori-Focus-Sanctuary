@@ -286,7 +286,7 @@ window.ShioriCreative = (() => {
         }
       });
       // text the art must never cover: page titles and header controls
-      view.querySelectorAll(".panel-header > *, .ambience-head").forEach((el) => {
+      view.querySelectorAll(".panel-header > *, .panel-ribbon > *, .art-titles > *, .ambience-head").forEach((el) => {
         const r = el.getBoundingClientRect();
         if (r.width > 0 && r.height > 0) guards.push({ x: r.left - ox - 3, y: r.top - oy - 3, w: r.width + 6, h: r.height + 6 });
       });
@@ -1207,7 +1207,17 @@ window.ShioriCreative = (() => {
     ctx.globalAlpha = 0.95;
     ctx.fillStyle = bar;
     ctx.fillRect(Math.round(r.left + 12), Math.round(r.top - 4), Math.round(r.width - 24), P);
-    const spots = light ? [r.left + 32, r.right - 32] : [r.left + 32, r.left + 84, r.right - 84, r.right - 32];
+    const base = light ? [r.left + 32, r.right - 32] : [r.left + 32, r.left + 84, r.right - 84, r.right - 32];
+    // Lanterns step aside from header text instead of hanging over it
+    const hits = (x) => cachedGuards.find((g) => x + 12 > g.x && x - 10 < g.x + g.w && g.y < r.top + 52 && g.y + g.h > r.top);
+    const spots = [];
+    base.forEach((sx, k) => {
+      const leftSide = k < base.length / 2;
+      for (let n = 0, g; n < 6 && (g = hits(sx)); n++) sx = leftSide ? g.x + g.w + 14 : g.x - 16;
+      if (sx < r.left + 20 || sx > r.right - 20 || hits(sx)) return;
+      if (spots.some((o) => Math.abs(o - sx) < 34)) return;
+      spots.push(sx);
+    });
     spots.forEach((sx, k) => {
       const swing = Math.round(Math.sin(t * 1.1 + k * 1.1 + ph) * 3);
       const cord = k % 2 === 0 ? 4 : 6;
@@ -1259,10 +1269,12 @@ window.ShioriCreative = (() => {
     cachedPanels.slice(0, zenBoost ? 5 : 4).forEach((r, idx) => {
       // Each piece may hug its own panel but never spills into another panel's
       // content or over page titles.
+      // (Panels never overlap each other, so even-odd holes are safe here.
+      // Text guards sit inside panels and would cancel those holes out, so
+      // they are erased once at the end instead.)
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, L.w, L.h);
-      cachedGuards.forEach((g) => ctx.rect(g.x, g.y, g.w, g.h));
       cachedPanels.forEach((o) => {
         if (o !== r) ctx.rect(o.left + 6, o.top + 6, o.width - 12, o.height - 12);
       });
@@ -1271,6 +1283,14 @@ window.ShioriCreative = (() => {
       fn(ctx, r, idx, idx >= fullCount, theme);
       ctx.restore();
     });
+    if (cachedGuards.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      cachedGuards.forEach((g) => ctx.rect(g.x, g.y, g.w, g.h));
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   // ------------------------------------------------------------------------
