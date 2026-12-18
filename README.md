@@ -8,20 +8,7 @@ A cozy, art-driven focus desktop app built with **Electron** and plain HTML/CSS/
 
 ---
 
-## Download
 
-Grab the latest build from **[Releases](https://github.com/DebL0g/Shiori/releases/latest)**. No Node.js or setup needed.
-
-| Platform | File | How to run |
-| --- | --- | --- |
-| **Windows 10 / 11** | `Shiori-Setup-x.y.z.exe` | Run the installer. The app isn't code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**. |
-| **Linux** (any distro) | `Shiori-x.y.z-x86_64.AppImage` | `chmod +x Shiori-*.AppImage && ./Shiori-*.AppImage`, or right-click → Properties → *Allow executing as program*. |
-| **Linux** (manual) | `Shiori-x.y.z-x64.tar.gz` | Extract it anywhere and run `./shiori`. |
-
-**What comes with the app:** all artwork, pixel art, fonts, the offline ambience sounds and the 17 curated tracks.
-The curated music **streams from YouTube**, so it needs an internet connection; YouTube audio can't be bundled into the installer. To listen offline, use **Local** in the Sound parlor and pick a folder of music files you own.
-
-Your sessions, decks, tracks and settings are stored on your own computer. Use **Rhythm → Export** to back them up or move them to another PC (**Import** there).
 
 ---
 
@@ -114,6 +101,21 @@ Each mode recolours the whole app and brings its own pixel art around the panels
 | Right-click | Quick menu |
 
 ---
+
+## Download
+
+Grab the latest build from **[Releases](https://github.com/DebL0g/Shiori/releases/latest)**. No Node.js or setup needed.
+
+| Platform | File | How to run |
+| --- | --- | --- |
+| **Windows 10 / 11** | `Shiori-Setup-x.y.z.exe` | Run the installer. The app isn't code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**. |
+| **Linux** (any distro) | `Shiori-x.y.z-x86_64.AppImage` | `chmod +x Shiori-*.AppImage && ./Shiori-*.AppImage`, or right-click → Properties → *Allow executing as program*. |
+| **Linux** (manual) | `Shiori-x.y.z-x64.tar.gz` | Extract it anywhere and run `./shiori`. |
+
+**What comes with the app:** all artwork, pixel art, fonts, the offline ambience sounds and the 17 curated tracks.
+The curated music **streams from YouTube**, so it needs an internet connection; YouTube audio can't be bundled into the installer. To listen offline, use **Local** in the Sound parlor and pick a folder of music files you own.
+
+Your sessions, decks, tracks and settings are stored on your own computer. Use **Rhythm → Export** to back them up or move them to another PC (**Import** there).
 
 ## Getting started
 
