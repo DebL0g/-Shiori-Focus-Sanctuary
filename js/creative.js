@@ -5,8 +5,8 @@
 // Each room has its own piece: the Sanctuary uses the artwork mode's piece, while
 // Sound, Recall and Rhythm have their own, tinted with the mode's colours.
 // Layer 3 (#pixel-overlay, a thin strip): small accents under the header pills.
-// The background is drawn at half resolution and upscaled with crisp pixels, at ~15fps,
-// which keeps GPU compositing cheap.
+// The background is drawn at exact half resolution (1:2 crisp pixels) at ~30fps
+// with time-based motion, keeping animation smooth while staying light on the GPU.
 window.ShioriCreative = (() => {
   const MODES = ["pixel", "flow", "nodes", "off"];
   const STORAGE_KEY = "shiori.creativeMode.v2";
@@ -219,7 +219,6 @@ window.ShioriCreative = (() => {
   };
   let bgScale = 0.5;
   const tintCache = {};
-  let worldCanvas = null, worldCtx = null; // cached big background world
 
   let mode = localStorage.getItem(STORAGE_KEY) || "pixel";
   if (!MODES.includes(mode)) mode = "pixel";
@@ -240,6 +239,7 @@ window.ShioriCreative = (() => {
   let lowPower = false;
   let windowFocused = true;
   let tick = 0;
+  let frameCount = 0;
   let panelsDirty = true;
   let lastInput = performance.now();
 
@@ -395,19 +395,13 @@ window.ShioriCreative = (() => {
     dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
-    // Pixel art is chunky anyway: render the background at a fraction of the
-    // resolution and let CSS upscale it with crisp (pixelated) scaling.
-    bgScale = mode === "pixel" ? (lowPower ? 0.34 : 0.4) : (lowPower ? 0.75 : 1);
-    [bgCanvas, worldCanvas].forEach((c) => {
-      if (!c) return;
-      c.width = Math.ceil(width * bgScale);
-      c.height = Math.ceil(height * bgScale);
-    });
-    [bgCtx, worldCtx].forEach((c) => {
-      if (!c) return;
-      c.setTransform(bgScale, 0, 0, bgScale, 0, 0);
-      c.imageSmoothingEnabled = false;
-    });
+    // Pixel art is chunky anyway: render the background at exact 1/2 resolution
+    // so every canvas pixel maps cleanly to 2x2 screen pixels with no shimmer.
+    bgScale = mode === "pixel" ? 0.5 : (lowPower ? 0.75 : 1);
+    bgCanvas.width = Math.ceil(width * bgScale);
+    bgCanvas.height = Math.ceil(height * bgScale);
+    bgCtx.setTransform(bgScale, 0, 0, bgScale, 0, 0);
+    bgCtx.imageSmoothingEnabled = false;
     if (fgCanvas) {
       fgCanvas.width = Math.floor(width * dpr);
       fgCanvas.height = Math.floor(PILL_H * dpr);
@@ -1296,40 +1290,40 @@ window.ShioriCreative = (() => {
   // ------------------------------------------------------------------------
   // Particles + frame scheduling
   // ------------------------------------------------------------------------
-  function drawParticles(theme) {
-    const count = lowPower ? 16 : zenBoost ? MAX_COUNT : 34;
+  function drawParticles(theme, step) {
+    const count = lowPower ? 20 : zenBoost ? MAX_COUNT : 34;
     for (let i = 0; i < count; i++) {
       const p = particles[i];
       const spObj = spriteCache[p.spriteIdx % spriteCache.length];
       if (!spObj) continue;
       const sprite = p.scale === 4 ? spObj.s4 : p.scale === 3 ? spObj.s3 : spObj.s2;
       if (theme.motion === "flutter") {
-        p.x += p.vx + Math.sin(tick * 0.04 + p.seed) * 0.7;
-        p.y += p.vy;
+        p.x += (p.vx + Math.sin(tick * 0.04 + p.seed) * 0.7) * step;
+        p.y += p.vy * step;
         if (p.y > height + 28 || p.x > width + 36) resetParticle(p, false);
       } else if (theme.motion === "rise") {
-        p.x += p.vx + Math.sin(tick * 0.035 + p.seed) * 0.5;
-        p.y += p.vy;
+        p.x += (p.vx + Math.sin(tick * 0.035 + p.seed) * 0.5) * step;
+        p.y += p.vy * step;
         if (p.y < -36) resetParticle(p, false);
       } else if (theme.motion === "swim") {
-        p.x += p.vx;
-        p.y += Math.sin(tick * 0.04 + p.seed) * 0.5;
+        p.x += p.vx * step;
+        p.y += Math.sin(tick * 0.04 + p.seed) * 0.5 * step;
         if (p.x > width + 44) resetParticle(p, false);
       } else if (theme.motion === "snow") {
-        p.x += p.vx + Math.sin(tick * 0.025 + p.seed) * 0.4;
-        p.y += p.vy;
+        p.x += (p.vx + Math.sin(tick * 0.025 + p.seed) * 0.4) * step;
+        p.y += p.vy * step;
         if (p.y > height + 28) resetParticle(p, false);
       } else {
-        p.x += p.vx + Math.cos(tick * 0.025 + p.seed) * 0.4;
-        p.y += p.vy;
+        p.x += (p.vx + Math.cos(tick * 0.025 + p.seed) * 0.4) * step;
+        p.y += p.vy * step;
         if (p.y < -28) resetParticle(p, false);
       }
       if (pointer.active) {
         const dx = p.x - pointer.x, dy = p.y - pointer.y, d2 = dx * dx + dy * dy;
         if (d2 < 16000 && d2 > 4) {
           const inv = 1 / Math.sqrt(d2);
-          p.x += dx * inv * 1.1;
-          p.y += dy * inv * 1.1;
+          p.x += dx * inv * 1.1 * step;
+          p.y += dy * inv * 1.1 * step;
         }
       }
       const pulse = theme.motion === "float" ? 0.55 + 0.45 * Math.sin(tick * 0.06 + p.seed) : 1;
@@ -1339,35 +1333,25 @@ window.ShioriCreative = (() => {
     bgCtx.globalAlpha = 1;
   }
 
-  function drawPixelScene() {
+  function drawPixelScene(step) {
     const theme = THEMES[pixelThemeKey] || THEMES.sakura;
-    const slowEvery = lowPower ? 4 : 2;
-    if (tick % slowEvery === 0 || panelsDirty) {
-      drawBigBackgroundWorld(worldCtx, theme);
-    }
-    bgCtx.clearRect(0, 0, width, height);
-    bgCtx.globalAlpha = 1;
-    bgCtx.setTransform(1, 0, 0, 1, 0, 0);
-    bgCtx.drawImage(worldCanvas, 0, 0);
-    bgCtx.setTransform(bgScale, 0, 0, bgScale, 0, 0);
-    drawParticles(theme);
-    if (tick % slowEvery === 0 || panelsDirty) {
-      drawPanelWraps();
-      panelsDirty = false;
-    }
+    drawBigBackgroundWorld(bgCtx, theme);
+    drawParticles(theme, step);
+    drawPanelWraps();
+    panelsDirty = false;
   }
 
-  function drawFlow() {
+  function drawFlow(step) {
     bgCtx.fillStyle = "rgba(14, 14, 18, 0.14)";
     bgCtx.fillRect(0, 0, width, height);
     bgCtx.lineWidth = 1.3;
-    const count = lowPower ? 18 : zenBoost ? MAX_COUNT : 36;
+    const count = lowPower ? 20 : zenBoost ? MAX_COUNT : 36;
     for (let i = 0; i < count; i++) {
       const p = particles[i];
       const px0 = p.x, py0 = p.y;
       const a = Math.sin(p.x * 0.004 + tick * 0.008) * 2 + Math.cos(p.y * 0.004 - tick * 0.006) * 2 + p.seed;
-      p.x += Math.cos(a) * 0.95;
-      p.y += Math.sin(a) * 0.95;
+      p.x += Math.cos(a) * 0.95 * step;
+      p.y += Math.sin(a) * 0.95 * step;
       bgCtx.strokeStyle = i % 3 === 0 ? accent2Hex : accentHex;
       bgCtx.globalAlpha = p.alpha * 0.65;
       bgCtx.beginPath();
@@ -1377,16 +1361,17 @@ window.ShioriCreative = (() => {
       if (p.x < -10 || p.x > width + 10 || p.y < -10 || p.y > height + 10) resetParticle(p, true);
     }
     bgCtx.globalAlpha = 1;
-    if (tick % 3 === 0 || panelsDirty) { drawPanelWraps(); panelsDirty = false; }
+    drawPanelWraps();
+    panelsDirty = false;
   }
 
-  function drawNodes() {
+  function drawNodes(step) {
     bgCtx.clearRect(0, 0, width, height);
-    const count = lowPower ? 18 : zenBoost ? MAX_COUNT : 36;
+    const count = lowPower ? 20 : zenBoost ? MAX_COUNT : 36;
     for (let i = 0; i < count; i++) {
       const p = particles[i];
-      p.x += p.vx || 0.35;
-      p.y += p.vy || 0.25;
+      p.x += (p.vx || 0.35) * step;
+      p.y += (p.vy || 0.25) * step;
       if (p.x < 0 || p.x > width) p.vx = -(p.vx || 0.35);
       if (p.y < 0 || p.y > height) p.vy = -(p.vy || 0.25);
       bgCtx.fillStyle = i % 3 === 0 ? accent2Hex : accentHex;
@@ -1409,26 +1394,33 @@ window.ShioriCreative = (() => {
       }
     }
     bgCtx.globalAlpha = 1;
-    if (tick % 3 === 0 || panelsDirty) { drawPanelWraps(); panelsDirty = false; }
+    drawPanelWraps();
+    panelsDirty = false;
   }
 
+  // Intervals include ~4ms tolerance so 60/120/144Hz monitors lock cleanly onto
+  // an even VSync multiple without 3:2 frame-pacing judder.
   function frameInterval() {
-    if (!windowFocused) return 160; // ~6fps while another app has focus
-    if (performance.now() - lastInput > 45000) return 160; // nobody touching it: drift slowly
-    if (lowPower) return 110; // ~9fps
-    return 83; // ~12fps — pixel art reads fine at a gentle cadence
+    if (!windowFocused) return 46; // ~20fps while another app has focus
+    if (lowPower) return 46; // ~20fps on battery / low-power mode
+    if (performance.now() - lastInput > 120000) return 46; // ~20fps when sitting still focusing
+    return 29; // ~30fps active — smooth pixel art without 144Hz GPU overhead
   }
 
   function loop(now) {
     if (paused || mode === "off") { rafId = null; return; }
     rafId = requestAnimationFrame(loop);
-    if (now - lastFrameTime < frameInterval()) return;
+    const interval = frameInterval();
+    if (lastFrameTime && now - lastFrameTime < interval) return;
+    const dt = lastFrameTime ? Math.min(100, Math.max(8, now - lastFrameTime)) : 33.3;
     lastFrameTime = now;
-    tick += 1;
-    if (tick % 45 === 0) measurePanels();
-    if (mode === "pixel") drawPixelScene();
-    else if (mode === "flow") drawFlow();
-    else drawNodes();
+    const step = dt / 50; // steady 20 animation ticks/sec at any FPS
+    tick += step;
+    frameCount += 1;
+    if (frameCount % 120 === 0) measurePanels();
+    if (mode === "pixel") drawPixelScene(step);
+    else if (mode === "flow") drawFlow(step);
+    else drawNodes(step);
   }
 
   function start() {
@@ -1496,8 +1488,6 @@ window.ShioriCreative = (() => {
     if (!bgCanvas) return;
     bgCtx = bgCanvas.getContext("2d");
     fgCtx = fgCanvas ? fgCanvas.getContext("2d") : null;
-    worldCanvas = document.createElement("canvas");
-    worldCtx = worldCanvas.getContext("2d");
     document.querySelectorAll(".view").forEach((view) => {
       const canvas = document.createElement("canvas");
       canvas.className = "wrap-canvas";
