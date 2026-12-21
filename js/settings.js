@@ -19,7 +19,7 @@ window.ShioriSettings = (() => {
 
   let activeTab = "timer";
   let onBattery = false;
-  let appInfo = { version: "2.5.0", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
+  let appInfo = { version: "2.5.1", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
   let desktopSettings = { closeToTray: false, launchAtLogin: false };
   let appPaths = null;
   let latestUpdate = null;

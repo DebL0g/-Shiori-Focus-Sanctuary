@@ -1,8 +1,9 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.5.0
-- **In-App Updating (No More Downloading Full `.exe` Installers!):** Shiori now supports lightweight **in-app hot-patches** (`shiori-patch.tar.gz` verified with SHA-256) that download, apply, and reload right inside the app in seconds — plus an automatic in-app silent upgrade fallback whenever core Electron files change.
-- **High-Render Colored ASCII Anime Updating Cutscenes:** Updating (or clicking **Settings → Updates & Keys → Preview Cutscene**) launches a full-screen Sobel edge-aware colored ASCII cinema featuring 6 curated anime artworks + animated mascot, cascading katakana rain reveal, live progress & download speed HUD, and a golden scanline morph into full-HD artwork. Press `Space` or **Next Artwork** to cycle portraits live.
+### What's new in 2.5.1
+- **Calm Shiori-styled Updating Cutscene:** refined the updating cutscene to match Shiori's warm night-washi and pixel-art identity — softer colored ASCII veil over a dreamy under-painting, swaying pixel-art corner blossoms, drifting pixel sakura petals, serene serif HUD, and a gentle sunlit reveal into full-HD artwork.
+- **Next Artwork fix:** prevents rapid clicks from letting an earlier portrait overwrite a newly selected one.
+- **Fast In-App Quick Patch:** installs directly inside `v2.5.0` in seconds without needing a new `.exe` installer!
 
 ### Download
 - **Windows:** the `Shiori-Setup-….exe` file. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
