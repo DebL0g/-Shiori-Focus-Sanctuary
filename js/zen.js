@@ -124,7 +124,7 @@ window.ShioriZen = (() => {
     if (focusIdx < 0) focusIdx = 0;
 
     // Classic Niri camera: center the focused column, or center the whole strip if it all fits
-    let offset = 0;
+    let offset;
     if (totalW <= b.w) {
       offset = Math.round((b.w - totalW) / 2);
     } else {

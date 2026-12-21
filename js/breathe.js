@@ -1,6 +1,6 @@
 // Breathing pause (box 4-4-4-4 and calm 4-7-8)
 window.ShioriBreathe = (() => {
-  const { $ } = window.Shiori;
+  const { $, bus } = window.Shiori;
   const SEQ = {
     box: [
       { phase: "Inhale", secs: 4, scale: "expand" },
@@ -54,8 +54,8 @@ window.ShioriBreathe = (() => {
   }
 
   function start() { running = true; toggleBtn.textContent = "Stop"; step(0); }
-  function open() { modal.classList.remove("hidden"); toggleBtn.focus(); }
-  function close() { stop(); modal.classList.add("hidden"); }
+  function open() { modal.classList.remove("hidden"); bus.emit("modal:change"); toggleBtn.focus(); }
+  function close() { stop(); modal.classList.add("hidden"); bus.emit("modal:change"); }
 
   $("breathe-open-btn").addEventListener("click", open);
   $("breathe-close-btn").addEventListener("click", close);

@@ -65,12 +65,14 @@ window.Shiori = (() => {
     ok.classList.toggle("danger", danger);
     $("dialog-cancel").textContent = cancelLabel;
     overlay.classList.remove("hidden");
+    bus.emit("modal:change");
     setTimeout(() => (input ? field : ok).focus(), 30);
     return new Promise((resolve) => { dialogResolve = resolve; });
   }
 
   function closeDialog(result) {
     $("dialog-modal").classList.add("hidden");
+    bus.emit("modal:change");
     const r = dialogResolve;
     dialogResolve = null;
     r?.(result);

@@ -149,7 +149,7 @@ window.ShioriTimer = (() => {
     bus.emit("timer:state", snapshot());
   }
 
-  function toggle() { running ? pause() : start(); }
+  function toggle() { if (running) pause(); else start(); }
 
   function resetBlock() {
     running = false;
@@ -264,6 +264,7 @@ window.ShioriTimer = (() => {
     el.reflectNote.value = "";
     el.reflectMoods.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
     el.reflect.classList.remove("hidden");
+    bus.emit("modal:change");
   }
 
   function closeReflection(save) {
@@ -278,6 +279,7 @@ window.ShioriTimer = (() => {
     }
     pendingReflection = null;
     el.reflect.classList.add("hidden");
+    bus.emit("modal:change");
   }
 
   el.reflectMoods.addEventListener("click", (e) => {

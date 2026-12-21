@@ -233,11 +233,11 @@ window.ShioriCreative = (() => {
   let mode = localStorage.getItem(STORAGE_KEY) || "pixel";
   if (!MODES.includes(mode)) mode = "pixel";
 
-  let width = 0, height = 0, dpr = 1;
+  let width = 0, height = 0;
   let accentHex = "#c9d858", accent2Hex = "#69d1c5";
   let pixelThemeKey = "toxic";
   let spriteCache = [];
-  let bigCache = {};
+  const bigCache = {};
   let cachedPanels = [];
   let cachedPills = [];
   let cachedGuards = [];
@@ -421,7 +421,6 @@ window.ShioriCreative = (() => {
 
   function resize() {
     if (!bgCanvas) return;
-    dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.5);
     width = window.innerWidth;
     height = window.innerHeight;
     // Pixel art is chunky anyway: render the background at exact 1/2 resolution
@@ -1502,10 +1501,9 @@ window.ShioriCreative = (() => {
   function drawPixelScene(step, interval) {
     const theme = THEMES[pixelThemeKey] || THEMES.sakura;
     updateParticles(theme, step);
-    // The background canvas sits *behind* backdrop-filter: blur panels at 0.5x pixel
-    // scale (2px grid), so repainting it every 2nd tick (~30-36fps) during 60+fps runs
-    // halves GPU blur recompositing while keeping pixel wraps at full 60+fps.
-    const drawBg = panelsDirty || interval >= 29 || pointer.active || (frameCount & 1) === 0;
+    // Background pixel world drifts slowly; repainting every 2nd tick cuts CPU raster
+    // work in half while keeping foreground panel wraps crisp and responsive.
+    const drawBg = panelsDirty || interval >= 55 || (frameCount & 1) === 0;
     if (drawBg) {
       drawBigBackgroundWorld(bgCtx, theme);
       drawParticles(theme);
@@ -1571,14 +1569,15 @@ window.ShioriCreative = (() => {
     panelsDirty = false;
   }
 
-  // Intervals include ~3-4ms tolerance so 60/120/144Hz monitors lock cleanly onto
-  // an even VSync multiple without 3:2 frame-pacing judder.
+  // Calm, fan-silent animation pacing tuned for CPU-light software compositing:
+  // retro pixel art updates cleanly at ~24-30 FPS active, drops to ~14 FPS while
+  // sitting still focusing, and ~8 FPS when another app has focus.
   function frameInterval() {
-    if (!windowFocused) return 62; // ~15fps while another app has focus
-    if (lowPower || fpsMode === "low") return 46; // ~20fps on battery / low-power mode
-    if (fpsMode === "balanced") return 29; // ~30fps balanced cap
-    if (performance.now() - lastInput > 60000) return 29; // ~30fps when sitting still focusing
-    return 13; // ~60fps on 60/120Hz, ~72fps on 144Hz — silky smooth active animation
+    if (!windowFocused) return 140; // ~7fps while another app has focus
+    if (lowPower || fpsMode === "low") return 80; // ~12fps on battery / Eco mode
+    if (fpsMode === "balanced") return 58; // ~17fps balanced cap
+    if (performance.now() - lastInput > 10000) return 82; // ~12fps when sitting still focusing
+    return 45; // ~22fps crisp retro pixel cadence — keeps laptop fans silent
   }
 
   function loop(now) {

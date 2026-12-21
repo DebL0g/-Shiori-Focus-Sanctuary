@@ -655,6 +655,10 @@ window.ShioriCutscene = (() => {
     active = false;
     if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    // Release GPU-backed cutscene canvases when closed
+    if (baked?.asciiCanvas) { baked.asciiCanvas.width = 1; baked.asciiCanvas.height = 1; }
+    baked = null;
+    if (canvas) { canvas.width = 1; canvas.height = 1; }
     overlay.classList.add("hidden");
     $("cutscene-stamp").classList.remove("visible");
     window.ShioriCreative?.setPaused?.(false);

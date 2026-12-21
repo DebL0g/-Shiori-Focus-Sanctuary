@@ -483,6 +483,14 @@ window.ShioriBoot = (() => {
     if (paceTimer) { clearInterval(paceTimer); paceTimer = null; }
     if (partTimer) { clearTimeout(partTimer); partTimer = null; }
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    // Release GPU-backed boot canvases & offscreen portrait/ASCII bitmaps once doors close
+    for (const bm of bookmarks) {
+      if (bm.hdCanvas) { bm.hdCanvas.width = 1; bm.hdCanvas.height = 1; }
+      if (bm.asciiCanvas) { bm.asciiCanvas.width = 1; bm.asciiCanvas.height = 1; }
+    }
+    bookmarks = [];
+    if (leftCanvas) { leftCanvas.width = 1; leftCanvas.height = 1; }
+    if (seamCanvas) { seamCanvas.width = 1; seamCanvas.height = 1; }
     overlay.classList.add("hidden");
     overlay.classList.remove("is-parting");
     window.ShioriCreative?.setPaused?.(false);
@@ -542,7 +550,7 @@ window.ShioriBoot = (() => {
 
     const totalTasks = Math.max(1, tasks.length + 1);
     let completed = 0;
-    const minChoreo = new Promise((r) => setTimeout(r, 2800));
+    const minChoreo = new Promise((r) => { setTimeout(r, 2800); });
 
     paceTimer = setInterval(() => {
       if (!active || seq !== runSeq) { clearInterval(paceTimer); paceTimer = null; return; }
@@ -557,7 +565,7 @@ window.ShioriBoot = (() => {
       ...tasks.map((t) =>
         Promise.race([
           Promise.resolve().then(() => t.run()),
-          new Promise((r) => setTimeout(r, 3000)),
+          new Promise((r) => { setTimeout(r, 3000); }),
         ])
           .catch(() => {})
           .finally(() => {
