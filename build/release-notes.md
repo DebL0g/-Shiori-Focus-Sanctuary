@@ -1,8 +1,9 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.1.1
-- **Smoother pixel art & visualizer:** raised pixel-art wraps, background scenes and the music visualizer to a steady ~30fps (~20fps when idle/unfocused/on battery) with time-based motion and crisp `0.5×` pixel scaling — no more 6fps choppiness or shimmer.
-- **Cleaner panel titles:** fixed pixel art (such as lanterns and blossoms) overlapping panel headers and artwork captions.
+### What's new in 2.2.0
+- **Fast flashcard deck Import & Export in Recall:** click **Recall → Import Deck…** to bulk-import decks from `.txt` (`Front :: Back`, `|`, or Tab-separated / Anki exports), `.csv`, `.tsv`, or `.json` without overwriting your sessions, settings, or existing decks — plus **Export Decks** to share flashcards only.
+- **Clearer Backup labels in Rhythm:** renamed to **Export Backup** / **Import Backup** so it's unmistakable which one backs up the whole app vs. flashcards only.
+- **60+ fps pixel art & visualizer (with lower CPU, GPU & VRAM usage):** upgraded foreground pixel-art wraps and the music visualizer to ~60–72 fps while active (auto-throttling to ~30 fps when idle/on battery and ~15 fps when unfocused), with batched Canvas paths, 1:1 crisp wrap canvases, inactive-room VRAM release, and once-per-frame audio FFT sampling.
 
 ### Download
 - **Windows:** the `Shiori-Setup-….exe` file. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
