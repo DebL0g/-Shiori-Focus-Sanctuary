@@ -5,8 +5,9 @@
 // Each room has its own piece: the Sanctuary uses the artwork mode's piece, while
 // Sound, Recall and Rhythm have their own, tinted with the mode's colours.
 // Layer 3 (#pixel-overlay, a thin strip): small accents under the header pills.
-// The background is drawn at exact half resolution (1:2 crisp pixels) at ~30fps
-// with time-based motion, keeping animation smooth while staying light on the GPU.
+// Foreground wraps run at ~60+ fps (1:1 crisp pixels, above the blurred panels so
+// they never trigger backdrop-filter re-blurs). The background canvas runs at exact
+// half resolution (1:2 crisp pixels) to keep GPU compositing and memory light.
 window.ShioriCreative = (() => {
   const MODES = ["pixel", "flow", "nodes", "off"];
   const STORAGE_KEY = "shiori.creativeMode.v2";
@@ -219,6 +220,15 @@ window.ShioriCreative = (() => {
   };
   let bgScale = 0.5;
   const tintCache = {};
+  const shadeCache = Object.create(null);
+  let shadeCacheSize = 0;
+  const PILL_VINE_WRAPS = new Set(["overgrownVines", "bambooOvergrown", "crimsonOvergrown", "kasaObake"]);
+  const strandX = new Float32Array(512);
+  const strandY = new Float32Array(512);
+  let activeViewEl = null;
+  let activeWrapLayer = null;
+  let fgHasContent = false;
+  let lastMeasureTime = 0;
 
   let mode = localStorage.getItem(STORAGE_KEY) || "pixel";
   if (!MODES.includes(mode)) mode = "pixel";
@@ -258,20 +268,37 @@ window.ShioriCreative = (() => {
   // Helpers
   // ------------------------------------------------------------------------
   function sizeLayer(L, w, h) {
-    const d = lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
+    // Pixel art uses chunky 2-4px blocks with image-rendering: pixelated, so 1:1 CSS
+    // pixels avoids fractional-DPR shimmer and saves ~36% GPU fill & VRAM.
+    const d = 1;
     if (L.w === w && L.h === h && L.dpr === d) return;
     L.w = w; L.h = h; L.dpr = d;
-    L.canvas.width = Math.max(1, Math.round(w * d));
-    L.canvas.height = Math.max(1, Math.round(h * d));
+    L.canvas.width = Math.max(1, w);
+    L.canvas.height = Math.max(1, h);
     L.canvas.style.width = `${w}px`;
     L.canvas.style.height = `${h}px`;
+    L.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    L.ctx.imageSmoothingEnabled = false;
   }
 
   // Panels and guarded text are measured in the active view's *content* coordinates,
   // so scrolling never changes them and the art never has to catch up.
   function measurePanels() {
+    lastMeasureTime = performance.now();
     const view = document.querySelector(".view.active");
     const L = view ? wrapLayers.get(view) : null;
+    activeViewEl = view;
+    activeWrapLayer = L;
+    // Release GPU backing stores for inactive views so only the active room uses VRAM
+    wrapLayers.forEach((other) => {
+      if (other !== L && (other.w > 0 || other.h > 0)) {
+        other.w = 0; other.h = 0; other.dpr = 0;
+        other.canvas.width = 1;
+        other.canvas.height = 1;
+        other.canvas.style.width = "0px";
+        other.canvas.style.height = "0px";
+      }
+    });
     const panels = [];
     const guards = [];
     if (L) {
@@ -403,10 +430,11 @@ window.ShioriCreative = (() => {
     bgCtx.setTransform(bgScale, 0, 0, bgScale, 0, 0);
     bgCtx.imageSmoothingEnabled = false;
     if (fgCanvas) {
-      fgCanvas.width = Math.floor(width * dpr);
-      fgCanvas.height = Math.floor(PILL_H * dpr);
-      fgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fgCanvas.width = Math.max(1, width);
+      fgCanvas.height = PILL_H;
+      fgCtx.setTransform(1, 0, 0, 1, 0, 0);
       fgCtx.imageSmoothingEnabled = false;
+      fgHasContent = false;
     }
     measurePanels();
     for (let i = 0; i < MAX_COUNT; i++) {
@@ -419,22 +447,35 @@ window.ShioriCreative = (() => {
     ctx.fillRect(Math.round(x), Math.round(y), size, size);
   }
 
-  function pxCircle(ctx, cx, cy, r, size, color) {
-    ctx.fillStyle = color;
+  function pxCirclePath(ctx, cx, cy, r, size) {
     const rr = r * r + r * 0.3;
-    for (let y = -Math.ceil(r); y <= Math.ceil(r); y++) {
-      for (let x = -Math.ceil(r); x <= Math.ceil(r); x++) {
-        if (x * x + y * y <= rr) ctx.fillRect(Math.round(cx + x * size), Math.round(cy + y * size), size, size);
-      }
+    const lim = Math.ceil(r);
+    const baseX = Math.round(cx), baseY = Math.round(cy);
+    for (let y = -lim; y <= lim; y++) {
+      const rem = rr - y * y;
+      if (rem < 0) continue;
+      const span = Math.floor(Math.sqrt(rem));
+      ctx.rect(baseX - span * size, baseY + y * size, (span * 2 + 1) * size, size);
     }
   }
 
+  function pxCircle(ctx, cx, cy, r, size, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    pxCirclePath(ctx, cx, cy, r, size);
+    ctx.fill();
+  }
+
   function pxBlossom(ctx, cx, cy, size, c1, c2, c3) {
-    [[0, -2], [2, -1], [1, 2], [-1, 2], [-2, -1]].forEach(([ox, oy]) => {
-      pxCircle(ctx, cx + ox * size, cy + oy * size, 1.35, size, c1);
-      ctx.fillStyle = c2;
-      ctx.fillRect(Math.round(cx + ox * size), Math.round(cy + oy * size), size, size);
-    });
+    const offs = [[0, -2], [2, -1], [1, 2], [-1, 2], [-2, -1]];
+    ctx.fillStyle = c1;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) pxCirclePath(ctx, cx + offs[i][0] * size, cy + offs[i][1] * size, 1.35, size);
+    ctx.fill();
+    ctx.fillStyle = c2;
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) ctx.rect(Math.round(cx + offs[i][0] * size), Math.round(cy + offs[i][1] * size), size, size);
+    ctx.fill();
     ctx.fillStyle = c3;
     ctx.fillRect(Math.round(cx), Math.round(cy), size, size);
   }
@@ -509,10 +550,12 @@ window.ShioriCreative = (() => {
       ].forEach((L) => {
         ctx.globalAlpha = zenBoost ? L.alpha + 0.16 : L.alpha;
         ctx.fillStyle = L.col;
+        ctx.beginPath();
         for (let x = 0; x < width; x += P * 2) {
           const wy = L.yBase + Math.sin(x * 0.012 + t * L.speed) * L.amp;
-          ctx.fillRect(x, Math.round(wy), P * 2, height - wy);
+          ctx.rect(x, Math.round(wy), P * 2, height - wy);
         }
+        ctx.fill();
       });
     } else if (theme.bgFlow === "crimsonStream") {
       for (let i = 0; i < 14; i++) {
@@ -537,10 +580,12 @@ window.ShioriCreative = (() => {
     } else if (theme.bgFlow === "snowDrift") {
       ctx.globalAlpha = 0.28;
       ctx.fillStyle = "#dce8ff";
+      ctx.beginPath();
       for (let x = 0; x < width; x += P * 2) {
         const wy = height - 48 + Math.sin(x * 0.008 + 0.5) * 24;
-        ctx.fillRect(x, Math.round(wy), P * 2, height - wy);
+        ctx.rect(x, Math.round(wy), P * 2, height - wy);
       }
+      ctx.fill();
     } else {
       ctx.globalAlpha = zenBoost ? 0.52 : 0.36;
       for (let i = 0; i < 32; i++) {
@@ -563,25 +608,51 @@ window.ShioriCreative = (() => {
   function vine(ctx, x0, y0, len, angle, size, stem, leafC, bloom, phase) {
     const t = tick * 0.035;
     let cx = x0, cy = y0;
-    for (let i = 0; i < len; i++) {
+    const n = Math.min(len, 512);
+    for (let i = 0; i < n; i++) {
       const a = angle + Math.sin(i * 0.32 + t + phase) * 0.55;
       cx += Math.cos(a) * (size + 1);
       cy += Math.sin(a) * (size + 1);
-      px(ctx, cx, cy, size, stem);
-      if (i % 3 === 1) px(ctx, cx - Math.sin(a) * size, cy + Math.cos(a) * size, size, leafC);
-      if (i % 7 === 4 && bloom) draw(ctx, bloom, cx - bloom.width / 2, cy - bloom.height / 2);
+      strandX[i] = cx;
+      strandY[i] = cy;
+    }
+    ctx.fillStyle = stem;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) ctx.rect(Math.round(strandX[i]), Math.round(strandY[i]), size, size);
+    ctx.fill();
+    ctx.fillStyle = leafC;
+    ctx.beginPath();
+    for (let i = 1; i < n; i += 3) {
+      const a = angle + Math.sin(i * 0.32 + t + phase) * 0.55;
+      ctx.rect(Math.round(strandX[i] - Math.sin(a) * size), Math.round(strandY[i] + Math.cos(a) * size), size, size);
+    }
+    ctx.fill();
+    if (bloom) {
+      const bw = bloom.width / 2, bh = bloom.height / 2;
+      for (let i = 4; i < n; i += 7) draw(ctx, bloom, strandX[i] - bw, strandY[i] - bh);
     }
   }
 
-  // Thick tapered curve (ghost dragon tail, hair strands)
-  function strand(ctx, pts, size, colors, widthStart, widthEnd) {
-    for (let i = 0; i < pts.length; i++) {
-      const f = i / (pts.length - 1);
+  // Thick tapered curve using preallocated strandX/strandY buffers, batched by color band
+  function strandBuf(ctx, count, size, colors, widthStart, widthEnd) {
+    if (count <= 0) return;
+    const denom = Math.max(1, count - 1);
+    const cLen = colors.length;
+    let curCol = null;
+    for (let i = 0; i < count; i++) {
+      const f = i / denom;
+      const col = colors[Math.min(cLen - 1, Math.floor(f * cLen))];
+      if (col !== curCol) {
+        if (curCol !== null) ctx.fill();
+        curCol = col;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+      }
       const w = Math.max(1, Math.round(widthStart + (widthEnd - widthStart) * f));
-      const col = colors[Math.min(colors.length - 1, Math.floor(f * colors.length))];
-      ctx.fillStyle = col;
-      ctx.fillRect(Math.round(pts[i].x - (w * size) / 2), Math.round(pts[i].y - (w * size) / 2), w * size, w * size);
+      const ws = w * size;
+      ctx.rect(Math.round(strandX[i] - ws * 0.5), Math.round(strandY[i] - ws * 0.5), ws, ws);
     }
+    if (curCol !== null) ctx.fill();
   }
 
 
@@ -589,11 +660,21 @@ window.ShioriCreative = (() => {
   // Helpers for the room pieces
   // ------------------------------------------------------------------------
   function shade(hex, f) {
+    const key = `${hex}|${f}`;
+    const hit = shadeCache[key];
+    if (hit) return hit;
     const n = parseInt(String(hex).slice(1, 7), 16);
     let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
     if (f < 1) { r *= f; g *= f; b *= f; }
     else { const k = f - 1; r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
-    return `rgb(${r | 0},${g | 0},${b | 0})`;
+    const out = `rgb(${r | 0},${g | 0},${b | 0})`;
+    if (shadeCacheSize > 64) {
+      for (const k in shadeCache) delete shadeCache[k];
+      shadeCacheSize = 0;
+    }
+    shadeCache[key] = out;
+    shadeCacheSize += 1;
+    return out;
   }
 
   // Sprites tinted with the current mode's colours (rebuilt when the mode changes)
@@ -653,22 +734,28 @@ window.ShioriCreative = (() => {
     return tintCache[name];
   }
 
-  // A coiled cable along a polyline (front of each loop light, back dark)
+  // A coiled cable along a polyline (front of each loop light, back dark), batched into 2 fills
   function coil(ctx, pts, phase) {
     const front = shade(accentHex, 1.25), back = shade(accentHex, 0.55);
-    let s = 0;
-    for (let k = 1; k < pts.length; k++) {
-      const a = pts[k - 1], b = pts[k];
-      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-      const nx = -dy / len, ny = dx / len;
-      for (let d = 0; d < len; d += 0.8, s += 0.8) {
-        const ang = s * 0.5 + phase;
-        const off = Math.sin(ang) * 4.5;
-        const x = a.x + (dx * d) / len + nx * off;
-        const y = a.y + (dy * d) / len + ny * off;
-        ctx.fillStyle = Math.cos(ang) > 0 ? front : back;
-        ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 3, 3);
+    for (let pass = 0; pass < 2; pass++) {
+      const wantFront = pass === 1;
+      ctx.fillStyle = wantFront ? front : back;
+      ctx.beginPath();
+      let s = 0;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k];
+        const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        for (let d = 0; d < len; d += 1.5, s += 1.5) {
+          const ang = s * 0.5 + phase;
+          if ((Math.cos(ang) > 0) !== wantFront) continue;
+          const off = Math.sin(ang) * 4.5;
+          const x = a.x + (dx * d) / len + nx * off;
+          const y = a.y + (dy * d) / len + ny * off;
+          ctx.rect(Math.round(x - 1), Math.round(y - 1), 3, 3);
+        }
       }
+      ctx.fill();
     }
   }
 
@@ -697,26 +784,34 @@ window.ShioriCreative = (() => {
     }
   }
 
-  // A silk ribbon hanging from (x, y), swaying, with a notched tail and optional tassel
+  // A silk ribbon hanging from (x, y), swaying, with a notched tail and optional tassel (batched)
   function ribbon(ctx, x, y, len, w, col, dark, t, tassel) {
-    for (let d = 0; d < len; d++) {
-      const f = d / len;
-      const sx = x + Math.sin(t * 0.9 + f * 2) * f * 3;
-      const notch = d > len - 4;
-      ctx.fillStyle = d % 9 === 0 ? dark : col;
-      if (notch) {
-        const cut = d - (len - 4);
-        ctx.fillRect(Math.round(sx), Math.round(y + d), Math.max(1, Math.floor(w / 2) - cut + 1), 1);
-        ctx.fillRect(Math.round(sx + w - Math.max(1, Math.floor(w / 2) - cut + 1)), Math.round(y + d), Math.max(1, Math.floor(w / 2) - cut + 1), 1);
-      } else {
-        ctx.fillRect(Math.round(sx), Math.round(y + d), w, 1);
+    for (let pass = 0; pass < 2; pass++) {
+      const wantDark = pass === 1;
+      ctx.fillStyle = wantDark ? dark : col;
+      ctx.beginPath();
+      for (let d = 0; d < len; d++) {
+        if ((d % 9 === 0) !== wantDark) continue;
+        const f = d / len;
+        const sx = x + Math.sin(t * 0.9 + f * 2) * f * 3;
+        if (d > len - 4) {
+          const cut = d - (len - 4);
+          const half = Math.max(1, Math.floor(w / 2) - cut + 1);
+          ctx.rect(Math.round(sx), Math.round(y + d), half, 1);
+          ctx.rect(Math.round(sx + w - half), Math.round(y + d), half, 1);
+        } else {
+          ctx.rect(Math.round(sx), Math.round(y + d), w, 1);
+        }
       }
+      ctx.fill();
     }
     if (tassel) {
       const tx = x + Math.sin(t * 0.9 + 2) * 3 + w / 2;
       ctx.fillStyle = "#e8c060";
-      ctx.fillRect(Math.round(tx - 3), Math.round(y + len + 1), 6, 5);
-      for (let k = -3; k <= 3; k += 2) ctx.fillRect(Math.round(tx + k), Math.round(y + len + 6), 2, 10);
+      ctx.beginPath();
+      ctx.rect(Math.round(tx - 3), Math.round(y + len + 1), 6, 5);
+      for (let k = -3; k <= 3; k += 2) ctx.rect(Math.round(tx + k), Math.round(y + len + 6), 2, 10);
+      ctx.fill();
     }
   }
 
@@ -804,22 +899,48 @@ window.ShioriCreative = (() => {
       const sag = light ? 8 : 14;
       const cols = ["#7fd3d8", "#5b8fd6", "#a9e6e6", "#4f74c2", "#c8f2ef"];
       ctx.globalAlpha = 0.96;
-      // gold bead chain under the flowers
-      for (let x = x0; x <= x1; x += 9) {
-        const f = (x - x0) / Math.max(1, x1 - x0);
-        const y = r.top + Math.sin(f * Math.PI) * sag + 2;
-        px(ctx, x, y, P, (Math.floor(x / 9) % 2) ? "#e9d24a" : "#b8a12e");
+      // gold bead chain under the flowers (batched into 2 fills)
+      const spanX = Math.max(1, x1 - x0);
+      for (let odd = 0; odd < 2; odd++) {
+        ctx.fillStyle = odd ? "#e9d24a" : "#b8a12e";
+        ctx.beginPath();
+        for (let x = x0; x <= x1; x += 9) {
+          if ((Math.floor(x / 9) & 1) !== odd) continue;
+          const f = (x - x0) / spanX;
+          ctx.rect(Math.round(x), Math.round(r.top + Math.sin(f * Math.PI) * sag + 2), P, P);
+        }
+        ctx.fill();
       }
-      // flower clusters along the garland
-      let k = 0;
-      for (let x = x0; x <= x1; x += 15, k++) {
-        const f = (x - x0) / Math.max(1, x1 - x0);
+      // flower clusters along the garland (batched by color: 5 fills instead of ~80)
+      for (let cIdx = 0; cIdx < cols.length; cIdx++) {
+        ctx.fillStyle = cols[cIdx];
+        ctx.beginPath();
+        let k = 0;
+        for (let x = x0; x <= x1; x += 15, k++) {
+          const f = (x - x0) / spanX;
+          const y = r.top + Math.sin(f * Math.PI) * sag - 6 + Math.sin(t + k + ph) * 0.8;
+          if (k % cols.length === cIdx) pxCirclePath(ctx, x, y, 2.2, P);
+          if ((k + 2) % cols.length === cIdx) pxCirclePath(ctx, x + 4, y - 3, 1.2, P);
+        }
+        ctx.fill();
+      }
+      ctx.fillStyle = "#eafcff";
+      ctx.beginPath();
+      for (let x = x0, k = 0; x <= x1; x += 15, k++) {
+        const f = (x - x0) / spanX;
         const y = r.top + Math.sin(f * Math.PI) * sag - 6 + Math.sin(t + k + ph) * 0.8;
-        pxCircle(ctx, x, y, 2.2, P, cols[k % cols.length]);
-        pxCircle(ctx, x + 4, y - 3, 1.2, P, cols[(k + 2) % cols.length]);
-        px(ctx, x - 1, y - 1, P, "#eafcff");
-        if (k % 3 === 1) px(ctx, x + 5, y + 4, P, "#e9d24a");
+        ctx.rect(Math.round(x - 1), Math.round(y - 1), P, P);
       }
+      ctx.fill();
+      ctx.fillStyle = "#e9d24a";
+      ctx.beginPath();
+      for (let x = x0, k = 0; x <= x1; x += 15, k++) {
+        if (k % 3 !== 1) continue;
+        const f = (x - x0) / spanX;
+        const y = r.top + Math.sin(f * Math.PI) * sag - 6 + Math.sin(t + k + ph) * 0.8;
+        ctx.rect(Math.round(x + 5), Math.round(y + 4), P, P);
+      }
+      ctx.fill();
       if (light) return;
       // skull balloons dangling from the garland
       [[r.left + r.width * 0.42, -1], [r.left + r.width * 0.58, 1]].forEach(([ax, dir], j) => {
@@ -862,17 +983,17 @@ window.ShioriCreative = (() => {
       const len = r.height * 0.78;
       ctx.globalAlpha = 0.95;
       for (let lock = 0; lock < 3; lock++) {
-        const pts = [];
         const L = len - lock * 40;
-        const steps = Math.ceil(L / 2);
+        const steps = Math.min(511, Math.ceil(L / 3));
         for (let st = 0; st <= steps; st++) {
           const f = st / steps;
           // sweeps out from the clip, then falls along the outer edge in soft waves
           const out = Math.sin(Math.min(1, f * 3) * Math.PI * 0.5) * (16 + lock * 5);
           const wave = Math.sin(f * 7 + t + ph + lock * 1.1) * (1 + f * 5);
-          pts.push({ x: ax + dir * (out + wave), y: r.top - 2 + f * L });
+          strandX[st] = ax + dir * (out + wave);
+          strandY[st] = r.top - 2 + f * L;
         }
-        strand(ctx, pts, 2, lock === 2 ? hair.slice(1) : hair, 3.6 - lock * 0.8, 0.6);
+        strandBuf(ctx, steps + 1, 2, lock === 2 ? hair.slice(1) : hair, 3.6 - lock * 0.8, 0.6);
       }
       ctx.fillStyle = "#f2c4d2";
       ctx.fillRect(Math.round(ax + dir * 9 - 4), Math.round(r.top + 6), 8, 5);
@@ -1034,16 +1155,24 @@ window.ShioriCreative = (() => {
       ctx.globalAlpha = 0.97;
       if (!light || r.width > 300) draw(ctx, whale, r.left + r.width * 0.5 - whale.width / 2 + Math.sin(t * 0.3 + ph) * 14, r.top - 12 + Math.sin(t * 0.7 + ph) * 2);
       if (light) return;
-      // foam wave crests curling along the bottom edge
+      // foam wave crests curling along the bottom edge (batched into 2 fills)
+      ctx.fillStyle = "#3f6fb0";
+      ctx.beginPath();
       for (let x = r.left - 8; x < r.right + 8; x += 6) {
         const f = (x - r.left) / r.width;
         const h = 6 + Math.round(Math.max(0, Math.sin(f * 9 + t * 1.3 + ph)) * 9);
-        ctx.fillStyle = "#3f6fb0";
-        ctx.fillRect(Math.round(x), Math.round(r.bottom - 2), 6, h);
-        ctx.fillStyle = "#e9f2fb";
-        ctx.fillRect(Math.round(x), Math.round(r.bottom - 4), 6, 3);
-        if (h > 12) ctx.fillRect(Math.round(x + 2), Math.round(r.bottom + h - 4), 4, 3);
+        ctx.rect(Math.round(x), Math.round(r.bottom - 2), 6, h);
       }
+      ctx.fill();
+      ctx.fillStyle = "#e9f2fb";
+      ctx.beginPath();
+      for (let x = r.left - 8; x < r.right + 8; x += 6) {
+        const f = (x - r.left) / r.width;
+        const h = 6 + Math.round(Math.max(0, Math.sin(f * 9 + t * 1.3 + ph)) * 9);
+        ctx.rect(Math.round(x), Math.round(r.bottom - 4), 6, 3);
+        if (h > 12) ctx.rect(Math.round(x + 2), Math.round(r.bottom + h - 4), 4, 3);
+      }
+      ctx.fill();
       // bubbles drifting up the right edge
       ctx.globalAlpha = 0.8;
       for (let b = 0; b < 4; b++) {
@@ -1088,25 +1217,22 @@ window.ShioriCreative = (() => {
       ctx.globalAlpha = 0.9;
       const strands = light ? 3 : 6;
       for (let s = 0; s < strands; s++) {
-        const pts = [];
         const len = (light ? 0.25 : 0.55) * r.height + s * 10;
         for (let k = 0; k < 40; k++) {
           const f = k / 39;
-          pts.push({
-            x: r.left - 4 - s * 5 + Math.sin(f * 7 + t + s * 0.7 + ph) * (3 + f * 7),
-            y: r.top - 6 + f * len,
-          });
+          strandX[k] = r.left - 4 - s * 5 + Math.sin(f * 7 + t + s * 0.7 + ph) * (3 + f * 7);
+          strandY[k] = r.top - 6 + f * len;
         }
-        strand(ctx, pts, 2, hair, 2.5, 1);
+        strandBuf(ctx, 40, 2, hair, 2.5, 1);
       }
       // hair along the top edge too
       for (let s = 0; s < (light ? 2 : 4); s++) {
-        const pts = [];
         for (let k = 0; k < 40; k++) {
           const f = k / 39;
-          pts.push({ x: r.left - 2 + f * r.width * 0.32, y: r.top - 6 - s * 4 + Math.sin(f * 8 + t + s) * 3 });
+          strandX[k] = r.left - 2 + f * r.width * 0.32;
+          strandY[k] = r.top - 6 - s * 4 + Math.sin(f * 8 + t + s) * 3;
         }
-        strand(ctx, pts, 2, hair, 2, 1);
+        strandBuf(ctx, 40, 2, hair, 2, 1);
       }
       if (light) return;
       // a pale hand in a lavender sleeve resting over the top edge
@@ -1124,14 +1250,21 @@ window.ShioriCreative = (() => {
         draw(ctx, cr, r.right + 6 - cr.width / 2 + Math.sin(t + k) * 2, y);
         ctx.globalAlpha = 0.9;
       });
-      // lavender hem petals fanning from the bottom-left corner
+      // lavender hem petals fanning from the bottom-left corner (batched into 3 fills)
       const petals = ["#b9a6e6", "#9d86cf", "#d6c9f2"];
-      for (let k = 0; k < 5; k++) {
-        const a = Math.PI * 0.55 + k * 0.28;
-        for (let d = 0; d < 7; d++) {
-          const w = d < 2 ? 1.4 : d < 5 ? 1.9 : 1.2;
-          pxCircle(ctx, r.left + 10 + Math.cos(a) * d * 6, r.bottom + 4 + Math.sin(a) * d * 4 - d * 2, w, 3, petals[(k + d) % 3]);
+      for (let cIdx = 0; cIdx < 3; cIdx++) {
+        ctx.fillStyle = petals[cIdx];
+        ctx.beginPath();
+        for (let k = 0; k < 5; k++) {
+          const a = Math.PI * 0.55 + k * 0.28;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          for (let d = 0; d < 7; d++) {
+            if ((k + d) % 3 !== cIdx) continue;
+            const w = d < 2 ? 1.4 : d < 5 ? 1.9 : 1.2;
+            pxCirclePath(ctx, r.left + 10 + ca * d * 6, r.bottom + 4 + sa * d * 4 - d * 2, w, 3);
+          }
         }
+        ctx.fill();
       }
     },
 
@@ -1140,21 +1273,19 @@ window.ShioriCreative = (() => {
       const t = tick * 0.035, ph = i * 1.3;
       const teal = ["#2b8a8c", "#3fb3ad", "#6fd8cf", "#a9f0e6", "#dffbf6"];
       ctx.globalAlpha = 0.92;
-      const pts = [];
       const L = light ? 0.4 : 0.75;
       for (let k = 0; k < 70; k++) {
         const f = k / 69;
         // rises from behind the bottom-left corner, curls along the left edge
-        const y = r.bottom + 10 - f * r.height * L;
-        const x = r.left - 6 + Math.sin(f * 5.2 + t + ph) * (16 - f * 6) - (f > 0.85 ? (f - 0.85) * 120 : 0);
-        pts.push({ x, y });
+        strandY[k] = r.bottom + 10 - f * r.height * L;
+        strandX[k] = r.left - 6 + Math.sin(f * 5.2 + t + ph) * (16 - f * 6) - (f > 0.85 ? (f - 0.85) * 120 : 0);
       }
-      strand(ctx, pts, 2, teal, 9, 1.5);
+      strandBuf(ctx, 70, 2, teal, 9, 1.5);
       // pink fins along the tail
       ctx.fillStyle = "#e87a9a";
       for (let k = 10; k < 60; k += 12) {
-        const p = pts[k];
-        for (let s = 0; s < 4; s++) ctx.fillRect(Math.round(p.x + 6 + s * 2), Math.round(p.y - s * 2), 2, s * 2 + 2);
+        const px0 = strandX[k], py0 = strandY[k];
+        for (let s = 0; s < 4; s++) ctx.fillRect(Math.round(px0 + 6 + s * 2), Math.round(py0 - s * 2), 2, s * 2 + 2);
       }
       if (light) return;
       // darts riding the top edge
@@ -1232,56 +1363,73 @@ window.ShioriCreative = (() => {
 
   function drawPills(theme) {
     if (!fgCtx) return;
-    fgCtx.clearRect(0, 0, width, PILL_H);
-    if (zenBoost || mode === "off" || !cachedPills.length) return;
     const style = theme.wrap;
-    fgCtx.globalAlpha = 0.85;
-    cachedPills.forEach((p, idx) => {
-      if (style === "overgrownVines" || style === "bambooOvergrown" || style === "crimsonOvergrown" || style === "kasaObake") {
-        const leafC = style === "crimsonOvergrown" ? "#e35a52" : style === "kasaObake" ? "#b49aa9" : "#6db884";
-        vine(fgCtx, p.left + 18, p.bottom, 10, 0.08, 3, "#4d3832", leafC, spriteCache[1]?.s3, idx);
+    const needsPills = !zenBoost && mode !== "off" && cachedPills.length > 0 && PILL_VINE_WRAPS.has(style);
+    if (!needsPills) {
+      // Avoid dirtying an empty canvas every frame (saves a full-width GPU drop-shadow pass)
+      if (fgHasContent) {
+        fgCtx.clearRect(0, 0, width, PILL_H);
+        fgHasContent = false;
       }
-    });
+      return;
+    }
+    fgCtx.clearRect(0, 0, width, PILL_H);
+    fgCtx.globalAlpha = 0.85;
+    const leafC = style === "crimsonOvergrown" ? "#e35a52" : style === "kasaObake" ? "#b49aa9" : "#6db884";
+    const sp = spriteCache[1]?.s3;
+    for (let idx = 0; idx < cachedPills.length; idx++) {
+      const p = cachedPills[idx];
+      vine(fgCtx, p.left + 18, p.bottom, 10, 0.08, 3, "#4d3832", leafC, sp, idx);
+    }
     fgCtx.globalAlpha = 1;
+    fgHasContent = true;
   }
 
   function drawPanelWraps() {
     const theme = THEMES[pixelThemeKey] || THEMES.sakura;
     drawPills(theme);
-    const view = document.querySelector(".view.active");
-    const L = view ? wrapLayers.get(view) : null;
-    if (!L || !L.w) return;
+    const view = activeViewEl;
+    const L = activeWrapLayer;
+    if (!view || !L || !L.w) return;
     const ctx = L.ctx;
-    ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, L.w, L.h);
     if (mode === "off") return;
     const kind = VIEW_WRAPS[view.id];
     if (!kind) return;
     const fn = WRAPS[kind === "theme" ? theme.wrap : kind] || WRAPS.overgrownVines;
     const fullCount = zenBoost ? 3 : 2;
-    cachedPanels.slice(0, zenBoost ? 5 : 4).forEach((r, idx) => {
+    const limit = Math.min(cachedPanels.length, zenBoost ? 5 : 4);
+    const needsClip = cachedPanels.length > 1;
+    for (let idx = 0; idx < limit; idx++) {
+      const r = cachedPanels[idx];
       // Each piece may hug its own panel but never spills into another panel's
       // content or over page titles.
       // (Panels never overlap each other, so even-odd holes are safe here.
       // Text guards sit inside panels and would cancel those holes out, so
       // they are erased once at the end instead.)
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, L.w, L.h);
-      cachedPanels.forEach((o) => {
-        if (o !== r) ctx.rect(o.left + 6, o.top + 6, o.width - 12, o.height - 12);
-      });
-      ctx.clip("evenodd");
+      if (needsClip) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, L.w, L.h);
+        for (let j = 0; j < cachedPanels.length; j++) {
+          const o = cachedPanels[j];
+          if (o !== r) ctx.rect(o.left + 6, o.top + 6, o.width - 12, o.height - 12);
+        }
+        ctx.clip("evenodd");
+      }
       ctx.globalAlpha = 1;
       fn(ctx, r, idx, idx >= fullCount, theme);
-      ctx.restore();
-    });
+      if (needsClip) ctx.restore();
+    }
+    ctx.globalAlpha = 1;
     if (cachedGuards.length) {
       ctx.save();
       ctx.globalCompositeOperation = "destination-out";
       ctx.beginPath();
-      cachedGuards.forEach((g) => ctx.rect(g.x, g.y, g.w, g.h));
+      for (let i = 0; i < cachedGuards.length; i++) {
+        const g = cachedGuards[i];
+        ctx.rect(g.x, g.y, g.w, g.h);
+      }
       ctx.fill();
       ctx.restore();
     }
@@ -1290,13 +1438,10 @@ window.ShioriCreative = (() => {
   // ------------------------------------------------------------------------
   // Particles + frame scheduling
   // ------------------------------------------------------------------------
-  function drawParticles(theme, step) {
+  function updateParticles(theme, step) {
     const count = lowPower ? 20 : zenBoost ? MAX_COUNT : 34;
     for (let i = 0; i < count; i++) {
       const p = particles[i];
-      const spObj = spriteCache[p.spriteIdx % spriteCache.length];
-      if (!spObj) continue;
-      const sprite = p.scale === 4 ? spObj.s4 : p.scale === 3 ? spObj.s3 : spObj.s2;
       if (theme.motion === "flutter") {
         p.x += (p.vx + Math.sin(tick * 0.04 + p.seed) * 0.7) * step;
         p.y += p.vy * step;
@@ -1326,17 +1471,38 @@ window.ShioriCreative = (() => {
           p.y += dy * inv * 1.1 * step;
         }
       }
-      const pulse = theme.motion === "float" ? 0.55 + 0.45 * Math.sin(tick * 0.06 + p.seed) : 1;
-      bgCtx.globalAlpha = p.alpha * pulse * (zenBoost ? 1.15 : 0.9);
+    }
+  }
+
+  function drawParticles(theme) {
+    const count = lowPower ? 20 : zenBoost ? MAX_COUNT : 34;
+    const spLen = spriteCache.length;
+    if (!spLen) return;
+    const alphaMul = zenBoost ? 1.15 : 0.9;
+    const isFloat = theme.motion === "float";
+    for (let i = 0; i < count; i++) {
+      const p = particles[i];
+      const spObj = spriteCache[p.spriteIdx % spLen];
+      if (!spObj) continue;
+      const sprite = p.scale === 4 ? spObj.s4 : p.scale === 3 ? spObj.s3 : spObj.s2;
+      const pulse = isFloat ? 0.55 + 0.45 * Math.sin(tick * 0.06 + p.seed) : 1;
+      bgCtx.globalAlpha = p.alpha * pulse * alphaMul;
       bgCtx.drawImage(sprite, Math.round(p.x), Math.round(p.y));
     }
     bgCtx.globalAlpha = 1;
   }
 
-  function drawPixelScene(step) {
+  function drawPixelScene(step, interval) {
     const theme = THEMES[pixelThemeKey] || THEMES.sakura;
-    drawBigBackgroundWorld(bgCtx, theme);
-    drawParticles(theme, step);
+    updateParticles(theme, step);
+    // The background canvas sits *behind* backdrop-filter: blur panels at 0.5x pixel
+    // scale (2px grid), so repainting it every 2nd tick (~30-36fps) during 60+fps runs
+    // halves GPU blur recompositing while keeping pixel wraps at full 60+fps.
+    const drawBg = panelsDirty || interval >= 29 || pointer.active || (frameCount & 1) === 0;
+    if (drawBg) {
+      drawBigBackgroundWorld(bgCtx, theme);
+      drawParticles(theme);
+    }
     drawPanelWraps();
     panelsDirty = false;
   }
@@ -1398,13 +1564,13 @@ window.ShioriCreative = (() => {
     panelsDirty = false;
   }
 
-  // Intervals include ~4ms tolerance so 60/120/144Hz monitors lock cleanly onto
+  // Intervals include ~3-4ms tolerance so 60/120/144Hz monitors lock cleanly onto
   // an even VSync multiple without 3:2 frame-pacing judder.
   function frameInterval() {
-    if (!windowFocused) return 46; // ~20fps while another app has focus
-    if (lowPower) return 46; // ~20fps on battery / low-power mode
-    if (performance.now() - lastInput > 120000) return 46; // ~20fps when sitting still focusing
-    return 29; // ~30fps active — smooth pixel art without 144Hz GPU overhead
+    if (!windowFocused) return 62; // ~15fps while another app has focus
+    if (lowPower) return 29; // ~30fps on battery / low-power mode
+    if (performance.now() - lastInput > 60000) return 29; // ~30fps when sitting still focusing
+    return 13; // ~60fps on 60/120Hz, ~72fps on 144Hz — silky smooth active animation
   }
 
   function loop(now) {
@@ -1412,13 +1578,13 @@ window.ShioriCreative = (() => {
     rafId = requestAnimationFrame(loop);
     const interval = frameInterval();
     if (lastFrameTime && now - lastFrameTime < interval) return;
-    const dt = lastFrameTime ? Math.min(100, Math.max(8, now - lastFrameTime)) : 33.3;
+    const dt = lastFrameTime ? Math.min(100, Math.max(4, now - lastFrameTime)) : 16.7;
     lastFrameTime = now;
     const step = dt / 50; // steady 20 animation ticks/sec at any FPS
     tick += step;
     frameCount += 1;
-    if (frameCount % 120 === 0) measurePanels();
-    if (mode === "pixel") drawPixelScene(step);
+    if (now - lastMeasureTime > 6000) measurePanels();
+    if (mode === "pixel") drawPixelScene(step, interval);
     else if (mode === "flow") drawFlow(step);
     else drawNodes(step);
   }
@@ -1435,7 +1601,7 @@ window.ShioriCreative = (() => {
 
   function clearAll() {
     bgCtx?.clearRect(0, 0, width, height);
-    fgCtx?.clearRect(0, 0, width, PILL_H);
+    if (fgCtx) { fgCtx.clearRect(0, 0, width, PILL_H); fgHasContent = false; }
     wrapLayers.forEach((L) => L.ctx.clearRect(0, 0, L.canvas.width, L.canvas.height));
   }
 
@@ -1491,6 +1657,8 @@ window.ShioriCreative = (() => {
     document.querySelectorAll(".view").forEach((view) => {
       const canvas = document.createElement("canvas");
       canvas.className = "wrap-canvas";
+      canvas.width = 1;
+      canvas.height = 1;
       canvas.setAttribute("aria-hidden", "true");
       view.appendChild(canvas);
       wrapLayers.set(view, { view, canvas, ctx: canvas.getContext("2d"), w: 0, h: 0, dpr: 0 });

@@ -731,26 +731,21 @@ window.ShioriSound = (() => {
   let rafId = null;
   let idleDrawn = false;
 
-  function levelAt(i, cols, active) {
+  function levelAt(i, cols, active, amb, mus, synthScale, synthBeat, useSynth) {
     if (!active) return 0.06;
-    const amb = audio.getAmbientSpectrum();
-    const mus = radio.isLocal() && radio.isPlaying() ? audio.getMusicSpectrum() : null;
-    const bin = (arr) => (arr ? arr[Math.floor((i / cols) * 40)] / 255 : 0);
-    let v = Math.max(Math.min(1, bin(amb) * 1.6), Math.min(1, bin(mus) * 1.3));
-    if (radio.isPlaying() && !radio.isLocal() && !masterMuted) {
-      // YouTube audio can't be analysed (cross-origin), so animate a gentle synthetic spectrum
-      // Volume only nudges the height a little: at a quiet listening volume the
-      // visualizer should still clearly dance
-      const vol = (radio.getMusicVolume() * masterVolume) / 10000;
-      const scale = 0.75 + 0.25 * Math.min(1, vol * 1.5);
-      const beat = 0.5 + 0.5 * Math.sin(phase * 2.3);
-      const synth = (0.22 + 0.42 * Math.abs(Math.sin(phase + i * 0.31)) + 0.3 * Math.abs(Math.cos(phase * 1.4 - i * 0.19)) * beat) * scale;
+    const binIdx = Math.floor((i / cols) * 40);
+    let v = Math.max(
+      amb ? Math.min(1, (amb[binIdx] / 255) * 1.6) : 0,
+      mus ? Math.min(1, (mus[binIdx] / 255) * 1.3) : 0
+    );
+    if (useSynth) {
+      const synth = (0.22 + 0.42 * Math.abs(Math.sin(phase + i * 0.31)) + 0.3 * Math.abs(Math.cos(phase * 1.4 - i * 0.19)) * synthBeat) * synthScale;
       v = Math.max(v, synth);
     }
     return Math.min(1, Math.max(v, 0.07));
   }
 
-  function draw(c, active) {
+  function draw(c, active, amb, mus, synthScale, synthBeat, useSynth) {
     const { ctx, w, h } = c;
     if (!w) return;
     ctx.clearRect(0, 0, w, h);
@@ -765,7 +760,7 @@ window.ShioriSound = (() => {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (let i = 0; i < cols; i++) {
-        const v = levelAt(i, cols, active);
+        const v = levelAt(i, cols, active, amb, mus, synthScale, synthBeat, useSynth);
         const g = style.glyphs[Math.min(style.glyphs.length - 1, Math.floor(v * style.glyphs.length))];
         const y = h / 2 + (active ? Math.sin(phase * 1.2 + i * 0.4) * (h * 0.18 * v) : 0);
         ctx.fillStyle = v > 0.55 ? c2 : c1;
@@ -778,7 +773,7 @@ window.ShioriSound = (() => {
       const cellW = w / cols, cellH = h / rows;
       const d = Math.max(2, Math.floor(Math.min(cellW, cellH) * 0.62));
       for (let i = 0; i < cols; i++) {
-        const lit = active ? Math.max(1, Math.round(levelAt(i, cols, active) * rows)) : 1;
+        const lit = active ? Math.max(1, Math.round(levelAt(i, cols, active, amb, mus, synthScale, synthBeat, useSynth) * rows)) : 1;
         for (let r = 0; r < rows; r++) {
           const fromBottom = rows - 1 - r;
           const on = fromBottom < lit;
@@ -793,14 +788,21 @@ window.ShioriSound = (() => {
 
   let lastVisFrame = 0;
   function frame(now = performance.now()) {
-    // ~30fps with VSync-friendly tolerance keeps the glyph visualizer smooth
-    // without repainting on every 144Hz display refresh
-    if (rafId && lastVisFrame && now - lastVisFrame < 29) { rafId = requestAnimationFrame(frame); return; }
-    const dt = lastVisFrame ? Math.min(100, Math.max(8, now - lastVisFrame)) : 33.3;
+    // ~60fps on 60/120Hz (~72fps on 144Hz) when focused; drops to ~20fps in background
+    const interval = document.hasFocus() ? 13 : 46;
+    if (rafId && lastVisFrame && now - lastVisFrame < interval) { rafId = requestAnimationFrame(frame); return; }
+    const dt = lastVisFrame ? Math.min(100, Math.max(4, now - lastVisFrame)) : 16.7;
     lastVisFrame = now;
     const active = !masterMuted && (radio.isPlaying() || audio.isPlaying()) && !document.hidden;
     if (active) phase += (radio.isPlaying() ? 0.15 : 0.06) * (dt / 66);
-    canvases.forEach((c) => { if (c.when()) draw(c, active); });
+    // Sample audio FFT once per frame (instead of once per column)
+    const amb = active ? audio.getAmbientSpectrum() : null;
+    const mus = active && radio.isLocal() && radio.isPlaying() ? audio.getMusicSpectrum() : null;
+    const useSynth = active && radio.isPlaying() && !radio.isLocal() && !masterMuted;
+    const vol = useSynth ? (radio.getMusicVolume() * masterVolume) / 10000 : 0;
+    const synthScale = useSynth ? 0.75 + 0.25 * Math.min(1, vol * 1.5) : 0;
+    const synthBeat = useSynth ? 0.5 + 0.5 * Math.sin(phase * 2.3) : 0;
+    canvases.forEach((c) => { if (c.when()) draw(c, active, amb, mus, synthScale, synthBeat, useSynth); });
     if (active) {
       idleDrawn = false;
       rafId = requestAnimationFrame(frame);
