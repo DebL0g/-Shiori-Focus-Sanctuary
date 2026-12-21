@@ -1,19 +1,22 @@
 {
   "name": "shiori-focus-sanctuary",
-  "version": "2.5.5",
-  "minShellVersion": "2.5.0",
+  "version": "2.6.0",
+  "minShellVersion": "2.6.0",
   "description": "Shiori — A serene deep-focus sanctuary with procedural ambient soundscapes, curated visual atmospheres, breathing resets, and reflective study journaling.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
+    "lint": "oxlint --config oxlint.config.mjs",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win",
     "dist:linux": "electron-builder --linux",
     "dist:all": "electron-builder --win --linux"
   },
   "devDependencies": {
+    "@cloudflare/oxlint-config": "^0.3.0",
     "electron": "^40.1.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.99.0"
   },
   "author": "DebL0g",
   "build": {

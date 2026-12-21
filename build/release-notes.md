@@ -1,17 +1,17 @@
-Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
+Shiori is a free, non-commercial desktop focus sanctuary with a timer, curated and offline study music, an 8-channel ambience studio, spaced-repetition flashcards, a living bonsai garden, and Zen tiling.
 
-### What's new in 2.5.5
-- **Spacious, Decluttered Recall & Rhythm Toolbars:** grouped file/backup utilities into calm translucent glass capsules (`Sync · Import… · Export` in Recall; `Export · Import | Reset…` next to `Daily goal` in Rhythm), gave `+ New Deck` a distinct accented primary pill, and added generous vertical clearance so pixel-art wraps (like the Recall books) never collide with header buttons.
-- **Upgraded Magnetic Buttons:** added tactile magnetic pull to all Recall & Rhythm header buttons, goal chips, and flashcard stage actions, with snappier cursor tracking, elastic spring-back on leave, and clean disabled-state guards.
-- **Fast In-App Quick Patch:** installs right inside `v2.5.x` in seconds without downloading a new `.exe`!
+### What's new in 2.6.0
+- **Living Bonsai Garden (`四 Garden`) and 16-Worlds Picker:** Replaced the static Gallery tab with an animated pixel-art and colored ASCII bonsai courtyard. Four species (*Sakura*, *Kuromatsu Pine*, *Momiji Maple*, and *Fuji Wisteria*) grow across 5 stages from your real focus hours (zero withering), complete with a koi pond, flickering stone lantern, hanging *fūrin*, non-destructive Preview Growth slider, and interactive Water & Tend. All 16 worlds remain one click away via the `01/16` badge modal on Sanctuary.
+- **Rebuilt 4-Tab Sound Parlor:** Organized into **Music Packs** (47 live-verified tracks across 9 curated packs plus Favorites), **Search** (in-app YouTube search with no API key), **Offline Packs** (7 one-click Creative Commons / Public Domain downloadable study packs saved in `My Shiori/Music`), and a dedicated **Ambience** tab.
+- **8-Channel Stereo Ambience Studio + Real Field Recordings:** Rebuilt the offline Web Audio engine with shared cedar-room reverb, raindrop plinks and distant thunder, crackling fireplace embers, stereo bamboo breeze, ocean surf crests, modal glass *fūrin* chimes, summer evening crickets, quiet tea-room acoustics, and warm vinyl crackle. Added 4 one-click downloadable CC0 real field recordings stored in `My Shiori/Ambience`.
+- **Portable `My Shiori` Library:** Stores `Music/`, `Ambience/`, `Flashcards/`, auto-synced `Data/shiori-profile.json`, and `Backups/` inside your Shiori folder (falling back to `Documents/My Shiori` in read-only locations).
+- **Major RAM and CPU Optimization:** Cut idle RAM by ~68% (~632 MB down to ~203 MB), dropped 16-Worlds modal CPU usage by 99% (108.8% down to 0.8%), cut Garden CPU usage by 82%, and removed software CSS blurs so laptop fans stay quiet.
+- **Developer Tooling:** Added an Oxlint baseline (`@cloudflare/oxlint-config`) passing with 0 warnings and 0 errors, plus Impeccable project design hooks.
+
+> **Upgrade note:** Because `v2.6.0` updates the Electron main process (`app.disableHardwareAcceleration()`, YouTube search, offline study packs, and field-recording ambience routes), this release installs via the full `v2.6.0` installer (future `v2.6.x` updates will use fast in-app Quick Patches).
 
 ### Download
-- **Windows:** the `Shiori-Setup-….exe` file. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
-- **Linux:** the `….AppImage` file. Make it executable (`chmod +x Shiori-*.AppImage`) and double-click it. There's also a `.tar.gz` if you prefer.
+- **Windows:** `Shiori-Setup-2.6.0.exe`. Because the app is not code-signed, SmartScreen may warn you: click **More info**, then **Run anyway**.
+- **Linux:** `Shiori-2.6.0-x86_64.AppImage` (`chmod +x Shiori-*.AppImage`) or the portable `.tar.gz`.
 
-### Good to know
-- All artwork, pixel art, fonts and ambience sounds are built in and work offline.
-- The music library (Summer piano, haruka nakamura, STUDY WITH MIKU, …) streams from YouTube, so it needs an internet connection. You can also point Shiori at a folder of your own music files to listen offline.
-- Your sessions, journal and decks are saved on your own computer. Use **Rhythm → Export / Import** to move them.
-
-See the README for credits — the artwork belongs to its original artists.
+See [README.md](https://github.com/DebL0g/-Shiori-Focus-Sanctuary#readme) for full feature documentation and artwork credits.
