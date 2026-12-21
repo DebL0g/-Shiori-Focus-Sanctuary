@@ -4,6 +4,9 @@ const {
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
+const crypto = require("crypto");
+const { spawn } = require("child_process");
 
 const ROOT = __dirname;
 const PORT = 43921;
@@ -29,6 +32,84 @@ let localServer = null;
 let serverUrl = "";
 let isQuitting = false;
 let lastState = null; // latest timer/music snapshot from the main renderer
+let activePatchRoot = null;
+let effectiveVersion = app.getVersion();
+let pendingInstallerPath = null;
+let updateInProgress = false;
+
+const patchDir = () => path.join(app.getPath("userData"), "patches");
+const patchCurrentDir = () => path.join(patchDir(), "current");
+const patchMetaPath = () => path.join(patchDir(), "active.json");
+
+function refreshActivePatch() {
+  activePatchRoot = null;
+  effectiveVersion = app.getVersion();
+  try {
+    const meta = JSON.parse(fs.readFileSync(patchMetaPath(), "utf8"));
+    const cur = patchCurrentDir();
+    if (
+      meta?.version &&
+      meta.shellVersion === app.getVersion() &&
+      compareVersions(meta.version, app.getVersion()) > 0 &&
+      fs.existsSync(path.join(cur, "index.html"))
+    ) {
+      activePatchRoot = cur;
+      effectiveVersion = meta.version;
+    }
+  } catch {}
+}
+
+// Pure-Node POSIX ustar .tar.gz extractor (zero external dependencies, path-traversal safe)
+function extractTarGz(gzBuf, destDir) {
+  const tar = zlib.gunzipSync(gzBuf);
+  const absDest = path.resolve(destDir);
+  fs.mkdirSync(absDest, { recursive: true });
+  let off = 0;
+  let paxPath = null;
+  while (off + 512 <= tar.length) {
+    const hdr = tar.subarray(off, off + 512);
+    off += 512;
+    let allZero = true;
+    for (let i = 0; i < 512; i++) { if (hdr[i] !== 0) { allZero = false; break; } }
+    if (allZero) break;
+
+    const readStr = (s, n) => {
+      let end = s;
+      while (end < s + n && hdr[end] !== 0) end++;
+      return hdr.subarray(s, end).toString("utf8");
+    };
+    const nameRaw = readStr(0, 100);
+    const sizeStr = readStr(124, 12).trim();
+    const size = parseInt(sizeStr, 8) || 0;
+    const typeFlag = readStr(156, 1) || "0";
+    const prefix = readStr(345, 155);
+    const data = tar.subarray(off, off + size);
+    off += Math.ceil(size / 512) * 512;
+
+    if (typeFlag === "x") {
+      // Parse PAX extended path if filename > 100 chars
+      const txt = data.toString("utf8");
+      const m = /\d+\s+path=([^\n]+)\n/.exec(txt);
+      if (m) paxPath = m[1];
+      continue;
+    }
+    if (typeFlag === "g") continue;
+
+    const relName = (paxPath || (prefix ? `${prefix}/${nameRaw}` : nameRaw)).replace(/^\.?\//, "");
+    paxPath = null;
+    if (!relName) continue;
+
+    const target = path.resolve(absDest, relName);
+    if (!isInside(absDest, target)) throw new Error(`Unsafe archive entry: ${relName}`);
+
+    if (typeFlag === "5") {
+      fs.mkdirSync(target, { recursive: true });
+    } else if (typeFlag === "0" || typeFlag === "\0" || typeFlag === "") {
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, data);
+    }
+  }
+}
 
 // --------------------------------------------------------------------------
 // Settings stored in userData (local music folder etc.)
@@ -165,6 +246,18 @@ function resolveRequest(urlPath) {
     if (!isInside(path.resolve(folder), file)) return null;
     if (!AUDIO_EXTS.has(path.extname(file).toLowerCase())) return null;
     return file;
+  }
+
+  // Serve hot-patched web assets first when an active patch is installed,
+  // falling back seamlessly to built-in app files.
+  if (activePatchRoot) {
+    const patched = path.resolve(activePatchRoot, rel);
+    if (isInside(activePatchRoot, patched)) {
+      const top = path.relative(activePatchRoot, patched).split(path.sep)[0];
+      if ((PUBLIC_FILES.has(top) || PUBLIC_DIRS.has(top)) && fs.existsSync(patched)) {
+        return patched;
+      }
+    }
   }
 
   const file = path.resolve(ROOT, rel);
@@ -523,18 +616,30 @@ ipcMain.handle("decks:import", async () => {
   return { name: path.basename(filePath), content: fs.readFileSync(filePath, "utf8") };
 });
 
-// App info, update checker (GitHub Releases), and desktop settings
+// App info, hybrid in-app updater (hot-patch + silent installer), and desktop settings
 ipcMain.handle("app:get-info", () => ({
-  version: app.getVersion(),
+  version: effectiveVersion,
+  shellVersion: app.getVersion(),
+  patched: Boolean(activePatchRoot),
   platform: process.platform,
   repoUrl: GITHUB_URL,
   releasesUrl: `${GITHUB_URL}/releases`,
 }));
 
+function isAllowedGithubUrl(url) {
+  try {
+    const u = new URL(String(url || ""));
+    return u.protocol === "https:" && (u.hostname === "github.com" || u.hostname.endsWith(".githubusercontent.com"));
+  } catch {
+    return false;
+  }
+}
+
 ipcMain.handle("app:check-update", async () => {
-  const current = app.getVersion();
+  const current = effectiveVersion;
+  const shellVersion = app.getVersion();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const timer = setTimeout(() => ctrl.abort(), 9000);
   try {
     const res = await net.fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
       signal: ctrl.signal,
@@ -547,21 +652,55 @@ ipcMain.handle("app:check-update", async () => {
     const rel = await res.json();
     const latest = String(rel.tag_name || rel.name || "").replace(/^v/i, "").trim();
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
+
+    // Check for lightweight hot-patch bundle (shiori-patch.json + shiori-patch.tar.gz)
+    const patchMetaAsset = assets.find((a) => a.name === "shiori-patch.json");
+    const patchArchiveAsset = assets.find((a) => a.name === "shiori-patch.tar.gz");
+    let updateMode = "installer";
+    let patchUrl = null;
+    let patchSha256 = null;
+    let patchSize = 0;
+
+    if (patchMetaAsset && patchArchiveAsset && latest && compareVersions(latest, current) > 0) {
+      try {
+        const mRes = await net.fetch(patchMetaAsset.browser_download_url, {
+          signal: ctrl.signal,
+          headers: { "User-Agent": `Shiori/${current}` },
+        });
+        if (mRes.ok) {
+          const manifest = await mRes.json();
+          const minShell = String(manifest.minShellVersion || "0.0.0");
+          if (compareVersions(shellVersion, minShell) >= 0 && manifest.sha256) {
+            updateMode = "patch";
+            patchUrl = patchArchiveAsset.browser_download_url;
+            patchSha256 = String(manifest.sha256).toLowerCase();
+            patchSize = Number(manifest.size || patchArchiveAsset.size || 0);
+          }
+        }
+      } catch {}
+    }
+
     let picked = null;
     if (process.platform === "win32") {
       picked = assets.find((a) => /\.exe$/i.test(a.name || ""));
     } else if (process.platform === "linux") {
-      picked = assets.find((a) => /\.AppImage$/i.test(a.name || "")) || assets.find((a) => /\.tar\.gz$/i.test(a.name || ""));
+      picked = assets.find((a) => /\.AppImage$/i.test(a.name || "")) || assets.find((a) => /\.tar\.gz$/i.test(a.name || "") && a.name !== "shiori-patch.tar.gz");
     }
     const releaseUrl = rel.html_url || `${GITHUB_URL}/releases/latest`;
     return {
       ok: true,
       current,
+      shellVersion,
       latest,
       updateAvailable: Boolean(latest && compareVersions(latest, current) > 0),
+      updateMode,
+      patchUrl,
+      patchSha256,
+      patchSize,
       releaseUrl,
       downloadUrl: picked?.browser_download_url || releaseUrl,
       downloadName: picked?.name || "",
+      downloadSize: Number(picked?.size || 0),
       notes: String(rel.body || "").trim(),
       publishedAt: rel.published_at || "",
     };
@@ -572,14 +711,139 @@ ipcMain.handle("app:check-update", async () => {
   }
 });
 
-ipcMain.handle("app:open-external", (_, url) => {
+function emitUpdateProgress(payload) {
+  try { win?.webContents.send("update:progress", payload); } catch {}
+}
+
+ipcMain.handle("app:install-update", async (_, info) => {
+  if (updateInProgress) return { ok: false, error: "Update already in progress" };
+  const mode = info?.updateMode === "patch" && info?.patchUrl ? "patch" : "installer";
+  const url = mode === "patch" ? info.patchUrl : info?.downloadUrl;
+  if (!isAllowedGithubUrl(url)) return { ok: false, error: "Invalid update URL" };
+
+  updateInProgress = true;
+  pendingInstallerPath = null;
   try {
-    const u = new URL(String(url || ""));
-    if (u.protocol === "https:" && (u.hostname === "github.com" || u.hostname.endsWith(".githubusercontent.com"))) {
-      shell.openExternal(u.toString());
-      return true;
+    emitUpdateProgress({ stage: "connecting", mode, percent: 4, receivedBytes: 0, totalBytes: mode === "patch" ? (info.patchSize || 0) : (info.downloadSize || 0), speedBps: 0 });
+    const res = await net.fetch(url, { headers: { "User-Agent": `Shiori/${effectiveVersion}` } });
+    if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`);
+
+    const totalBytes = Number(res.headers.get("content-length")) || (mode === "patch" ? info.patchSize : info.downloadSize) || 0;
+    const reader = res.body.getReader();
+    const chunks = [];
+    let receivedBytes = 0;
+    const t0 = Date.now();
+    let lastEmit = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(Buffer.from(value));
+      receivedBytes += value.byteLength;
+      const now = Date.now();
+      if (now - lastEmit >= 55) {
+        lastEmit = now;
+        const elapsedSec = Math.max(0.15, (now - t0) / 1000);
+        const speedBps = Math.round(receivedBytes / elapsedSec);
+        const dlFrac = totalBytes > 0 ? Math.min(1, receivedBytes / totalBytes) : 0.5;
+        const percent = Math.round(8 + dlFrac * 74); // 8% -> 82%
+        emitUpdateProgress({ stage: "downloading", mode, percent, receivedBytes, totalBytes, speedBps });
+      }
     }
-  } catch {}
+
+    const fullBuf = Buffer.concat(chunks);
+    emitUpdateProgress({ stage: "verifying", mode, percent: 86, receivedBytes: fullBuf.length, totalBytes: fullBuf.length, speedBps: 0 });
+
+    if (mode === "patch") {
+      const actualHash = crypto.createHash("sha256").update(fullBuf).digest("hex").toLowerCase();
+      if (info.patchSha256 && actualHash !== String(info.patchSha256).toLowerCase()) {
+        throw new Error("Checksum verification failed — download may be corrupted.");
+      }
+      emitUpdateProgress({ stage: "installing", mode, percent: 93, receivedBytes: fullBuf.length, totalBytes: fullBuf.length, speedBps: 0 });
+
+      const rootDir = patchDir();
+      const staging = path.join(rootDir, `staging-${Date.now()}`);
+      const currentDir = patchCurrentDir();
+      const backupDir = path.join(rootDir, `prev-${Date.now()}`);
+
+      extractTarGz(fullBuf, staging);
+      if (!fs.existsSync(path.join(staging, "index.html"))) {
+        fs.rmSync(staging, { recursive: true, force: true });
+        throw new Error("Patch archive is missing index.html");
+      }
+      if (fs.existsSync(currentDir)) fs.renameSync(currentDir, backupDir);
+      fs.renameSync(staging, currentDir);
+      fs.writeFileSync(patchMetaPath(), JSON.stringify({
+        version: String(info.latest || ""),
+        shellVersion: app.getVersion(),
+        appliedAt: new Date().toISOString(),
+      }, null, 2), "utf8");
+      if (fs.existsSync(backupDir)) {
+        try { fs.rmSync(backupDir, { recursive: true, force: true }); } catch {}
+      }
+      refreshActivePatch();
+      emitUpdateProgress({ stage: "ready", mode: "patch", percent: 100, receivedBytes: fullBuf.length, totalBytes: fullBuf.length, version: info.latest });
+      return { ok: true, mode: "patch", version: info.latest };
+    }
+
+    // Installer mode: save to temp for silent upgrade
+    const safeName = path.basename(info.downloadName || (process.platform === "win32" ? `Shiori-Setup-${info.latest}.exe` : `Shiori-${info.latest}.AppImage`));
+    const outPath = path.join(app.getPath("temp"), safeName);
+    emitUpdateProgress({ stage: "installing", mode: "installer", percent: 93, receivedBytes: fullBuf.length, totalBytes: fullBuf.length, speedBps: 0 });
+    fs.writeFileSync(outPath, fullBuf);
+    if (process.platform === "linux") {
+      try { fs.chmodSync(outPath, 0o755); } catch {}
+    }
+    pendingInstallerPath = outPath;
+    emitUpdateProgress({ stage: "ready", mode: "installer", percent: 100, receivedBytes: fullBuf.length, totalBytes: fullBuf.length, version: info.latest });
+    return { ok: true, mode: "installer", version: info.latest };
+  } catch (err) {
+    emitUpdateProgress({ stage: "error", mode, error: err.message || "Update failed" });
+    return { ok: false, error: err.message || "Update failed" };
+  } finally {
+    updateInProgress = false;
+  }
+});
+
+ipcMain.handle("app:finish-update", (_, mode) => {
+  if (mode === "patch") {
+    refreshActivePatch();
+    if (win) win.loadURL(serverUrl);
+    if (miniWin) miniWin.loadURL(`${serverUrl}/mini.html`);
+    return { ok: true, action: "reloaded" };
+  }
+  if (pendingInstallerPath && fs.existsSync(pendingInstallerPath)) {
+    const file = pendingInstallerPath;
+    pendingInstallerPath = null;
+    if (process.platform === "win32") {
+      // Launch NSIS installer silently; it updates in place and restarts Shiori
+      const child = spawn(file, ["/S"], { detached: true, stdio: "ignore" });
+      child.unref();
+      isQuitting = true;
+      app.quit();
+      return { ok: true, action: "installer-launched" };
+    }
+    if (process.platform === "linux" && process.env.APPIMAGE && fs.existsSync(process.env.APPIMAGE)) {
+      try {
+        fs.copyFileSync(file, process.env.APPIMAGE);
+        fs.chmodSync(process.env.APPIMAGE, 0o755);
+        app.relaunch();
+        isQuitting = true;
+        app.quit();
+        return { ok: true, action: "appimage-replaced" };
+      } catch {}
+    }
+    shell.showItemInFolder(file);
+    return { ok: true, action: "revealed" };
+  }
+  return { ok: false };
+});
+
+ipcMain.handle("app:open-external", (_, url) => {
+  if (isAllowedGithubUrl(url)) {
+    shell.openExternal(String(url));
+    return true;
+  }
   return false;
 });
 
@@ -689,6 +953,7 @@ if (!gotLock) {
 } else {
   app.on("second-instance", showMain);
   app.whenReady().then(() => {
+    refreshActivePatch();
     ensureLibrary();
     createWindow();
   });

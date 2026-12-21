@@ -43,10 +43,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
+      - name: Build lightweight in-app hot-patch bundle
+        run: |
+          tar -czf out/shiori-patch.tar.gz index.html mini.html style.css mini.css js assets fonts
+          node -e '
+            const fs = require("fs");
+            const crypto = require("crypto");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const buf = fs.readFileSync("out/shiori-patch.tar.gz");
+            const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
+            fs.writeFileSync("out/shiori-patch.json", JSON.stringify({
+              version: pkg.version,
+              minShellVersion: pkg.minShellVersion || pkg.version,
+              file: "shiori-patch.tar.gz",
+              size: buf.length,
+              sha256,
+              builtAt: new Date().toISOString()
+            }, null, 2));
+          '
       - uses: softprops/action-gh-release@v2
         with:
           name: Shiori ${{ github.ref_name }}
