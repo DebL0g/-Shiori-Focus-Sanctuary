@@ -1,7 +1,7 @@
 // Settings window & GitHub Releases update alert.
-// Manages Focus & Timer, Visuals & Performance, Zen Mode (Hyprland / Niri),
-// Desktop behavior, and automatic update alerts when running an older version
-// or when a new release is published.
+// Manages Focus & Timer, Appearance & Performance, Zen Mode (Hyprland / Niri),
+// My Shiori Library & Files, Desktop behavior, live settings search, and
+// automatic update alerts.
 window.ShioriSettings = (() => {
   const { bus, $, escapeHtml, toast, native, reducedMotion } = window.Shiori;
   const storage = window.ShioriStorage;
@@ -10,16 +10,19 @@ window.ShioriSettings = (() => {
   const zen = window.ShioriZen;
 
   const modal = $("settings-modal");
+  const scrollBox = $("settings-scroll");
+  const searchInput = $("settings-search");
+  const emptySearchEl = $("settings-empty-search");
   const updateBanner = $("update-banner");
   const updateModal = $("update-modal");
   const updateDot = $("settings-update-dot");
 
   let activeTab = "timer";
   let onBattery = false;
-  let appInfo = { version: "2.3.0", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
+  let appInfo = { version: "2.4.0", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
   let desktopSettings = { closeToTray: false, launchAtLogin: false };
   let appPaths = null;
-  let latestUpdate = null; // last checkUpdate() result
+  let latestUpdate = null;
   let checkingUpdates = false;
   let bannerDismissedFor = null;
 
@@ -27,7 +30,6 @@ window.ShioriSettings = (() => {
   function getPerfPreset() {
     const p = storage.getPrefs();
     if (p.perfPreset) return p.perfPreset; // "auto" | "smooth" | "balanced" | "low"
-    // Migrate legacy lowPower pref seamlessly
     if (p.lowPower === "on") return "low";
     if (p.lowPower === "off") return "smooth";
     return "auto";
@@ -47,7 +49,6 @@ window.ShioriSettings = (() => {
     const glassOn = p.glassBlur !== false;
     document.body.classList.toggle("no-glass-blur", !glassOn);
 
-    // Sync legacy quick-menu label
     const label = $("power-mode-label");
     if (label) {
       label.textContent = preset === "auto" ? `Auto${autoLow ? " · low" : ""}`
@@ -66,7 +67,7 @@ window.ShioriSettings = (() => {
     storage.setPref("lowPower", next === "low" ? "on" : next === "smooth" ? "off" : "auto");
     applyPowerAndVisuals();
     syncUI();
-    const names = { auto: "Auto (60+ fps · drops on battery)", smooth: "Smooth (60+ fps)", balanced: "Balanced (30 fps)", low: "Low-Power (20 fps)" };
+    const names = { auto: "Auto (60+ fps · drops on battery)", smooth: "Silky 60+ fps", balanced: "Balanced (30 fps)", low: "Eco Mode (20 fps)" };
     toast(`Art performance: ${names[next]}`);
   }
 
@@ -79,9 +80,47 @@ window.ShioriSettings = (() => {
   }
   reducedMotion.addEventListener?.("change", applyPowerAndVisuals);
 
-  // ---------------------------------------------------------------- tabs & modal open/close
+  // ---------------------------------------------------------------- search & tabs
+  function applySearchFilter() {
+    const q = (searchInput?.value || "").trim().toLowerCase();
+    if (!q) {
+      scrollBox.classList.remove("is-searching");
+      emptySearchEl.classList.add("hidden");
+      modal.querySelectorAll(".settings-pane").forEach((p) => {
+        p.classList.remove("search-has-hits");
+        p.querySelectorAll("[data-search]").forEach((el) => el.classList.remove("hidden"));
+        p.querySelectorAll(".set-section-label, .set-card, .set-action-bar").forEach((el) => el.classList.remove("hidden"));
+      });
+      return;
+    }
+
+    scrollBox.classList.add("is-searching");
+    let totalHits = 0;
+    modal.querySelectorAll(".settings-pane").forEach((pane) => {
+      let paneHits = 0;
+      pane.querySelectorAll("[data-search]").forEach((item) => {
+        const hay = `${item.dataset.search} ${item.textContent || ""}`.toLowerCase();
+        const hit = hay.includes(q);
+        item.classList.toggle("hidden", !hit);
+        if (hit) paneHits += 1;
+      });
+      pane.querySelectorAll(".set-card").forEach((card) => {
+        if (card.hasAttribute("data-search")) return;
+        const visibleRows = card.querySelectorAll("[data-search]:not(.hidden)").length;
+        card.classList.toggle("hidden", visibleRows === 0);
+      });
+      pane.classList.toggle("search-has-hits", paneHits > 0);
+      totalHits += paneHits;
+    });
+    emptySearchEl.classList.toggle("hidden", totalHits > 0);
+  }
+
   function selectTab(tab) {
     activeTab = tab;
+    if (searchInput && searchInput.value) {
+      searchInput.value = "";
+      applySearchFilter();
+    }
     modal.querySelectorAll(".settings-nav-btn").forEach((b) => {
       const on = b.dataset.stab === tab;
       b.classList.toggle("active", on);
@@ -90,6 +129,7 @@ window.ShioriSettings = (() => {
     modal.querySelectorAll(".settings-pane").forEach((p) => {
       p.classList.toggle("active", p.dataset.spane === tab);
     });
+    scrollBox.scrollTop = 0;
   }
 
   async function open(tab) {
@@ -113,7 +153,7 @@ window.ShioriSettings = (() => {
     updateModal.classList.add("hidden");
   }
 
-  // ---------------------------------------------------------------- sync UI with stored prefs
+  // ---------------------------------------------------------------- sync UI
   function setSegActive(groupId, val) {
     const g = $(groupId);
     if (!g) return;
@@ -140,7 +180,10 @@ window.ShioriSettings = (() => {
         const lbl = $("set-music-folder-label");
         if (lbl) lbl.textContent = res?.folder ? `${res.folder} (${res.files?.length || 0} tracks)` : "No folder linked";
         $("set-music-clear-btn")?.classList.toggle("hidden", !res?.folder);
-        if (appPaths) appPaths.musicFolder = res?.folder || null;
+        if (appPaths) {
+          appPaths.musicFolder = res?.folder || null;
+          appPaths.musicFilesCount = res?.files?.length || 0;
+        }
       }
     } catch {}
   }
@@ -160,7 +203,7 @@ window.ShioriSettings = (() => {
     setToggle("set-chime-complete", tp.chimeOnComplete);
     setToggle("set-auto-reflect", tp.autoReflect);
 
-    // Visuals & Performance
+    // Appearance & Performance
     setSegActive("set-perf-preset", getPerfPreset());
     setSegActive("set-art-mode", creative.getMode());
     setToggle("set-show-wraps", p.showWraps !== false);
@@ -184,13 +227,22 @@ window.ShioriSettings = (() => {
     setToggle("set-always-top", $("pin-btn")?.classList.contains("active"));
     modal.querySelectorAll(".desktop-only-row").forEach((r) => r.classList.toggle("hidden", !native));
 
-    // Files & Guide paths
+    // Library & Files
     if (appPaths) {
+      const libBtn = $("set-path-library");
+      if (libBtn) {
+        libBtn.textContent = appPaths.libraryRoot || "—";
+        libBtn.dataset.copyPath = appPaths.libraryRoot || "";
+      }
+      const mCount = appPaths.musicFilesCount || 0;
+      const dCount = appPaths.deckFiles?.length || 0;
+      $("set-lib-music-count").textContent = `${mCount} ${mCount === 1 ? "track" : "tracks"}`;
+      $("set-lib-decks-count").textContent = `${dCount} ${dCount === 1 ? "file" : "files"}`;
       $("set-path-app").textContent = appPaths.appPath || "—";
       $("set-path-data").textContent = appPaths.userData || "—";
-      $("set-path-docs").textContent = appPaths.documents || "—";
-      $("set-path-music").textContent = appPaths.musicFolder || "Not linked yet — click Choose… to pick a folder";
-      $("set-files-open-music")?.classList.toggle("hidden", !appPaths.musicFolder);
+    } else {
+      const libBtn = $("set-path-library");
+      if (libBtn) libBtn.textContent = "Desktop app manages your My Shiori library folder";
     }
 
     // Updates
@@ -224,7 +276,19 @@ window.ShioriSettings = (() => {
   function renderUpdateCard() {
     const statusEl = $("set-update-status");
     const actionsEl = $("set-update-actions");
+    const railBtn = $("set-rail-status-btn");
+    const railTxt = $("set-rail-status");
+    const navBadge = $("set-nav-update-badge");
     if (!statusEl || !actionsEl) return;
+
+    const hasUpd = Boolean(latestUpdate?.ok && latestUpdate.updateAvailable);
+    railBtn?.classList.toggle("has-update", hasUpd);
+    navBadge?.classList.toggle("hidden", !hasUpd);
+    if (railTxt) {
+      railTxt.textContent = checkingUpdates ? "Checking updates…"
+        : hasUpd ? `v${latestUpdate.latest} available`
+        : `Up to date · v${appInfo.version}`;
+    }
 
     if (checkingUpdates) {
       statusEl.textContent = "Checking GitHub Releases…";
@@ -237,7 +301,7 @@ window.ShioriSettings = (() => {
       return;
     }
     if (!latestUpdate) {
-      statusEl.textContent = `Installed: v${appInfo.version} — click Check Now to check GitHub Releases.`;
+      statusEl.textContent = `Installed: v${appInfo.version} — click Check for Updates to query GitHub Releases.`;
       actionsEl.classList.add("hidden");
       return;
     }
@@ -278,7 +342,7 @@ window.ShioriSettings = (() => {
   function openUpdateModal() {
     if (!latestUpdate?.updateAvailable) return;
     $("update-modal-title").textContent = `Shiori v${latestUpdate.latest} is available`;
-    $("update-modal-sub").textContent = `You are currently running v${latestUpdate.current}. Your sessions, journal, flashcards and settings stay safe when installing an update.`;
+    $("update-modal-sub").textContent = `You are currently running v${latestUpdate.current}. Your sessions, journal, flashcards and My Shiori library stay safe when installing an update.`;
     $("update-modal-notes").innerHTML = renderReleaseNotesHtml(latestUpdate.notes);
     const dlBtn = $("update-modal-download");
     dlBtn.textContent = latestUpdate.downloadName ? `Download ${latestUpdate.downloadName}` : "Download Update";
@@ -304,7 +368,6 @@ window.ShioriSettings = (() => {
       latestUpdate = res;
       if (res.ok && res.updateAvailable) {
         if (manual) {
-          // Clear skip if the user explicitly checked
           storage.setPref("skippedVersion", null);
           bannerDismissedFor = null;
         }
@@ -328,23 +391,41 @@ window.ShioriSettings = (() => {
   modal.querySelectorAll(".settings-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => selectTab(btn.dataset.stab));
   });
+  searchInput?.addEventListener("input", applySearchFilter);
   $("settings-close-btn").addEventListener("click", close);
   modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
 
-  // Focus & Timer handlers
-  const bindNum = (id, key, onChange) => {
+  $("set-rail-status-btn")?.addEventListener("click", () => {
+    if (latestUpdate?.ok && latestUpdate.updateAvailable) openUpdateModal();
+    else { selectTab("updates"); checkUpdates({ manual: true }); }
+  });
+
+  // Focus & Timer steppers + inputs
+  const bindNum = (id, onChange) => {
     const input = $(id);
     if (!input) return;
-    input.addEventListener("change", () => onChange(Number(input.value), key));
+    input.addEventListener("change", () => onChange(Number(input.value)));
   };
-  bindNum("set-focus-mins", "focusMins", (v) => { timer.applyPrefs({ focusMins: v }); syncUI(); });
-  bindNum("set-short-mins", "shortBreakMins", (v) => { timer.applyPrefs({ shortBreakMins: v }); syncUI(); });
-  bindNum("set-long-mins", "longBreakMins", (v) => { timer.applyPrefs({ longBreakMins: v }); syncUI(); });
-  bindNum("set-daily-goal", "dailyGoal", (v) => {
+  bindNum("set-focus-mins", (v) => { timer.applyPrefs({ focusMins: v }); syncUI(); });
+  bindNum("set-short-mins", (v) => { timer.applyPrefs({ shortBreakMins: v }); syncUI(); });
+  bindNum("set-long-mins", (v) => { timer.applyPrefs({ longBreakMins: v }); syncUI(); });
+  bindNum("set-daily-goal", (v) => {
     const mins = Math.max(15, Math.min(720, Math.round(v || 120)));
     storage.setDailyGoal(mins);
     bus.emit("goal:change", mins);
     syncUI();
+  });
+
+  modal.querySelectorAll(".set-step-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = $(btn.dataset.stepTarget);
+      if (!input) return;
+      const delta = Number(btn.dataset.step || 1);
+      const min = Number(input.min || 1), max = Number(input.max || 999);
+      const next = Math.max(min, Math.min(max, (Number(input.value) || min) + delta));
+      input.value = String(next);
+      input.dispatchEvent(new Event("change"));
+    });
   });
 
   const bindToggle = (id, fn) => {
@@ -356,13 +437,6 @@ window.ShioriSettings = (() => {
       syncUI();
     });
   };
-
-  bindToggle("set-auto-cycle", (v) => timer.applyPrefs({ autoCycle: v }));
-  bindToggle("set-notify-complete", (v) => timer.applyPrefs({ notifyOnComplete: v }));
-  bindToggle("set-chime-complete", (v) => timer.applyPrefs({ chimeOnComplete: v }));
-  bindToggle("set-auto-reflect", (v) => timer.applyPrefs({ autoReflect: v }));
-
-  // Visuals & Performance handlers
   const bindSeg = (id, fn) => {
     const g = $(id);
     if (!g) return;
@@ -374,6 +448,12 @@ window.ShioriSettings = (() => {
     });
   };
 
+  bindToggle("set-auto-cycle", (v) => timer.applyPrefs({ autoCycle: v }));
+  bindToggle("set-notify-complete", (v) => timer.applyPrefs({ notifyOnComplete: v }));
+  bindToggle("set-chime-complete", (v) => timer.applyPrefs({ chimeOnComplete: v }));
+  bindToggle("set-auto-reflect", (v) => timer.applyPrefs({ autoReflect: v }));
+
+  // Appearance & Performance
   bindSeg("set-perf-preset", (val) => {
     storage.setPref("perfPreset", val);
     storage.setPref("lowPower", val === "low" ? "on" : val === "smooth" ? "off" : "auto");
@@ -396,7 +476,7 @@ window.ShioriSettings = (() => {
     bus.emit("prefs:clock");
   });
 
-  // Zen Mode handlers
+  // Zen Mode
   bindSeg("set-zen-style", (val) => zen.applyPrefs({ style: val }));
   bindSeg("set-zen-niri-width", (val) => zen.applyPrefs({ niriWidth: Number(val) }));
   bindSeg("set-zen-gaps", (val) => zen.applyPrefs({ gaps: val }));
@@ -413,14 +493,45 @@ window.ShioriSettings = (() => {
     toast("Zen layout reset");
   });
 
-  // Sound & Desktop handlers
-  $("set-music-choose-btn").addEventListener("click", () => {
-    $("choose-music-folder-btn")?.click();
-    setTimeout(refreshDesktopState, 600);
+  // Library & Files
+  modal.querySelectorAll("[data-open-folder]").forEach((btn) => {
+    btn.addEventListener("click", () => native?.openFolder?.(btn.dataset.openFolder));
   });
-  $("set-music-clear-btn").addEventListener("click", () => {
+  $("set-path-library")?.addEventListener("click", () => {
+    const p = $("set-path-library")?.dataset.copyPath;
+    if (!p) return;
+    navigator.clipboard?.writeText(p).then(() => toast("Copied library path")).catch(() => {});
+  });
+  $("set-lib-change-btn")?.addEventListener("click", async () => {
+    if (!native?.chooseLibraryRoot) return;
+    const res = await native.chooseLibraryRoot();
+    if (!res) return;
+    await refreshDesktopState();
+    syncUI();
+    toast(`Library folder set to ${res.root}`);
+  });
+  $("set-files-pick-music")?.addEventListener("click", () => {
+    $("choose-music-folder-btn")?.click();
+    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 600);
+  });
+  $("set-files-sync-decks")?.addEventListener("click", async () => {
+    await window.ShioriRecall?.syncLibraryFolder?.();
+    await refreshDesktopState();
+    syncUI();
+  });
+  $("set-files-export-backup")?.addEventListener("click", () => $("export-data-btn")?.click());
+  $("set-files-import-backup")?.addEventListener("click", () => { close(); $("import-data-btn")?.click(); });
+  $("set-export-decks-btn")?.addEventListener("click", () => $("export-decks-btn")?.click());
+  $("set-import-decks-btn")?.addEventListener("click", () => { close(); $("import-decks-btn")?.click(); });
+
+  // App & Window
+  $("set-music-choose-btn")?.addEventListener("click", () => {
+    $("choose-music-folder-btn")?.click();
+    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 600);
+  });
+  $("set-music-clear-btn")?.addEventListener("click", () => {
     $("clear-music-folder-btn")?.click();
-    setTimeout(refreshDesktopState, 300);
+    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 300);
   });
   bindSeg("set-start-room", (val) => storage.setPref("startRoom", val));
 
@@ -438,46 +549,29 @@ window.ShioriSettings = (() => {
     setTimeout(syncUI, 60);
   });
 
-  // Updates & Data handlers
+  // Updates
   bindToggle("set-auto-updates", (v) => storage.setPref("autoCheckUpdates", v));
-  $("set-check-updates-btn").addEventListener("click", () => checkUpdates({ manual: true }));
-  $("set-update-dl-btn").addEventListener("click", () => openExternalUrl(latestUpdate?.downloadUrl));
-  $("set-update-notes-btn").addEventListener("click", () => openUpdateModal());
-  $("set-github-btn").addEventListener("click", () => openExternalUrl(appInfo.releasesUrl));
+  $("set-check-updates-btn")?.addEventListener("click", () => checkUpdates({ manual: true }));
+  $("set-update-dl-btn")?.addEventListener("click", () => openExternalUrl(latestUpdate?.downloadUrl));
+  $("set-update-notes-btn")?.addEventListener("click", () => openUpdateModal());
+  $("set-github-btn")?.addEventListener("click", () => openExternalUrl(appInfo.releasesUrl));
 
-  $("set-export-backup-btn").addEventListener("click", () => $("export-data-btn")?.click());
-  $("set-import-backup-btn").addEventListener("click", () => { close(); $("import-data-btn")?.click(); });
-  $("set-export-decks-btn").addEventListener("click", () => $("export-decks-btn")?.click());
-  $("set-import-decks-btn").addEventListener("click", () => { close(); $("import-decks-btn")?.click(); });
-  $("set-open-folder-btn").addEventListener("click", () => native?.openDataFolder?.());
-
-  // Files & Guide handlers
-  modal.querySelectorAll("[data-open-folder]").forEach((btn) => {
-    btn.addEventListener("click", () => native?.openFolder?.(btn.dataset.openFolder));
-  });
-  $("set-files-pick-music")?.addEventListener("click", () => {
-    $("choose-music-folder-btn")?.click();
-    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 600);
-  });
-  $("set-files-import-decks")?.addEventListener("click", () => { close(); $("import-decks-btn")?.click(); });
-  $("set-files-export-backup")?.addEventListener("click", () => $("export-data-btn")?.click());
-
-  // Floating update banner & Update modal handlers
-  $("update-banner-open").addEventListener("click", openUpdateModal);
-  $("update-banner-dismiss").addEventListener("click", () => {
+  // Floating update banner & Update modal
+  $("update-banner-open")?.addEventListener("click", openUpdateModal);
+  $("update-banner-dismiss")?.addEventListener("click", () => {
     bannerDismissedFor = latestUpdate?.latest || true;
     updateBanner.classList.add("hidden");
   });
-  $("update-modal-close").addEventListener("click", () => updateModal.classList.add("hidden"));
+  $("update-modal-close")?.addEventListener("click", () => updateModal.classList.add("hidden"));
   updateModal.addEventListener("click", (e) => { if (e.target === updateModal) updateModal.classList.add("hidden"); });
-  $("update-modal-download").addEventListener("click", () => {
+  $("update-modal-download")?.addEventListener("click", () => {
     openExternalUrl(latestUpdate?.downloadUrl);
     updateModal.classList.add("hidden");
   });
-  $("update-modal-github").addEventListener("click", () => {
+  $("update-modal-github")?.addEventListener("click", () => {
     openExternalUrl(latestUpdate?.releaseUrl || appInfo.releasesUrl);
   });
-  $("update-modal-skip").addEventListener("click", () => {
+  $("update-modal-skip")?.addEventListener("click", () => {
     if (latestUpdate?.latest) storage.setPref("skippedVersion", latestUpdate.latest);
     updateModal.classList.add("hidden");
     updateBanner.classList.add("hidden");
@@ -495,7 +589,6 @@ window.ShioriSettings = (() => {
     }).catch(() => {});
   }
 
-  // Automatic update check on launch (catches older installed versions) + periodic check every 30 min
   if (native?.checkUpdate) {
     setTimeout(() => {
       if (storage.getPrefs().autoCheckUpdates !== false) checkUpdates({ manual: false });

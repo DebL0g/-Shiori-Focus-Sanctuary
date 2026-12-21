@@ -50,9 +50,6 @@
             <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             <span class="update-dot hidden" id="settings-update-dot" aria-hidden="true"></span>
           </button>
-          <button id="quick-menu-btn" class="win-btn" data-magnetic="0.22" title="Quick menu (or right-click)" aria-label="Open quick menu">
-            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
-          </button>
           <button id="audio-quick-btn" class="win-btn" title="Mute all sound (M)" aria-label="Mute or unmute all sound">
             <svg viewBox="0 0 24 24" class="icon icon-sound" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
             <svg viewBox="0 0 24 24" class="icon icon-muted" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
@@ -461,6 +458,7 @@
             <h1>Recall Decks</h1>
           </div>
           <div class="recall-header-actions">
+            <button class="btn-outline hidden" id="sync-decks-btn" title="Import all deck files from your My Shiori/Flashcards folder">Sync Folder</button>
             <button class="btn-outline" id="import-decks-btn" title="Add flashcard decks from .json, .csv, .tsv or .txt — keeps your existing decks and sessions">Import Deck…</button>
             <button class="btn-outline" id="export-decks-btn" title="Save your flashcard decks as a shareable JSON file (decks only)">Export Decks</button>
             <button class="btn-outline" id="shuffle-deck-btn">Shuffle order</button>
@@ -696,77 +694,162 @@
     </form>
   </div>
 
-  <!-- Settings window -->
+  <!-- Settings window (redesigned 2-column desktop preferences) -->
   <div class="modal-overlay hidden" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-    <div class="modal-card settings-card">
-      <button class="modal-close" id="settings-close-btn" aria-label="Close settings">
-        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-      <div class="settings-head">
-        <div>
-          <span class="eyebrow">Sanctuary Preferences</span>
-          <h2 id="settings-title">Settings</h2>
+    <div class="settings-shell">
+      <aside class="settings-rail">
+        <div class="settings-brand">
+          <div class="settings-brand-mark" aria-hidden="true">栞</div>
+          <div class="settings-brand-text">
+            <h2 id="settings-title">Settings</h2>
+            <span class="settings-ver-pill" id="set-current-ver">v2.4.0</span>
+          </div>
         </div>
-        <span class="settings-ver-badge" id="set-current-ver">v2.2.0</span>
-      </div>
-      <div class="settings-body">
+
+        <label class="settings-search-wrap">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="settings-search" placeholder="Search settings…" autocomplete="off" spellcheck="false">
+        </label>
+
         <nav class="settings-nav" role="tablist" aria-label="Settings categories">
-          <button type="button" class="settings-nav-btn active" data-stab="timer" role="tab" aria-selected="true">Focus &amp; Timer</button>
-          <button type="button" class="settings-nav-btn" data-stab="visuals" role="tab" aria-selected="false">Visuals &amp; Perf</button>
-          <button type="button" class="settings-nav-btn" data-stab="zen" role="tab" aria-selected="false">Zen Mode</button>
-          <button type="button" class="settings-nav-btn" data-stab="desktop" role="tab" aria-selected="false">Sound &amp; App</button>
-          <button type="button" class="settings-nav-btn" data-stab="files" role="tab" aria-selected="false">Files &amp; Guide</button>
-          <button type="button" class="settings-nav-btn" data-stab="updates" role="tab" aria-selected="false">Updates &amp; Data</button>
+          <button type="button" class="settings-nav-btn active" data-stab="timer" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>
+            <span>Focus &amp; Timer</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-stab="visuals" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+            <span>Appearance</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-stab="zen" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg>
+            <span>Zen Mode</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-stab="files" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>Library &amp; Files</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-stab="desktop" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span>App &amp; Window</span>
+          </button>
+          <button type="button" class="settings-nav-btn" data-stab="updates" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Updates &amp; Keys</span>
+            <span class="settings-nav-badge hidden" id="set-nav-update-badge">New</span>
+          </button>
         </nav>
 
-        <div class="settings-content">
+        <button type="button" class="settings-rail-footer" id="set-rail-status-btn" title="Check for updates">
+          <span class="rail-status-dot" id="set-rail-dot"></span>
+          <span class="rail-status-text" id="set-rail-status">Up to date</span>
+        </button>
+      </aside>
+
+      <div class="settings-main">
+        <button class="settings-close" id="settings-close-btn" aria-label="Close settings" title="Close (Esc)">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+
+        <div class="settings-scroll" id="settings-scroll">
+          <div class="settings-empty-search hidden" id="settings-empty-search">
+            No settings match your search.
+          </div>
+
           <!-- TAB 1: Focus & Timer -->
-          <div class="settings-pane active" data-spane="timer">
-            <div class="set-group">
-              <h3>Durations (minutes)</h3>
-              <div class="set-num-grid">
-                <label class="set-num-field"><span>Deep Focus</span><input type="number" id="set-focus-mins" min="5" max="180" step="1" value="25"></label>
-                <label class="set-num-field"><span>Tea Break</span><input type="number" id="set-short-mins" min="1" max="30" step="1" value="5"></label>
-                <label class="set-num-field"><span>Long Rest</span><input type="number" id="set-long-mins" min="5" max="60" step="1" value="15"></label>
-                <label class="set-num-field"><span>Daily Goal</span><input type="number" id="set-daily-goal" min="15" max="720" step="15" value="120"></label>
+          <section class="settings-pane active" data-spane="timer">
+            <header class="settings-pane-head">
+              <h3>Focus &amp; Timer</h3>
+              <p>Shape your study blocks, break rhythm, and end-of-session rituals.</p>
+            </header>
+
+            <div class="set-section-label">Block Durations</div>
+            <div class="set-stepper-grid">
+              <div class="set-stepper-card" data-search="deep focus duration minutes timer">
+                <span class="set-stepper-title">Deep Focus</span>
+                <div class="set-stepper-ctrl">
+                  <button type="button" class="set-step-btn" data-step-target="set-focus-mins" data-step="-5" aria-label="Decrease focus minutes">−</button>
+                  <div class="set-step-val"><input type="number" id="set-focus-mins" min="5" max="180" step="1" value="25"><span>m</span></div>
+                  <button type="button" class="set-step-btn" data-step-target="set-focus-mins" data-step="5" aria-label="Increase focus minutes">+</button>
+                </div>
+              </div>
+              <div class="set-stepper-card" data-search="tea short break duration minutes timer">
+                <span class="set-stepper-title">Tea Break</span>
+                <div class="set-stepper-ctrl">
+                  <button type="button" class="set-step-btn" data-step-target="set-short-mins" data-step="-1" aria-label="Decrease tea break minutes">−</button>
+                  <div class="set-step-val"><input type="number" id="set-short-mins" min="1" max="30" step="1" value="5"><span>m</span></div>
+                  <button type="button" class="set-step-btn" data-step-target="set-short-mins" data-step="1" aria-label="Increase tea break minutes">+</button>
+                </div>
+              </div>
+              <div class="set-stepper-card" data-search="long rest break duration minutes timer">
+                <span class="set-stepper-title">Long Rest</span>
+                <div class="set-stepper-ctrl">
+                  <button type="button" class="set-step-btn" data-step-target="set-long-mins" data-step="-5" aria-label="Decrease long rest minutes">−</button>
+                  <div class="set-step-val"><input type="number" id="set-long-mins" min="5" max="60" step="1" value="15"><span>m</span></div>
+                  <button type="button" class="set-step-btn" data-step-target="set-long-mins" data-step="5" aria-label="Increase long rest minutes">+</button>
+                </div>
+              </div>
+              <div class="set-stepper-card" data-search="daily goal rhythm target minutes">
+                <span class="set-stepper-title">Daily Goal</span>
+                <div class="set-stepper-ctrl">
+                  <button type="button" class="set-step-btn" data-step-target="set-daily-goal" data-step="-15" aria-label="Decrease daily goal">−</button>
+                  <div class="set-step-val"><input type="number" id="set-daily-goal" min="15" max="720" step="15" value="120"><span>m</span></div>
+                  <button type="button" class="set-step-btn" data-step-target="set-daily-goal" data-step="15" aria-label="Increase daily goal">+</button>
+                </div>
               </div>
             </div>
-            <div class="set-group">
-              <h3>Session Behavior</h3>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Auto-cycle Focus ↔ Tea Break</strong><small>Automatically start the next break or focus block when a countdown ends</small></div>
+
+            <div class="set-section-label">Session Flow</div>
+            <div class="set-card">
+              <div class="set-row" data-search="auto cycle focus tea break automatic">
+                <div class="set-row-info"><strong>Auto-cycle Focus ↔ Tea Break</strong><small>Automatically begin the next break or focus block when a countdown ends</small></div>
                 <button type="button" class="set-switch" id="set-auto-cycle" aria-pressed="false"></button>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Desktop notifications</strong><small>Show an OS notification when a focus block or rest finishes</small></div>
+              <div class="set-row" data-search="desktop notifications alert complete">
+                <div class="set-row-info"><strong>Desktop notifications</strong><small>Send a quiet system notification when a focus block or rest finishes</small></div>
                 <button type="button" class="set-switch active" id="set-notify-complete" aria-pressed="true"></button>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Completion chime</strong><small>Play the soft chime when a block finishes</small></div>
+              <div class="set-row" data-search="completion chime sound bell audio">
+                <div class="set-row-info"><strong>Completion chime</strong><small>Play the soft chime when a countdown completes</small></div>
                 <button type="button" class="set-switch active" id="set-chime-complete" aria-pressed="true"></button>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Reflection journal prompt</strong><small>Ask for a quick mood and note after completing a focus block</small></div>
+              <div class="set-row" data-search="reflection journal prompt note mood">
+                <div class="set-row-info"><strong>Reflection journal prompt</strong><small>Ask for a quick mood and short note after archiving a focus block</small></div>
                 <button type="button" class="set-switch active" id="set-auto-reflect" aria-pressed="true"></button>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- TAB 2: Visuals & Performance -->
-          <div class="settings-pane" data-spane="visuals">
-            <div class="set-group">
-              <h3>Animation &amp; Performance</h3>
-              <div class="set-row set-row-stack">
-                <div class="set-row-info"><strong>Animation frame rate</strong><small>Auto runs at 60+ fps when active and lowers automatically when idle, unfocused, or on battery</small></div>
-                <div class="set-seg" id="set-perf-preset">
-                  <button type="button" data-val="auto" class="active">Auto</button>
-                  <button type="button" data-val="smooth">60+ fps</button>
-                  <button type="button" data-val="balanced">30 fps</button>
-                  <button type="button" data-val="low">Low-Power</button>
-                </div>
-              </div>
-              <div class="set-row set-row-stack">
-                <div class="set-row-info"><strong>Background art style</strong><small>Cycle anytime with the G shortcut</small></div>
+          <!-- TAB 2: Appearance & Performance -->
+          <section class="settings-pane" data-spane="visuals">
+            <header class="settings-pane-head">
+              <h3>Appearance &amp; Performance</h3>
+              <p>Tune animation smoothness, pixel art layers, and GPU usage for your machine.</p>
+            </header>
+
+            <div class="set-section-label">Animation Frame Rate</div>
+            <div class="set-preset-grid" id="set-perf-preset" data-search="fps frame rate smooth performance battery cpu gpu low power">
+              <button type="button" class="set-preset-card active" data-val="auto">
+                <div class="set-preset-top"><strong>Auto</strong><span class="set-tag">Recommended</span></div>
+                <small>60+ fps active, slows automatically when idle or on battery</small>
+              </button>
+              <button type="button" class="set-preset-card" data-val="smooth">
+                <div class="set-preset-top"><strong>Silky 60+ fps</strong><span class="set-tag">60–72 fps</span></div>
+                <small>Always run pixel art &amp; visualizer at high cadence while focused</small>
+              </button>
+              <button type="button" class="set-preset-card" data-val="balanced">
+                <div class="set-preset-top"><strong>Balanced</strong><span class="set-tag">30 fps</span></div>
+                <small>Smooth retro cadence with lower GPU &amp; battery draw</small>
+              </button>
+              <button type="button" class="set-preset-card" data-val="low">
+                <div class="set-preset-top"><strong>Eco Mode</strong><span class="set-tag">20 fps</span></div>
+                <small>Fewer particles and minimal CPU/GPU footprint</small>
+              </button>
+            </div>
+
+            <div class="set-section-label">Artwork &amp; Surfaces</div>
+            <div class="set-card">
+              <div class="set-row" data-search="background art style pixel flow nodes off">
+                <div class="set-row-info"><strong>Background art style</strong><small>Cycle anytime with the <kbd>G</kbd> key</small></div>
                 <div class="set-seg" id="set-art-mode">
                   <button type="button" data-val="pixel" class="active">Pixel</button>
                   <button type="button" data-val="flow">Flow</button>
@@ -774,93 +857,199 @@
                   <button type="button" data-val="off">Off</button>
                 </div>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Panel pixel-art wraps</strong><small>Hand-made vines, lanterns, goldfish, twintails and room pieces around panels</small></div>
+              <div class="set-row" data-search="panel pixel art wraps vines lanterns goldfish">
+                <div class="set-row-info"><strong>Panel pixel-art wraps</strong><small>Hand-made vines, lanterns, goldfish, twintails and room accents around panels</small></div>
                 <button type="button" class="set-switch active" id="set-show-wraps" aria-pressed="true"></button>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Frosted glass blur</strong><small>Turn off for solid translucent panels — big GPU saver on older laptops</small></div>
+              <div class="set-row" data-search="frosted glass blur backdrop filter gpu performance">
+                <div class="set-row-info"><strong>Frosted glass blur</strong><small>Disable for crisp solid translucent panels — big GPU saver on older laptops</small></div>
                 <button type="button" class="set-switch active" id="set-glass-blur" aria-pressed="true"></button>
               </div>
-            </div>
-            <div class="set-group">
-              <h3>Header Bar</h3>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Clock format</strong><small>Display time in 24-hour or 12-hour AM/PM</small></div>
+              <div class="set-row" data-search="clock format 24h 12h time header">
+                <div class="set-row-info"><strong>Header clock format</strong><small>Display top-bar time in 24-hour or 12-hour AM/PM</small></div>
                 <div class="set-seg" id="set-clock-fmt">
-                  <button type="button" data-val="24h" class="active">24h</button>
-                  <button type="button" data-val="12h">12h</button>
+                  <button type="button" data-val="24h" class="active">24-hour</button>
+                  <button type="button" data-val="12h">12-hour</button>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
           <!-- TAB 3: Zen Mode -->
-          <div class="settings-pane" data-spane="zen">
-            <div class="set-group">
-              <h3>Window Manager Style</h3>
-              <div class="set-row set-row-stack">
-                <div class="set-row-info"><strong>Zen layout engine</strong><small>Hyprland splits windows into a dwindle grid; Niri glides windows along a scrollable tab strip (switch anytime with Alt+M)</small></div>
-                <div class="set-seg" id="set-zen-style">
-                  <button type="button" data-val="hyprland" class="active">Hyprland (Dwindle)</button>
-                  <button type="button" data-val="niri">Niri (Scrollable Tabs)</button>
+          <section class="settings-pane" data-spane="zen">
+            <header class="settings-pane-head">
+              <h3>Zen Mode</h3>
+              <p>Choose your window manager style and customize how tiled spaces feel.</p>
+            </header>
+
+            <div class="set-section-label">Layout Engine</div>
+            <div class="set-layout-grid" id="set-zen-style" data-search="zen mode hyprland dwindle niri scrollable tabs tiling">
+              <button type="button" class="set-layout-card active" data-val="hyprland">
+                <div class="set-layout-preview" aria-hidden="true">
+                  <svg viewBox="0 0 120 64" fill="none">
+                    <rect x="4" y="4" width="54" height="56" rx="6" class="wire-active"/>
+                    <rect x="64" y="4" width="52" height="26" rx="6" class="wire-tile"/>
+                    <rect x="64" y="34" width="52" height="26" rx="6" class="wire-tile"/>
+                  </svg>
                 </div>
-              </div>
-              <div class="set-row set-row-stack" id="set-niri-width-row">
-                <div class="set-row-info"><strong>Niri column width</strong><small>Default width for columns in the strip (cycle focused column live with Alt+R)</small></div>
+                <div class="set-layout-meta">
+                  <strong>Hyprland · Dwindle</strong>
+                  <small>Splits windows into a grid; drag gaps to resize or <kbd>Alt+S</kbd> to flip</small>
+                </div>
+              </button>
+              <button type="button" class="set-layout-card" data-val="niri">
+                <div class="set-layout-preview" aria-hidden="true">
+                  <svg viewBox="0 0 120 64" fill="none">
+                    <rect x="-14" y="6" width="32" height="52" rx="6" class="wire-peek"/>
+                    <rect x="24" y="4" width="72" height="56" rx="6" class="wire-active"/>
+                    <rect x="102" y="6" width="32" height="52" rx="6" class="wire-peek"/>
+                  </svg>
+                </div>
+                <div class="set-layout-meta">
+                  <strong>Niri · Scrollable Tabs</strong>
+                  <small>Horizontal gliding strip; <kbd>Alt+←→</kbd> slides, <kbd>Alt+R</kbd> cycles column width</small>
+                </div>
+              </button>
+            </div>
+
+            <div class="set-section-label">Workspace Tuning</div>
+            <div class="set-card">
+              <div class="set-row" id="set-niri-width-row" data-search="niri column width peek tab 50 66 85 100">
+                <div class="set-row-info"><strong>Niri default column width</strong><small>Cycle focused column live anytime with <kbd>Alt+R</kbd></small></div>
                 <div class="set-seg" id="set-zen-niri-width">
                   <button type="button" data-val="0.5">50%</button>
-                  <button type="button" data-val="0.66" class="active">66% Peek</button>
+                  <button type="button" data-val="0.66" class="active">66%</button>
                   <button type="button" data-val="0.85">85%</button>
                   <button type="button" data-val="1">100% Tab</button>
                 </div>
               </div>
-              <div class="set-row set-row-stack">
-                <div class="set-row-info"><strong>Window gaps</strong><small>Spacing around and between tiled windows</small></div>
+              <div class="set-row" data-search="zen window gaps spacing compact cozy spacious">
+                <div class="set-row-info"><strong>Window gaps</strong><small>Breathing room around and between tiles</small></div>
                 <div class="set-seg" id="set-zen-gaps">
                   <button type="button" data-val="compact">Compact</button>
                   <button type="button" data-val="cozy" class="active">Cozy</button>
                   <button type="button" data-val="spacious">Spacious</button>
                 </div>
               </div>
-            </div>
-            <div class="set-group">
-              <h3>Zen Feel</h3>
-              <div class="set-row" id="set-hypr-hover-row">
+              <div class="set-row" id="set-hypr-hover-row" data-search="focus follows mouse hover hyprland">
                 <div class="set-row-info"><strong>Focus follows mouse</strong><small>Hovering a tile focuses it automatically in Hyprland mode</small></div>
                 <button type="button" class="set-switch active" id="set-zen-focus-hover" aria-pressed="true"></button>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Animated active border</strong><small>Subtle spinning accent gradient around the focused window</small></div>
+              <div class="set-row" data-search="animated active border glow zen">
+                <div class="set-row-info"><strong>Animated active border</strong><small>Spinning accent gradient frame around the focused window</small></div>
                 <button type="button" class="set-switch active" id="set-zen-border" aria-pressed="true"></button>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Bottom audio visualizer</strong><small>Show the sleek visualizer ribbon along the bottom of Zen mode</small></div>
+              <div class="set-row" data-search="bottom audio visualizer ribbon zen">
+                <div class="set-row-info"><strong>Bottom audio visualizer</strong><small>Show the sleek spectrum ribbon along the bottom of Zen mode</small></div>
                 <button type="button" class="set-switch active" id="set-zen-vis" aria-pressed="true"></button>
               </div>
-              <div class="set-btn-row">
-                <button type="button" class="ctrl-primary set-btn-sm" id="set-zen-enter-btn">Enter Zen Mode (Z)</button>
-                <button type="button" class="btn-outline" id="set-zen-reset-btn">Reset Zen Layout</button>
-              </div>
             </div>
-          </div>
 
-          <!-- TAB 4: Sound & Desktop -->
-          <div class="settings-pane" data-spane="desktop">
-            <div class="set-group">
-              <h3>Local Music Library</h3>
-              <div class="set-row set-row-stack">
-                <div class="set-row-info"><strong>Offline music folder</strong><small id="set-music-folder-label">No folder linked</small></div>
+            <div class="set-action-bar">
+              <button type="button" class="ctrl-primary set-btn-sm" id="set-zen-enter-btn">Enter Zen Mode (Z)</button>
+              <button type="button" class="btn-outline" id="set-zen-reset-btn">Reset Layout</button>
+            </div>
+          </section>
+
+          <!-- TAB 4: Library & Files (My Shiori folder!) -->
+          <section class="settings-pane" data-spane="files">
+            <header class="settings-pane-head">
+              <h3>Library &amp; Files</h3>
+              <p>Everything you add — music, flashcards, and backups — lives neatly inside your <strong>My Shiori</strong> folder.</p>
+            </header>
+
+            <div class="set-library-hero" data-search="my shiori library folder location path drive">
+              <div class="set-lib-hero-head">
+                <div class="set-lib-hero-title">
+                  <span class="set-lib-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" class="icon"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  </span>
+                  <div>
+                    <strong>My Shiori Library</strong>
+                    <button type="button" class="set-path-copy" id="set-path-library" title="Click to copy path">Loading…</button>
+                  </div>
+                </div>
                 <div class="set-btn-row">
-                  <button type="button" class="btn-outline" id="set-music-choose-btn">Choose Folder…</button>
-                  <button type="button" class="btn-outline hidden" id="set-music-clear-btn">Clear</button>
+                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="library">Open</button>
+                  <button type="button" class="btn-outline desktop-only-row" id="set-lib-change-btn">Change…</button>
                 </div>
               </div>
             </div>
-            <div class="set-group">
-              <h3>Startup &amp; Window</h3>
-              <div class="set-row set-row-stack">
-                <div class="set-row-info"><strong>Default startup room</strong><small>Which room opens first when launching Shiori</small></div>
+
+            <div class="set-section-label">Your Subfolders</div>
+            <div class="set-card">
+              <div class="set-row" data-search="music folder offline mp3 flac wav audio tracks">
+                <div class="set-row-info">
+                  <div class="set-row-title-line"><strong>Music\</strong><span class="set-count-pill" id="set-lib-music-count">0 tracks</span></div>
+                  <small>Drop <code>.mp3</code>, <code>.flac</code>, <code>.wav</code>, <code>.m4a</code>, or <code>.ogg</code> files here — plays automatically in <strong>Sound → Local</strong>.</small>
+                </div>
+                <div class="set-btn-row">
+                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="music">Open</button>
+                  <button type="button" class="btn-outline" id="set-files-pick-music">Custom…</button>
+                </div>
+              </div>
+
+              <div class="set-row" data-search="flashcards recall decks txt csv tsv json notes sync">
+                <div class="set-row-info">
+                  <div class="set-row-title-line"><strong>Flashcards\</strong><span class="set-count-pill" id="set-lib-decks-count">0 files</span></div>
+                  <small>Drop <code>.txt</code> (<code>Front :: Back</code>), <code>.csv</code>, Anki <code>.tsv</code>, or <code>.json</code> decks here — then click <strong>Sync</strong> to add new cards safely.</small>
+                </div>
+                <div class="set-btn-row">
+                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="flashcards">Open</button>
+                  <button type="button" class="ctrl-primary set-btn-sm desktop-only-row" id="set-files-sync-decks">Sync Folder</button>
+                </div>
+              </div>
+
+              <div class="set-row" data-search="backups export import json restore journal sessions">
+                <div class="set-row-info">
+                  <div class="set-row-title-line"><strong>Backups\</strong><span class="set-count-pill">Portable JSON</span></div>
+                  <small>Default folder for full backups (sessions, journal notes, streak, decks &amp; settings) when moving to a new PC.</small>
+                </div>
+                <div class="set-btn-row">
+                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="backups">Open</button>
+                  <button type="button" class="btn-outline" id="set-files-export-backup">Export</button>
+                  <button type="button" class="btn-outline" id="set-files-import-backup">Import…</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="set-section-label">Quick Deck Import / Export</div>
+            <div class="set-card">
+              <div class="set-row" data-search="import export flashcard decks file picker">
+                <div class="set-row-info"><strong>Import or share flashcard decks</strong><small>Merge a single deck file from anywhere on your computer without touching sessions or settings</small></div>
+                <div class="set-btn-row">
+                  <button type="button" class="btn-outline" id="set-export-decks-btn">Export Decks</button>
+                  <button type="button" class="btn-outline" id="set-import-decks-btn">Import File…</button>
+                </div>
+              </div>
+            </div>
+
+            <details class="set-advanced desktop-only-row" data-search="advanced appdata install directory internal database">
+              <summary>Advanced: Install Directory &amp; Internal AppData</summary>
+              <div class="set-adv-body">
+                <div class="set-adv-row">
+                  <div><strong>Shiori App Folder</strong><code id="set-path-app">—</code></div>
+                  <button type="button" class="btn-outline" data-open-folder="app">Open</button>
+                </div>
+                <div class="set-adv-row">
+                  <div><strong>Internal AppData</strong><code id="set-path-data">—</code><small>Chromium cache &amp; local database (safe across updates; you rarely need to open this).</small></div>
+                  <button type="button" class="btn-outline" data-open-folder="data">Open</button>
+                </div>
+              </div>
+            </details>
+          </section>
+
+          <!-- TAB 5: App & Window -->
+          <section class="settings-pane" data-spane="desktop">
+            <header class="settings-pane-head">
+              <h3>App &amp; Window</h3>
+              <p>Startup behavior, window pinning, system tray, and local music source.</p>
+            </header>
+
+            <div class="set-section-label">Startup &amp; Behavior</div>
+            <div class="set-card">
+              <div class="set-row set-row-stack" data-search="default startup room sanctuary sound recall gallery rhythm">
+                <div class="set-row-info"><strong>Default startup room</strong><small>Choose which room greets you when Shiori opens</small></div>
                 <div class="set-seg" id="set-start-room">
                   <button type="button" data-val="sanctuary" class="active">Sanctuary</button>
                   <button type="button" data-val="soundscape">Sound</button>
@@ -869,119 +1058,62 @@
                   <button type="button" data-val="rhythm">Rhythm</button>
                 </div>
               </div>
-              <div class="set-row desktop-only-row">
-                <div class="set-row-info"><strong>Close button hides to tray</strong><small>Keep timer and music running in the background when clicking × (quit from tray menu)</small></div>
+              <div class="set-row desktop-only-row" data-search="close button tray hide background minimize">
+                <div class="set-row-info"><strong>Close button hides to tray</strong><small>Keep timer and music running when clicking × (quit anytime from the tray icon)</small></div>
                 <button type="button" class="set-switch" id="set-close-tray" aria-pressed="false"></button>
               </div>
-              <div class="set-row desktop-only-row">
+              <div class="set-row desktop-only-row" data-search="launch at login startup boot windows">
                 <div class="set-row-info"><strong>Launch Shiori at login</strong><small>Start automatically when you sign in to your computer</small></div>
                 <button type="button" class="set-switch" id="set-launch-login" aria-pressed="false"></button>
               </div>
-              <div class="set-row desktop-only-row">
-                <div class="set-row-info"><strong>Always on top</strong><small>Keep the main Shiori window pinned above other apps</small></div>
+              <div class="set-row desktop-only-row" data-search="always on top pin window floating">
+                <div class="set-row-info"><strong>Always on top</strong><small>Keep the Shiori window pinned above other apps</small></div>
                 <button type="button" class="set-switch" id="set-always-top" aria-pressed="false"></button>
               </div>
             </div>
-          </div>
 
-          <!-- TAB 5: Files & Guide (where Shiori lives + how to add your own stuff) -->
-          <div class="settings-pane" data-spane="files">
-            <div class="set-group">
-              <h3>Where Shiori Lives on Your Computer</h3>
-              <div class="set-path-list">
-                <div class="set-path-item">
-                  <div class="set-path-meta">
-                    <strong>Shiori App Folder</strong>
-                    <code id="set-path-app">Installed application directory</code>
-                    <small>Where the Shiori executable, built-in artwork and fonts are installed.</small>
-                  </div>
-                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="app">Open</button>
-                </div>
-                <div class="set-path-item">
-                  <div class="set-path-meta">
-                    <strong>App Data &amp; Local Storage</strong>
-                    <code id="set-path-data">%APPDATA%\shiori-focus-sanctuary</code>
-                    <small>Stores your focus sessions, journal notes, flashcards, streak, preferences and <code>shiori-settings.json</code>. Safe across app updates.</small>
-                  </div>
-                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="data">Open</button>
-                </div>
-                <div class="set-path-item">
-                  <div class="set-path-meta">
-                    <strong>Your Offline Music Folder</strong>
-                    <code id="set-path-music">Not linked yet</code>
-                    <small>Any folder on your PC with your own audio files — Shiori reads it directly without copying files.</small>
-                  </div>
-                  <div class="set-path-btns">
-                    <button type="button" class="btn-outline" id="set-files-pick-music">Choose…</button>
-                    <button type="button" class="btn-outline hidden desktop-only-row" id="set-files-open-music" data-open-folder="music">Open</button>
-                  </div>
-                </div>
-                <div class="set-path-item">
-                  <div class="set-path-meta">
-                    <strong>Backups &amp; Exported Decks</strong>
-                    <code id="set-path-docs">Documents folder (default save location)</code>
-                    <small>Where <code>shiori-backup-….json</code> and <code>shiori-decks-….json</code> save by default.</small>
-                  </div>
-                  <button type="button" class="btn-outline desktop-only-row" data-open-folder="documents">Open</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="set-group">
-              <h3>How to Add Your Own Music, Flashcards &amp; Notes</h3>
-              <div class="set-guide-cards">
-                <div class="set-guide-card">
-                  <strong>1. Your Own Music (Offline or YouTube)</strong>
-                  <p>Put <code>.mp3</code>, <code>.m4a</code>, <code>.flac</code>, <code>.wav</code>, <code>.ogg</code>, or <code>.opus</code> files in any folder on your computer, then click <strong>Choose…</strong> above (or <strong>Sound → Local</strong>). You can also paste any YouTube video or playlist link in <strong>Sound → + Add Track</strong>.</p>
-                </div>
-                <div class="set-guide-card">
-                  <strong>2. Your Own Flashcards &amp; Study Notes (Recall)</strong>
-                  <p>Write cards in a plain <code>.txt</code> file using <code># Deck Name</code> and <code>Front :: Back</code> (one per line), export a <code>.csv</code> from Excel/Notion, or export a <code>.tsv</code> from Anki/Quizlet — then click <strong>Import Flashcard Decks…</strong> below. Duplicates are skipped and your other data stays untouched.</p>
-                  <button type="button" class="btn-outline set-guide-action" id="set-files-import-decks">Import Flashcard Decks…</button>
-                </div>
-                <div class="set-guide-card">
-                  <strong>3. Session Journal Notes &amp; Moving to a New PC</strong>
-                  <p>After each focus block, your reflection mood and journal note save automatically in <strong>Rhythm → Session Journal</strong> (inside App Data). To back up or move everything to another computer, export a full JSON backup.</p>
-                  <button type="button" class="btn-outline set-guide-action" id="set-files-export-backup">Export Full Backup</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- TAB 6: Updates, Data & Shortcuts -->
-          <div class="settings-pane" data-spane="updates">
-            <div class="set-group">
-              <h3>Software Updates</h3>
-              <div class="set-update-box">
-                <p id="set-update-status">Checking version…</p>
-                <div class="set-btn-row hidden" id="set-update-actions">
-                  <button type="button" class="ctrl-primary set-btn-sm" id="set-update-dl-btn">Download Update</button>
-                  <button type="button" class="btn-outline" id="set-update-notes-btn">What's New</button>
-                </div>
+            <div class="set-section-label">Active Music Folder</div>
+            <div class="set-card">
+              <div class="set-row" data-search="active local music folder clear custom">
+                <div class="set-row-info"><strong>Current offline music source</strong><small id="set-music-folder-label">My Shiori\Music</small></div>
                 <div class="set-btn-row">
-                  <button type="button" class="btn-outline" id="set-check-updates-btn">Check for Updates</button>
-                  <button type="button" class="btn-outline" id="set-github-btn">GitHub Releases</button>
+                  <button type="button" class="btn-outline" id="set-music-choose-btn">Choose…</button>
+                  <button type="button" class="btn-outline hidden" id="set-music-clear-btn">Clear</button>
                 </div>
               </div>
-              <div class="set-row">
-                <div class="set-row-info"><strong>Automatic update alerts</strong><small>Alert when running an older version or when a new release is published</small></div>
+            </div>
+          </section>
+
+          <!-- TAB 6: Updates & Shortcuts -->
+          <section class="settings-pane" data-spane="updates">
+            <header class="settings-pane-head">
+              <h3>Updates &amp; Shortcuts</h3>
+              <p>Stay on the latest release and master every keyboard shortcut.</p>
+            </header>
+
+            <div class="set-section-label">Software Updates</div>
+            <div class="set-card">
+              <div class="set-row set-row-stack" data-search="updates version check github releases download">
+                <div class="set-update-box">
+                  <p id="set-update-status">Checking version…</p>
+                  <div class="set-btn-row hidden" id="set-update-actions">
+                    <button type="button" class="ctrl-primary set-btn-sm" id="set-update-dl-btn">Download Update</button>
+                    <button type="button" class="btn-outline" id="set-update-notes-btn">What's New</button>
+                  </div>
+                  <div class="set-btn-row">
+                    <button type="button" class="btn-outline" id="set-check-updates-btn">Check for Updates</button>
+                    <button type="button" class="btn-outline" id="set-github-btn">GitHub Releases</button>
+                  </div>
+                </div>
+              </div>
+              <div class="set-row" data-search="automatic update alerts notify launch">
+                <div class="set-row-info"><strong>Automatic update alerts</strong><small>Notify on launch when running an older version or when a new release drops</small></div>
                 <button type="button" class="set-switch active" id="set-auto-updates" aria-pressed="true"></button>
               </div>
             </div>
-            <div class="set-group">
-              <h3>Data &amp; Backups</h3>
-              <div class="set-btn-row">
-                <button type="button" class="btn-outline" id="set-export-backup-btn">Export Full Backup</button>
-                <button type="button" class="btn-outline" id="set-import-backup-btn">Import Full Backup</button>
-              </div>
-              <div class="set-btn-row">
-                <button type="button" class="btn-outline" id="set-export-decks-btn">Export Flashcard Decks</button>
-                <button type="button" class="btn-outline" id="set-import-decks-btn">Import Flashcard Decks…</button>
-                <button type="button" class="btn-outline desktop-only-row" id="set-open-folder-btn">Open Data Folder</button>
-              </div>
-            </div>
-            <div class="set-group">
-              <h3>Keyboard Shortcuts</h3>
+
+            <div class="set-section-label">Keyboard Shortcuts</div>
+            <div class="set-card" data-search="keyboard shortcuts hotkeys keys space zen recall">
               <div class="set-shortcuts-grid">
                 <div><kbd>Space</kbd><span>Start / pause timer</span></div>
                 <div><kbd>R</kbd><span>Reset timer</span></div>
@@ -997,7 +1129,7 @@
                 <div><kbd>F</kbd> · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>Recall flip &amp; rate</span></div>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

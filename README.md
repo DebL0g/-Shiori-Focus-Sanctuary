@@ -146,18 +146,22 @@ Open **Settings** anytime via the gear icon in the top-right bar, the right-clic
 
 ### File locations on your computer
 
-| What | Windows | Linux |
-| --- | --- | --- |
-| **App installation** | `%LOCALAPPDATA%\Programs\Shiori\` (or folder chosen in installer) | Wherever you keep the `.AppImage` or extracted `.tar.gz` |
-| **App Data & Database** *(sessions, journal, flashcards, preferences)* | `%APPDATA%\shiori-focus-sanctuary\` | `~/.config/shiori-focus-sanctuary/` |
-| **Desktop & Folder Settings** | `%APPDATA%\shiori-focus-sanctuary\shiori-settings.json` | `~/.config/shiori-focus-sanctuary/shiori-settings.json` |
-| **Your Offline Music** | Any folder you pick in **Sound → Local** or **Settings → Files & Guide** | Any folder you pick in **Sound → Local** or **Settings → Files & Guide** |
-| **Backups & Exported Decks** | `Documents\shiori-backup-YYYY-MM-DD.json` & `shiori-decks-….json` | `~/Documents/shiori-backup-YYYY-MM-DD.json` & `shiori-decks-….json` |
+Shiori automatically creates a clean **`My Shiori`** library folder right next to `Shiori.exe` (when installed in a writable folder like `D:\Shiori`, falling back to `Documents\Shiori` if installed in `Program Files` or on Linux AppImage):
+
+```text
+My Shiori/
+├── Music/        ← drop .mp3, .flac, .wav, .m4a, .ogg, .opus here (auto-linked!)
+├── Flashcards/   ← drop .txt, .csv, .tsv, or .json decks here (1-click Sync Folder!)
+├── Backups/      ← default folder for Export Backup & Import Backup
+└── HOW-TO-USE.txt
+```
+
+You can open or relocate your `My Shiori` folder anytime in **Settings → Library & Files**. Your internal app database stays safely stored in `%APPDATA%\shiori-focus-sanctuary` (Windows) or `~/.config/shiori-focus-sanctuary` (Linux) so updates never wipe your history.
 
 ### Adding your own files yourself
-1. **Your own offline music:** Put `.mp3`, `.m4a`, `.flac`, `.wav`, `.ogg`, or `.opus` files into any organized folder (e.g. `Music\Shiori Study\`), then select it via **Sound → Local** or **Settings → Files & Guide → Choose…**. Shiori reads directly from that folder without duplicating your files.
-2. **Your own flashcards & study notes:** Write a `.txt` (`# Deck Name` + `Front :: Back`), `.csv`, `.tsv` (Anki/Quizlet), or `.json` file anywhere on your computer and import it via **Recall → Import Deck…** (merges cleanly, skips duplicates, never overwrites your sessions or other decks).
-3. **Your session journal & full backups:** Session reflection notes and moods are stored automatically in App Data and survive app updates. Use **Rhythm → Export Backup** (or **Settings → Updates & Data**) to save a single portable `.json` snapshot for moving to another PC.
+1. **Your own offline music:** Drop `.mp3`, `.m4a`, `.flac`, `.wav`, `.ogg`, or `.opus` files into `My Shiori\Music` — Shiori links it automatically in **Sound → Local** (or pick any custom folder).
+2. **Your own flashcards & study notes:** Drop `.txt` (`# Deck Name` + `Front :: Back`), `.csv`, `.tsv` (Anki/Quizlet), or `.json` files into `My Shiori\Flashcards` and click **Sync Folder** in **Recall** (or **Settings → Library & Files**). Duplicates are skipped and nothing else is overwritten.
+3. **Your session journal & full backups:** Session reflection notes and moods are stored automatically and survive updates. Use **Export Backup** (saves to `My Shiori\Backups`) to move everything to another PC.
 
 ---
 

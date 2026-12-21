@@ -44,4 +44,6 @@ contextBridge.exposeInMainWorld("shioriNative", {
   openDataFolder: () => ipcRenderer.invoke("app:open-data-folder"),
   getPaths: () => ipcRenderer.invoke("app:get-paths"),
   openFolder: (which) => ipcRenderer.invoke("app:open-folder", which),
+  chooseLibraryRoot: () => ipcRenderer.invoke("library:choose-root"),
+  readLibraryDecks: () => ipcRenderer.invoke("library:read-decks"),
 });

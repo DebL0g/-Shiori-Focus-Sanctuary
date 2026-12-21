@@ -188,13 +188,8 @@
     toast(`Stamp: ${HANKO[hankoIdx].label}`);
   });
 
-  // ---------------------------------------------------------------- quick menu
+  // ---------------------------------------------------------------- quick menu (right-click)
   const menu = motion.createOriginMenu($("origin-menu"));
-  $("quick-menu-btn").addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (menu.isOpen()) menu.close();
-    else menu.openFromAnchor($("quick-menu-btn"));
-  });
   document.addEventListener("contextmenu", (e) => {
     const tag = e.target?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;

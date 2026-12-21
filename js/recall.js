@@ -37,6 +37,7 @@ window.ShioriRecall = (() => {
     newDeckBtn: $("new-deck-btn"),
     importDecksBtn: $("import-decks-btn"),
     exportDecksBtn: $("export-decks-btn"),
+    syncDecksBtn: $("sync-decks-btn"),
     deleteCardBtn: $("delete-card-btn"),
   };
 
@@ -287,6 +288,51 @@ window.ShioriRecall = (() => {
     }
   });
 
+  async function syncLibraryFolder() {
+    if (!native?.readLibraryDecks) {
+      toast("Folder sync requires the desktop app");
+      return { synced: false };
+    }
+    const res = await native.readLibraryDecks();
+    if (!res?.files?.length) {
+      toast("Your Flashcards folder is empty — drop .txt, .csv, .tsv or .json files inside it first");
+      return { synced: false, empty: true };
+    }
+    let incoming = [];
+    let skippedFiles = 0;
+    for (const f of res.files) {
+      try {
+        incoming = incoming.concat(storage.parseDeckImport(f.content, f.name));
+      } catch {
+        skippedFiles += 1;
+      }
+    }
+    if (!incoming.length) {
+      toast("No readable flashcards found in your Flashcards folder");
+      return { synced: false };
+    }
+    const merged = storage.mergeImportedDecks(decks, incoming);
+    decks = merged.decks;
+    save();
+    if (merged.firstImportedId) selectDeck(merged.firstImportedId);
+    else { buildQueue(); render(); }
+
+    if (merged.cardsAdded === 0) {
+      toast(`Flashcards folder is already up to date (${res.files.length} ${res.files.length === 1 ? "file" : "files"} checked)`);
+    } else {
+      const parts = [];
+      if (merged.decksAdded) parts.push(`${merged.decksAdded} new ${merged.decksAdded === 1 ? "deck" : "decks"}`);
+      if (merged.decksUpdated) parts.push(`${merged.decksUpdated} updated`);
+      toast(`Synced ${merged.cardsAdded} cards from Flashcards folder (${parts.join(", ")})`);
+    }
+    return { synced: true, ...merged, skippedFiles };
+  }
+
+  if (el.syncDecksBtn && native?.readLibraryDecks) {
+    el.syncDecksBtn.classList.remove("hidden");
+    el.syncDecksBtn.addEventListener("click", syncLibraryFolder);
+  }
+
   el.addForm.addEventListener("submit", (e) => {
     e.preventDefault();
     const deck = activeDeck();
@@ -336,5 +382,6 @@ window.ShioriRecall = (() => {
       if (k === "3") { rate("easy"); return true; }
       return false;
     },
+    syncLibraryFolder,
   };
 })();

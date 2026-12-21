@@ -68,6 +68,84 @@ const MIME_TYPES = {
 const PUBLIC_FILES = new Set(["index.html", "mini.html", "style.css", "mini.css"]);
 const PUBLIC_DIRS = new Set(["js", "assets", "fonts"]);
 const AUDIO_EXTS = new Set([".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"]);
+const DECK_EXTS = new Set([".json", ".csv", ".tsv", ".txt"]);
+
+const LIBRARY_README = `Shiori — Your Personal Library Folder
+=====================================
+
+Drop your own files into these subfolders — Shiori picks them up directly:
+
+1. Music/
+   Put .mp3, .m4a, .flac, .wav, .ogg, or .opus files here.
+   They appear automatically in Sound -> Local (offline playback).
+
+2. Flashcards/
+   Put .txt ("Front :: Back" with "# Deck Name" headers), .csv, .tsv (Anki/Quizlet),
+   or .json deck files here. Click "Sync Folder" in Recall (or Settings -> Library)
+   to import new cards without overwriting your existing decks.
+
+3. Backups/
+   Default save folder when you export a full Shiori backup or flashcard decks.
+
+Your internal app database stays safely stored in AppData so app updates never wipe it.
+`;
+
+function canUseInstallLibrary(dir) {
+  if (!dir) return false;
+  const norm = path.resolve(dir);
+  // Avoid read-only system locations and mounted AppImage images
+  if (/[/\\](Program Files( \(x86\))?|Windows|System32)([/\\]|$)/i.test(norm)) return false;
+  if (/^(\/usr|\/opt|\/Applications|\/tmp\/\.mount_)/.test(norm)) return false;
+  try {
+    fs.accessSync(norm, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resolveLibraryRoot() {
+  const s = readSettings();
+  if (s.libraryDir) return s.libraryDir;
+  if (app.isPackaged) {
+    const exeDir = path.dirname(app.getPath("exe"));
+    if (canUseInstallLibrary(exeDir)) return path.join(exeDir, "My Shiori");
+  }
+  return path.join(app.getPath("documents"), "Shiori");
+}
+
+function ensureLibrary() {
+  const root = resolveLibraryRoot();
+  const music = path.join(root, "Music");
+  const flashcards = path.join(root, "Flashcards");
+  const backups = path.join(root, "Backups");
+  try {
+    fs.mkdirSync(music, { recursive: true });
+    fs.mkdirSync(flashcards, { recursive: true });
+    fs.mkdirSync(backups, { recursive: true });
+    const guide = path.join(root, "HOW-TO-USE.txt");
+    if (!fs.existsSync(guide)) fs.writeFileSync(guide, LIBRARY_README, "utf8");
+  } catch {}
+  return { root, music, flashcards, backups };
+}
+
+function listDeckFiles(folder) {
+  try {
+    return fs.readdirSync(folder, { withFileTypes: true })
+      .filter((d) => d.isFile() && DECK_EXTS.has(path.extname(d.name).toLowerCase()) && !/^how-to-use\.txt$/i.test(d.name))
+      .map((d) => d.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  } catch {
+    return [];
+  }
+}
+
+function getActiveMusicFolder() {
+  const s = readSettings();
+  if (s.musicFolder) return s.musicFolder;
+  if (s.musicFolderCleared) return null;
+  return ensureLibrary().music;
+}
 
 function isInside(parent, child) {
   const rel = path.relative(parent, child);
@@ -79,9 +157,9 @@ function resolveRequest(urlPath) {
   try { rel = decodeURIComponent(urlPath.split("?")[0]).replace(/^\/+/, ""); } catch { return null; }
   if (rel === "") rel = "index.html";
 
-  // Local music: /local-music/<file name inside the chosen folder>
+  // Local music: /local-music/<file name inside the chosen or library music folder>
   if (rel.startsWith("local-music/")) {
-    const folder = readSettings().musicFolder;
+    const folder = getActiveMusicFolder();
     if (!folder) return null;
     const file = path.resolve(folder, rel.slice("local-music/".length));
     if (!isInside(path.resolve(folder), file)) return null;
@@ -362,34 +440,40 @@ function listMusic(folder) {
 }
 
 ipcMain.handle("music:get-folder", () => {
-  const folder = readSettings().musicFolder || null;
+  const folder = getActiveMusicFolder();
   return { folder, files: folder ? listMusic(folder) : [] };
 });
 
 ipcMain.handle("music:choose-folder", async () => {
+  const lib = ensureLibrary();
   const result = await dialog.showOpenDialog(win, {
     title: "Choose a music folder",
+    defaultPath: getActiveMusicFolder() || lib.music,
     properties: ["openDirectory"],
   });
   if (result.canceled || !result.filePaths[0]) return null;
   const folder = result.filePaths[0];
-  writeSettings({ ...readSettings(), musicFolder: folder });
+  const s = readSettings();
+  delete s.musicFolderCleared;
+  writeSettings({ ...s, musicFolder: folder });
   return { folder, files: listMusic(folder) };
 });
 
 ipcMain.handle("music:clear-folder", () => {
   const s = readSettings();
   delete s.musicFolder;
+  s.musicFolderCleared = true;
   writeSettings(s);
   return true;
 });
 
 // Export / import of all app data (full backup)
 ipcMain.handle("data:export", async (_, json) => {
+  const lib = ensureLibrary();
   const stamp = new Date().toISOString().slice(0, 10);
   const result = await dialog.showSaveDialog(win, {
     title: "Export full Shiori backup",
-    defaultPath: path.join(app.getPath("documents"), `shiori-backup-${stamp}.json`),
+    defaultPath: path.join(lib.backups, `shiori-backup-${stamp}.json`),
     filters: [{ name: "Shiori Backup (JSON)", extensions: ["json"] }],
   });
   if (result.canceled || !result.filePath) return null;
@@ -398,8 +482,10 @@ ipcMain.handle("data:export", async (_, json) => {
 });
 
 ipcMain.handle("data:import", async () => {
+  const lib = ensureLibrary();
   const result = await dialog.showOpenDialog(win, {
     title: "Import full Shiori backup",
+    defaultPath: lib.backups,
     properties: ["openFile"],
     filters: [{ name: "Shiori Backup (JSON)", extensions: ["json"] }],
   });
@@ -409,10 +495,11 @@ ipcMain.handle("data:import", async () => {
 
 // Export / import of Recall flashcard decks only (non-destructive merge)
 ipcMain.handle("decks:export", async (_, json) => {
+  const lib = ensureLibrary();
   const stamp = new Date().toISOString().slice(0, 10);
   const result = await dialog.showSaveDialog(win, {
     title: "Export Recall flashcard decks",
-    defaultPath: path.join(app.getPath("documents"), `shiori-decks-${stamp}.json`),
+    defaultPath: path.join(lib.flashcards, `shiori-decks-${stamp}.json`),
     filters: [{ name: "Shiori Decks (JSON)", extensions: ["json"] }],
   });
   if (result.canceled || !result.filePath) return null;
@@ -421,8 +508,10 @@ ipcMain.handle("decks:export", async (_, json) => {
 });
 
 ipcMain.handle("decks:import", async () => {
+  const lib = ensureLibrary();
   const result = await dialog.showOpenDialog(win, {
     title: "Import flashcard decks (.json, .csv, .tsv, .txt)",
+    defaultPath: lib.flashcards,
     properties: ["openFile"],
     filters: [
       { name: "Flashcard Decks (JSON, CSV, TSV, TXT)", extensions: ["json", "csv", "tsv", "txt"] },
@@ -524,21 +613,64 @@ ipcMain.handle("app:open-data-folder", () => {
   return true;
 });
 
-ipcMain.handle("app:get-paths", () => ({
-  appPath: app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT,
-  userData: app.getPath("userData"),
-  settingsFile: settingsPath(),
-  documents: app.getPath("documents"),
-  musicFolder: readSettings().musicFolder || null,
-}));
+ipcMain.handle("app:get-paths", () => {
+  const lib = ensureLibrary();
+  const activeMusic = getActiveMusicFolder();
+  return {
+    appPath: app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT,
+    userData: app.getPath("userData"),
+    settingsFile: settingsPath(),
+    documents: app.getPath("documents"),
+    libraryRoot: lib.root,
+    libraryMusic: lib.music,
+    libraryFlashcards: lib.flashcards,
+    libraryBackups: lib.backups,
+    musicFolder: activeMusic,
+    musicFilesCount: activeMusic ? listMusic(activeMusic).length : 0,
+    deckFiles: listDeckFiles(lib.flashcards),
+    isCustomLibrary: Boolean(readSettings().libraryDir),
+  };
+});
+
+ipcMain.handle("library:choose-root", async () => {
+  const cur = ensureLibrary().root;
+  const result = await dialog.showOpenDialog(win, {
+    title: "Choose your My Shiori library folder",
+    defaultPath: cur,
+    properties: ["openDirectory", "createDirectory"],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const chosen = result.filePaths[0];
+  const s = readSettings();
+  writeSettings({ ...s, libraryDir: chosen });
+  return ensureLibrary();
+});
+
+ipcMain.handle("library:read-decks", () => {
+  const lib = ensureLibrary();
+  const files = listDeckFiles(lib.flashcards);
+  return {
+    folder: lib.flashcards,
+    files: files.map((name) => {
+      try {
+        return { name, content: fs.readFileSync(path.join(lib.flashcards, name), "utf8") };
+      } catch {
+        return null;
+      }
+    }).filter(Boolean),
+  };
+});
 
 ipcMain.handle("app:open-folder", (_, which) => {
-  const s = readSettings();
+  const lib = ensureLibrary();
   const map = {
+    library: lib.root,
+    music: getActiveMusicFolder() || lib.music,
+    flashcards: lib.flashcards,
+    backups: lib.backups,
     app: app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT,
     data: app.getPath("userData"),
     documents: app.getPath("documents"),
-    music: s.musicFolder || null,
   };
   const target = map[which];
   if (!target) return false;
@@ -556,7 +688,10 @@ if (!gotLock) {
   app.quit();
 } else {
   app.on("second-instance", showMain);
-  app.whenReady().then(createWindow);
+  app.whenReady().then(() => {
+    ensureLibrary();
+    createWindow();
+  });
 }
 
 app.on("before-quit", () => { isQuitting = true; });
