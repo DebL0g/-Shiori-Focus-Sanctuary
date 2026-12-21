@@ -1,4 +1,4 @@
-// Shiori High-Render Colored ASCII Anime Update Cutscene
+// Shiori High-Render Colored ASCII Cutscene
 // Renders Sobel edge-aware, full-RGB colored ASCII portraits from Shiori's
 // cutscene gallery with cascading katakana rain materialization, living
 // phosphor shimmer, and a golden scanline ASCII -> Full-HD reveal morph.
@@ -23,11 +23,11 @@ window.ShioriCutscene = (() => {
     "Sealing the sanctuary scroll…",
   ];
 
-  // Delicate, calm glyph ramp (softer than harsh dense hacker symbols)
+  // Delicate, calm glyph ramp 
   const RAMP = "  .·:∘;=+*#";
   const KANA = "栞桜静光花詩霧月風雪";
 
-  // Tiny baked pixel sakura petal & blossom sprites for calm Shiori atmosphere
+  // Tiny baked pixel o
   const PETAL_MAT = ["..11...", ".1221..", "12221..", ".121...", "..1...."];
   const SPARK_MAT = ["..2..", ".212.", "21312", ".212.", "..2.."];
   function bakeTinySprite(mat, pal, px) {
@@ -60,7 +60,7 @@ window.ShioriCutscene = (() => {
   let flavorIdx = 0;
   let lastFlavorSwap = 0;
 
-  // Progress state (0..100, smoothly interpolated for visual polish)
+  // Progress state 
   let targetPct = 0;
   let displayPct = 0;
   let stage = "connecting"; // connecting | downloading | verifying | installing | ready | error
@@ -74,8 +74,8 @@ window.ShioriCutscene = (() => {
   let finishedTriggered = false;
   let previewTimer = null;
 
-  // Baked high-render ASCII surface for current artwork
-  let baked = null; // { img, asciiCanvas, w, h, cols, rows, cellW, cellH, colOffsets, sparks, art }
+  // Baked high-render ASCII 
+  let baked = null; 
   const particles = [];
 
   function fmtBytes(b) {
@@ -94,7 +94,7 @@ window.ShioriCutscene = (() => {
     });
   }
 
-  // Gentle warm color balance (cozy washi ink feel instead of harsh neon)
+  // Gentle warm color 
   function enhanceRgb(r, g, b, lumNorm) {
     const avg = (r + g + b) / 3;
     const satBoost = 1.06;
