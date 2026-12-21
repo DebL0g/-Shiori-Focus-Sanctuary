@@ -19,7 +19,7 @@ window.ShioriSettings = (() => {
 
   let activeTab = "timer";
   let onBattery = false;
-  let appInfo = { version: "2.4.0", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
+  let appInfo = { version: "2.5.0", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
   let desktopSettings = { closeToTray: false, launchAtLogin: false };
   let appPaths = null;
   let latestUpdate = null;
@@ -313,10 +313,11 @@ window.ShioriSettings = (() => {
       return;
     }
     if (latestUpdate.updateAvailable) {
-      statusEl.innerHTML = `<strong>Update available: v${escapeHtml(latestUpdate.latest)}</strong> (you're on v${escapeHtml(latestUpdate.current)})`;
+      const modeHint = latestUpdate.updateMode === "patch" ? "Fast in-app patch" : "In-app upgrade";
+      statusEl.innerHTML = `<strong>Update available: v${escapeHtml(latestUpdate.latest)}</strong> (you're on v${escapeHtml(latestUpdate.current)} · ${modeHint})`;
       actionsEl.classList.remove("hidden");
       const dlBtn = $("set-update-dl-btn");
-      if (dlBtn) dlBtn.textContent = latestUpdate.downloadName ? `Download ${latestUpdate.downloadName}` : "Download Latest";
+      if (dlBtn) dlBtn.textContent = latestUpdate.updateMode === "patch" ? "Update Now (Fast Patch)" : "Update Now (In-App)";
     } else {
       statusEl.textContent = `You're up to date on v${latestUpdate.current}.`;
       actionsEl.classList.add("hidden");
@@ -341,12 +342,38 @@ window.ShioriSettings = (() => {
 
   function openUpdateModal() {
     if (!latestUpdate?.updateAvailable) return;
+    const isPatch = latestUpdate.updateMode === "patch";
     $("update-modal-title").textContent = `Shiori v${latestUpdate.latest} is available`;
-    $("update-modal-sub").textContent = `You are currently running v${latestUpdate.current}. Your sessions, journal, flashcards and My Shiori library stay safe when installing an update.`;
+    $("update-modal-sub").textContent = isPatch
+      ? `You're on v${latestUpdate.current}. Fast in-app patch — updates right inside Shiori without downloading a new installer. Your sessions, flashcards, and My Shiori folder stay untouched.`
+      : `You're on v${latestUpdate.current}. Shiori will download and apply the upgrade right inside the app. Your sessions, flashcards, and My Shiori folder stay untouched.`;
     $("update-modal-notes").innerHTML = renderReleaseNotesHtml(latestUpdate.notes);
     const dlBtn = $("update-modal-download");
-    dlBtn.textContent = latestUpdate.downloadName ? `Download ${latestUpdate.downloadName}` : "Download Update";
+    dlBtn.textContent = isPatch ? "Update Now (Fast Patch)" : "Update Now (In-App)";
     updateModal.classList.remove("hidden");
+  }
+
+  async function startInAppUpdate() {
+    if (!latestUpdate?.updateAvailable) return;
+    if (!native?.installUpdate) {
+      openExternalUrl(latestUpdate.downloadUrl || latestUpdate.releaseUrl);
+      return;
+    }
+    const info = latestUpdate;
+    const mode = info.updateMode === "patch" && info.patchUrl ? "patch" : "installer";
+    closeAll();
+    updateBanner.classList.add("hidden");
+    window.ShioriCutscene?.open({
+      preview: false,
+      from: info.current,
+      to: info.latest,
+      mode,
+      onFinish: () => native.finishUpdate(mode),
+    });
+    const res = await native.installUpdate(info);
+    if (!res?.ok) {
+      window.ShioriCutscene?.setProgress({ stage: "error", error: res?.error || "Update failed" });
+    }
   }
 
   function openExternalUrl(url) {
@@ -552,7 +579,11 @@ window.ShioriSettings = (() => {
   // Updates
   bindToggle("set-auto-updates", (v) => storage.setPref("autoCheckUpdates", v));
   $("set-check-updates-btn")?.addEventListener("click", () => checkUpdates({ manual: true }));
-  $("set-update-dl-btn")?.addEventListener("click", () => openExternalUrl(latestUpdate?.downloadUrl));
+  $("set-preview-cutscene-btn")?.addEventListener("click", () => {
+    close();
+    window.ShioriCutscene?.open({ preview: true, from: appInfo.version, to: "Next", mode: "patch" });
+  });
+  $("set-update-dl-btn")?.addEventListener("click", startInAppUpdate);
   $("set-update-notes-btn")?.addEventListener("click", () => openUpdateModal());
   $("set-github-btn")?.addEventListener("click", () => openExternalUrl(appInfo.releasesUrl));
 
@@ -564,10 +595,7 @@ window.ShioriSettings = (() => {
   });
   $("update-modal-close")?.addEventListener("click", () => updateModal.classList.add("hidden"));
   updateModal.addEventListener("click", (e) => { if (e.target === updateModal) updateModal.classList.add("hidden"); });
-  $("update-modal-download")?.addEventListener("click", () => {
-    openExternalUrl(latestUpdate?.downloadUrl);
-    updateModal.classList.add("hidden");
-  });
+  $("update-modal-download")?.addEventListener("click", startInAppUpdate);
   $("update-modal-github")?.addEventListener("click", () => {
     openExternalUrl(latestUpdate?.releaseUrl || appInfo.releasesUrl);
   });

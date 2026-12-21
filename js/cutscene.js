@@ -1,0 +1,613 @@
+// Shiori High-Render Colored ASCII Anime Update Cutscene
+// Renders Sobel edge-aware, full-RGB colored ASCII portraits from Shiori's
+// cutscene gallery with cascading katakana rain materialization, living
+// phosphor shimmer, and a golden scanline ASCII -> Full-HD reveal morph.
+window.ShioriCutscene = (() => {
+  const { $, toast, native } = window.Shiori;
+
+  const ARTWORKS = [
+    { src: "assets/cutscene/pahoejoe-glasses.jpg", title: "Midnight Lenses", credit: "@pahoejoe", accent: "#78d8ff", accent2: "#ff9cc4" },
+    { src: "assets/cutscene/cyan-singer.jpg", title: "Electric Resonance", credit: "Resonance", accent: "#58e8e0", accent2: "#99a6ff" },
+    { src: "assets/cutscene/ink-hair.jpg", title: "Ink & Cream", credit: "Sumi Breeze", accent: "#f6d892", accent2: "#f28ca8" },
+    { src: "assets/cutscene/daisies-eyes.jpg", title: "Daisy Ribbon", credit: "@8lensrc", accent: "#7ce4d8", accent2: "#ffd878" },
+    { src: "assets/cutscene/white-lilies.jpg", title: "Halo & Lilies", credit: "Sanctuary Lily", accent: "#6ee2dc", accent2: "#f5e7d2" },
+    { src: "assets/cutscene/plum-snow.jpg", title: "Plum Blossom in Snow", credit: "Winter Plum", accent: "#ff7e98", accent2: "#cfe4ff" },
+  ];
+
+  const FLAVOR_LINES = [
+    "Folding fresh shoji panels…",
+    "Tuning the rain & wind chimes…",
+    "Polishing 60fps pixel-art sprites…",
+    "Steeping sencha for the new release…",
+    "Arranging study decks on the desk…",
+    "Sealing the sanctuary scroll…",
+  ];
+
+  const RAMP = " .·':;-=+*xX#%@";
+  const KANA = "栞桜音静光響夢律花詩蒼霧星月風雪";
+
+  const overlay = $("cutscene-overlay");
+  const canvas = $("cutscene-canvas");
+  const ctx = canvas ? canvas.getContext("2d") : null;
+
+  let active = false;
+  let previewMode = false;
+  let rafId = null;
+  let artIdx = 0;
+  let startTime = 0;
+  let lastNow = 0;
+  let flavorIdx = 0;
+  let lastFlavorSwap = 0;
+
+  // Progress state (0..100, smoothly interpolated for visual polish)
+  let targetPct = 0;
+  let displayPct = 0;
+  let stage = "connecting"; // connecting | downloading | verifying | installing | ready | error
+  let modeLabel = "HOT PATCH";
+  let versionFrom = "";
+  let versionTo = "";
+  let metricsText = "Connecting to GitHub Releases…";
+  let errorText = "";
+  let readyAt = 0;
+  let finishCallback = null;
+  let finishedTriggered = false;
+  let previewTimer = null;
+
+  // Baked high-render ASCII surface for current artwork
+  let baked = null; // { img, asciiCanvas, w, h, cols, rows, cellW, cellH, colOffsets, sparks, art }
+  const particles = [];
+
+  function fmtBytes(b) {
+    if (!b || b <= 0) return "0 KB";
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function loadImg(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  // Boost color vibrancy & lift shadows so dark-theme ASCII pops like OLED neon
+  function enhanceRgb(r, g, b, lumNorm) {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const avg = (r + g + b) / 3;
+    const satBoost = 1.32;
+    let nr = avg + (r - avg) * satBoost;
+    let ng = avg + (g - avg) * satBoost;
+    let nb = avg + (b - avg) * satBoost;
+    // Gentle gamma lift so midtones glow crisply against #08070d
+    const lift = 1.08 + (1 - lumNorm) * 0.22;
+    nr = Math.min(255, Math.max(24, Math.round(nr * lift)));
+    ng = Math.min(255, Math.max(24, Math.round(ng * lift)));
+    nb = Math.min(255, Math.max(28, Math.round(nb * lift)));
+    // Keep very bright pure whites warm & crisp
+    if (max > 235 && min > 215) return `rgb(${Math.min(255, nr)},${Math.min(255, ng)},${Math.min(255, nb)})`;
+    return `rgb(${nr},${ng},${nb})`;
+  }
+
+  // Bake high-density Sobel edge-aware colored ASCII portrait into an offscreen HiDPI canvas
+  function bakeAscii(img, art, viewW, viewH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Reserve clean headroom at bottom for the terminal HUD
+    const maxW = Math.min(980, Math.floor(viewW * 0.86));
+    const maxH = Math.min(540, Math.floor((viewH - 185) * 0.94));
+    const imgRatio = img.naturalWidth / Math.max(1, img.naturalHeight);
+    let drawW = maxW;
+    let drawH = Math.round(drawW / imgRatio);
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = Math.round(drawH * imgRatio);
+    }
+    drawW = Math.max(320, drawW);
+    drawH = Math.max(220, drawH);
+
+    // High-density monospace cells (~7.5-9px tall => 150-220 cols x 55-75 rows!)
+    const cellH = drawH > 420 ? 8 : 7.5;
+    const fontStr = `600 ${cellH}px "Cascadia Code", Consolas, "Courier New", monospace`;
+
+    const probe = document.createElement("canvas").getContext("2d");
+    probe.font = fontStr;
+    const cellW = Math.max(4.4, probe.measureText("M").width * 0.96);
+
+    const cols = Math.min(220, Math.max(72, Math.floor(drawW / cellW)));
+    const rows = Math.min(92, Math.max(34, Math.floor(drawH / cellH)));
+    const finalW = Math.round(cols * cellW);
+    const finalH = Math.round(rows * cellH);
+
+    // Sample image pixels at exact character-cell grid
+    const sample = document.createElement("canvas");
+    sample.width = cols;
+    sample.height = rows;
+    const sctx = sample.getContext("2d", { willReadFrequently: true });
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = "high";
+    sctx.drawImage(img, 0, 0, cols, rows);
+    const pix = sctx.getImageData(0, 0, cols, rows).data;
+
+    // Luminance array + auto-contrast percentiles
+    const lum = new Float32Array(cols * rows);
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < cols * rows; i++) {
+      const p = i * 4;
+      const v = 0.299 * pix[p] + 0.587 * pix[p + 1] + 0.114 * pix[p + 2];
+      lum[i] = v;
+      hist[Math.min(255, v | 0)]++;
+    }
+    // Stretch contrast gently (3rd -> 98th percentile) so faces & lineart have rich range
+    let acc = 0, lo = 0, hi = 255;
+    const total = cols * rows;
+    for (let b = 0; b < 256; b++) { acc += hist[b]; if (acc >= total * 0.03) { lo = b; break; } }
+    acc = 0;
+    for (let b = 255; b >= 0; b--) { acc += hist[b]; if (acc >= total * 0.02) { hi = b; break; } }
+    const span = Math.max(40, hi - lo);
+
+    // Render full colored ASCII onto crisp HiDPI offscreen canvas
+    const off = document.createElement("canvas");
+    off.width = Math.ceil(finalW * dpr);
+    off.height = Math.ceil(finalH * dpr);
+    const octx = off.getContext("2d");
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    octx.fillStyle = "#08070d";
+    octx.fillRect(0, 0, finalW, finalH);
+
+    // Soft under-glow copy of the portrait (gives depth & rich color bloom between glyphs)
+    octx.save();
+    octx.globalAlpha = 0.19;
+    octx.filter = "blur(6px) saturate(1.3)";
+    octx.drawImage(img, 0, 0, finalW, finalH);
+    octx.restore();
+
+    octx.font = fontStr;
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+
+    const highlights = [];
+    const rampLen = RAMP.length - 1;
+
+    for (let y = 0; y < rows; y++) {
+      const py = y * cellH + cellH * 0.52;
+      for (let x = 0; x < cols; x++) {
+        const idx = y * cols + x;
+        const p = idx * 4;
+        const r = pix[p], g = pix[p + 1], b = pix[p + 2];
+        const norm = Math.max(0, Math.min(1, (lum[idx] - lo) / span));
+
+        // 3x3 Sobel edge detector for crisp anime lineart (eyelashes, glasses, hair)
+        let ch;
+        let isEdge = false;
+        if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
+          const tl = lum[idx - cols - 1], tc = lum[idx - cols], tr = lum[idx - cols + 1];
+          const ml = lum[idx - 1],                             mr = lum[idx + 1];
+          const bl = lum[idx + cols - 1], bc = lum[idx + cols], br = lum[idx + cols + 1];
+          const gx = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
+          const gy = (bl + 2 * bc + br) - (tl + 2 * tc + tr);
+          const mag = Math.hypot(gx, gy);
+          if (mag > 115) {
+            isEdge = true;
+            const ang = (Math.atan2(gy, gx) * 180 / Math.PI + 180) % 180;
+            // Edge orientation perpendicular to gradient
+            if (ang < 22.5 || ang >= 157.5) ch = "|";
+            else if (ang < 67.5) ch = "/";
+            else if (ang < 112.5) ch = "-";
+            else ch = "\\";
+          }
+        }
+
+        if (!isEdge) {
+          if (norm < 0.045) continue; // deep pure black stays clean dark background
+          ch = RAMP[Math.min(rampLen, Math.max(1, Math.round(norm * rampLen)))];
+        }
+
+        octx.fillStyle = enhanceRgb(r, g, b, norm);
+        const px = x * cellW + cellW * 0.5;
+        octx.fillText(ch, px, py);
+
+        // Remember bright/high-contrast sparkle spots (eyes, specular highlights)
+        if ((norm > 0.72 || isEdge) && ((x * 31 + y * 17) % 53 === 0)) {
+          highlights.push({ x: px, y: py, color: enhanceRgb(r, g, b, 1), phase: (x * 0.3 + y * 0.5) });
+        }
+      }
+    }
+
+    // Staggered column rain delays (organic wave across portrait)
+    const colOffsets = new Float32Array(cols);
+    for (let x = 0; x < cols; x++) {
+      const centerDist = Math.abs(x / cols - 0.5) * 2;
+      colOffsets[x] = centerDist * 0.35 + ((Math.sin(x * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.45;
+    }
+
+    return { img, asciiCanvas: off, w: finalW, h: finalH, cols, rows, cellW, cellH, colOffsets, highlights, art };
+  }
+
+  function resetParticles(w, h) {
+    particles.length = 0;
+    for (let i = 0; i < 42; i++) {
+      particles.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: 0.25 + Math.random() * 0.55,
+        vy: 0.35 + Math.random() * 0.65,
+        size: i % 3 === 0 ? 4 : 3,
+        alpha: 0.35 + Math.random() * 0.5,
+        seed: Math.random() * 6.28,
+        kind: i % 4 === 0 ? "spark" : "petal",
+      });
+    }
+  }
+
+  async function loadArtwork(idx) {
+    artIdx = (idx + ARTWORKS.length) % ARTWORKS.length;
+    const art = ARTWORKS[artIdx];
+    overlay.style.setProperty("--cs-accent", art.accent);
+    overlay.style.setProperty("--cs-accent2", art.accent2);
+    $("cutscene-art-label").textContent = `${art.title} · ${art.credit}`;
+    try {
+      const img = await loadImg(art.src);
+      if (!active) return;
+      baked = bakeAscii(img, art, window.innerWidth, window.innerHeight);
+    } catch {}
+  }
+
+  function resizeCanvas() {
+    if (!canvas || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!particles.length) resetParticles(w, h);
+    if (baked?.img) baked = bakeAscii(baked.img, baked.art, w, h);
+  }
+
+  function updateHud() {
+    const pct = Math.max(0, Math.min(100, Math.round(displayPct)));
+    const barSlots = 22;
+    const filled = Math.round((pct / 100) * barSlots);
+    const asciiBar = `[${"█".repeat(filled)}${"░".repeat(barSlots - filled)}]`;
+
+    $("cutscene-ver-badge").textContent = versionTo ? `v${versionFrom} → v${versionTo}` : `v${versionFrom || "2.5.0"}`;
+    $("cutscene-mode-pill").textContent = previewMode ? "PREVIEW" : modeLabel;
+    $("cutscene-bar-ascii").textContent = asciiBar;
+    $("cutscene-pct").textContent = `${pct}%`;
+    $("cutscene-bar-fill").style.width = `${pct}%`;
+
+    const stageLabel =
+      stage === "connecting" ? "CONNECTING"
+      : stage === "downloading" ? "DOWNLOADING"
+      : stage === "verifying" ? "VERIFYING SEAL"
+      : stage === "installing" ? "INSTALLING"
+      : stage === "ready" ? "COMPLETE"
+      : "ERROR";
+    $("cutscene-stage-tag").textContent = stageLabel;
+    $("cutscene-metrics").textContent = errorText || metricsText;
+    $("cutscene-flavor").textContent = stage === "ready"
+      ? (previewMode ? "Preview complete — press Next Artwork to explore all 6 cutscenes!" : `Sanctuary updated to v${versionTo} — entering…`)
+      : FLAVOR_LINES[flavorIdx % FLAVOR_LINES.length];
+
+    $("cutscene-close-btn").classList.toggle("hidden", !previewMode && stage !== "error" && stage !== "ready");
+    $("cutscene-stamp").classList.toggle("visible", stage === "ready" && displayPct >= 99);
+  }
+
+  function renderFrame(now) {
+    if (!active || !ctx) { rafId = null; return; }
+    rafId = requestAnimationFrame(renderFrame);
+
+    const dt = lastNow ? Math.min(50, Math.max(8, now - lastNow)) : 16.7;
+    lastNow = now;
+    const elapsed = (now - startTime) / 1000;
+
+    // Smoothly chase targetPct so progress bar & morph beam glide like butter
+    const diff = targetPct - displayPct;
+    if (Math.abs(diff) < 0.08) displayPct = targetPct;
+    else displayPct += diff * Math.min(1, dt * 0.0085);
+
+    if (now - lastFlavorSwap > 2200) {
+      lastFlavorSwap = now;
+      flavorIdx = (flavorIdx + 1) % FLAVOR_LINES.length;
+    }
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.fillStyle = "#08070d";
+    ctx.fillRect(0, 0, w, h);
+
+    if (baked) {
+      const cx = Math.round((w - baked.w) / 2);
+      const cy = Math.round((h - 148 - baked.h) / 2) + 12 + Math.sin(elapsed * 1.15) * 3.5;
+
+      // Ambient background aura behind frame
+      const grad = ctx.createRadialGradient(w / 2, cy + baked.h * 0.5, 40, w / 2, cy + baked.h * 0.5, Math.max(baked.w, baked.h) * 0.72);
+      grad.addColorStop(0, `${baked.art.accent}24`);
+      grad.addColorStop(0.55, `${baked.art.accent2}0d`);
+      grad.addColorStop(1, "rgba(8,7,13,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle frame corner brackets (terminal cinema bezel)
+      ctx.save();
+      ctx.strokeStyle = `${baked.art.accent}66`;
+      ctx.lineWidth = 1.5;
+      const pad = 10, br = 18;
+      const x0 = cx - pad, y0 = cy - pad, x1 = cx + baked.w + pad, y1 = cy + baked.h + pad;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + br); ctx.lineTo(x0, y0); ctx.lineTo(x0 + br, y0);
+      ctx.moveTo(x1 - br, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + br);
+      ctx.moveTo(x0, y1 - br); ctx.lineTo(x0, y1); ctx.lineTo(x0 + br, y1);
+      ctx.moveTo(x1 - br, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - br);
+      ctx.stroke();
+      ctx.restore();
+
+      // Stage 1: Materialization rain (first 1.4s or displayPct 0->22%)
+      const rainProgress = Math.min(1, Math.max(elapsed / 1.45, displayPct / 22));
+      // Stage 3: Golden scanline ASCII -> Full-HD morph (displayPct 80% -> 100%)
+      const revealFrac = Math.max(0, Math.min(1, (displayPct - 80) / 19));
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(cx, cy, baked.w, baked.h);
+      ctx.clip();
+
+      if (rainProgress < 0.999) {
+        // Draw each column cascading downward with glowing leading katakana sparks
+        ctx.font = `600 ${Math.max(8, baked.cellH)}px "Cascadia Code", Consolas, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const dprScale = baked.asciiCanvas.width / baked.w;
+        for (let c = 0; c < baked.cols; c++) {
+          const localP = Math.max(0, Math.min(1, (rainProgress * 1.65) - baked.colOffsets[c]));
+          if (localP <= 0) continue;
+          const visH = Math.ceil(localP * baked.h);
+          const sx = Math.floor(c * baked.cellW * dprScale);
+          const sw = Math.ceil(baked.cellW * dprScale);
+          const sh = Math.ceil(visH * dprScale);
+          ctx.drawImage(baked.asciiCanvas, sx, 0, sw, sh, cx + c * baked.cellW, cy, baked.cellW + 0.5, visH);
+
+          if (localP < 0.98 && (c & 1) === 0) {
+            const headY = cy + visH;
+            const kch = KANA[(c + Math.floor(elapsed * 18)) % KANA.length];
+            ctx.fillStyle = c % 4 === 0 ? "#ffffff" : baked.art.accent;
+            ctx.fillText(kch, cx + c * baked.cellW + baked.cellW * 0.5, headY);
+          }
+        }
+      } else {
+        // Full high-render ASCII portrait
+        ctx.drawImage(baked.asciiCanvas, cx, cy, baked.w, baked.h);
+
+        // Living phosphor highlight sparkles over eyes/edges
+        if (revealFrac < 0.95) {
+          ctx.font = `700 ${Math.max(9, baked.cellH + 1)}px "Cascadia Code", Consolas, monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          for (let i = 0; i < baked.highlights.length; i++) {
+            const hl = baked.highlights[i];
+            const pulse = Math.sin(elapsed * 2.8 + hl.phase);
+            if (pulse > 0.65) {
+              ctx.globalAlpha = (pulse - 0.65) * 2.2 * (1 - revealFrac);
+              ctx.fillStyle = "#ffffff";
+              ctx.fillText("✦", cx + hl.x, cy + hl.y);
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          // Subtle travelling phosphor scan shimmer during download
+          const scanY = cy + ((elapsed * 115) % (baked.h + 80)) - 40;
+          const sGrad = ctx.createLinearGradient(0, scanY - 26, 0, scanY + 26);
+          sGrad.addColorStop(0, "rgba(255,255,255,0)");
+          sGrad.addColorStop(0.5, `${baked.art.accent}1f`);
+          sGrad.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = sGrad;
+          ctx.fillRect(cx, scanY - 26, baked.w, 52);
+        }
+
+        // Stage 3: Golden Scanline Morph -> Full-HD Anime Artwork!
+        if (revealFrac > 0.001) {
+          const beamY = cy + Math.round(baked.h * revealFrac);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(cx, cy, baked.w, Math.max(0, beamY - cy));
+          ctx.clip();
+          ctx.drawImage(baked.img, cx, cy, baked.w, baked.h);
+          ctx.restore();
+
+          if (revealFrac < 0.995) {
+            // Glowing golden beam + trailing katakana sparks
+            const bGrad = ctx.createLinearGradient(0, beamY - 24, 0, beamY + 24);
+            bGrad.addColorStop(0, "rgba(255, 224, 140, 0)");
+            bGrad.addColorStop(0.46, `${baked.art.accent2}88`);
+            bGrad.addColorStop(0.5, "#fff8dc");
+            bGrad.addColorStop(0.54, `${baked.art.accent}88`);
+            bGrad.addColorStop(1, "rgba(255, 224, 140, 0)");
+            ctx.fillStyle = bGrad;
+            ctx.fillRect(cx, beamY - 24, baked.w, 48);
+
+            ctx.font = `700 10px "Cascadia Code", Consolas, monospace`;
+            ctx.fillStyle = "#fff8dc";
+            for (let k = 0; k < 12; k++) {
+              const sx = cx + ((k * 97 + Math.floor(elapsed * 260)) % baked.w);
+              const kch = KANA[(k + Math.floor(elapsed * 24)) % KANA.length];
+              ctx.fillText(kch, sx, beamY + ((k % 3) - 1) * 7);
+            }
+          }
+        }
+      }
+
+      // Soft CRT scanline texture overlay
+      ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
+      for (let sy = cy; sy < cy + baked.h; sy += 3) {
+        ctx.fillRect(cx, sy, baked.w, 1);
+      }
+
+      // Soft edge vignette so portrait blends cleanly into the void
+      const vig = ctx.createRadialGradient(cx + baked.w / 2, cy + baked.h / 2, Math.min(baked.w, baked.h) * 0.36, cx + baked.w / 2, cy + baked.h / 2, Math.max(baked.w, baked.h) * 0.68);
+      vig.addColorStop(0, "rgba(8,7,13,0)");
+      vig.addColorStop(1, "rgba(8,7,13,0.48)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(cx, cy, baked.w, baked.h);
+      ctx.restore();
+    }
+
+    // Drifting pixel sakura / sparkles in the foreground
+    const step = dt / 16.7;
+    const acc1 = baked?.art?.accent || "#78d8ff";
+    const acc2 = baked?.art?.accent2 || "#ff9cc4";
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += (p.vx + Math.sin(elapsed * 1.4 + p.seed) * 0.45) * step;
+      p.y += p.vy * step;
+      if (p.y > h + 12 || p.x > w + 12) {
+        p.x = Math.random() * (w + 120) - 60;
+        p.y = -10;
+      }
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.kind === "spark" ? acc1 : acc2;
+      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+
+    updateHud();
+
+    // Auto-finish real update ~1.25s after 100% HD reveal + hanko stamp
+    if (!previewMode && stage === "ready" && displayPct >= 99.4 && !finishedTriggered) {
+      if (!readyAt) readyAt = now;
+      if (now - readyAt > 1250) {
+        finishedTriggered = true;
+        finishCallback?.();
+      }
+    }
+  }
+
+  function open({ preview = false, from = "2.4.0", to = "2.5.0", mode = "patch", onFinish = null } = {}) {
+    if (!overlay || !canvas) return;
+    if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+    active = true;
+    previewMode = preview;
+    stage = "connecting";
+    modeLabel = mode === "patch" ? "HOT PATCH" : "INSTALLER";
+    versionFrom = from;
+    versionTo = to;
+    targetPct = 6;
+    displayPct = 0;
+    metricsText = preview ? "Simulating high-render sanctuary update…" : "Connecting to GitHub Releases…";
+    errorText = "";
+    readyAt = 0;
+    finishedTriggered = false;
+    finishCallback = onFinish;
+    startTime = performance.now();
+    lastNow = 0;
+    lastFlavorSwap = startTime;
+
+    overlay.classList.remove("hidden");
+    window.ShioriCreative?.setPaused?.(true); // Pause background art so 100% GPU goes to cutscene
+    resizeCanvas();
+    // Pick a fresh anime girl each time (cycles through all 6!)
+    loadArtwork(artIdx);
+    if (!rafId) rafId = requestAnimationFrame(renderFrame);
+
+    if (preview) {
+      let sim = 6;
+      previewTimer = setInterval(() => {
+        if (!active || !previewMode) { clearInterval(previewTimer); previewTimer = null; return; }
+        sim = Math.min(100, sim + 3.2);
+        targetPct = sim;
+        if (sim < 16) {
+          stage = "connecting";
+          metricsText = "Connecting to Shiori Sanctuary Releases…";
+        } else if (sim < 80) {
+          stage = "downloading";
+          const mb = (sim / 80 * 2.4).toFixed(2);
+          metricsText = `Downloading shiori-patch.tar.gz · ${mb} MB / 2.40 MB · 4.2 MB/s`;
+        } else if (sim < 92) {
+          stage = "verifying";
+          metricsText = "Verifying SHA-256 checksum seal…";
+        } else if (sim < 100) {
+          stage = "installing";
+          metricsText = "Applying sanctuary patch…";
+        } else {
+          stage = "ready";
+          metricsText = `Ready! v${from} → v${to} (Preview mode)`;
+          clearInterval(previewTimer);
+          previewTimer = null;
+        }
+      }, 170);
+    }
+  }
+
+  function setProgress(p) {
+    if (!active || previewMode) return;
+    if (p.stage) stage = p.stage;
+    if (p.mode) modeLabel = p.mode === "patch" ? "HOT PATCH" : "INSTALLER";
+    if (typeof p.percent === "number") targetPct = Math.max(targetPct, p.percent);
+
+    if (p.stage === "connecting") {
+      metricsText = "Connecting to GitHub Releases…";
+    } else if (p.stage === "downloading") {
+      const rec = fmtBytes(p.receivedBytes);
+      const tot = p.totalBytes ? ` / ${fmtBytes(p.totalBytes)}` : "";
+      const spd = p.speedBps ? ` · ${fmtBytes(p.speedBps)}/s` : "";
+      metricsText = `Downloading ${modeLabel === "HOT PATCH" ? "patch bundle" : "installer"} · ${rec}${tot}${spd}`;
+    } else if (p.stage === "verifying") {
+      metricsText = "Verifying SHA-256 integrity seal…";
+    } else if (p.stage === "installing") {
+      metricsText = modeLabel === "HOT PATCH" ? "Extracting & activating new sanctuary…" : "Preparing silent installer…";
+    } else if (p.stage === "ready") {
+      targetPct = 100;
+      metricsText = modeLabel === "HOT PATCH" ? "Patch ready — reloading Shiori…" : "Launching silent upgrade…";
+    } else if (p.stage === "error") {
+      errorText = p.error || "Update failed — you can still download from GitHub Releases.";
+      toast(errorText);
+    }
+  }
+
+  function close() {
+    if (!active) return;
+    active = false;
+    if (previewTimer) { clearInterval(previewTimer); previewTimer = null; }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    overlay.classList.add("hidden");
+    $("cutscene-stamp").classList.remove("visible");
+    window.ShioriCreative?.setPaused?.(false);
+    // Advance starting artwork for next launch
+    artIdx = (artIdx + 1) % ARTWORKS.length;
+  }
+
+  function nextArtwork() {
+    if (!active) return;
+    startTime = performance.now(); // replay crisp rain-in for the new girl!
+    loadArtwork(artIdx + 1);
+  }
+
+  // Wire cutscene HUD buttons & hotkeys
+  $("cutscene-next-art")?.addEventListener("click", nextArtwork);
+  $("cutscene-close-btn")?.addEventListener("click", close);
+  window.addEventListener("resize", () => { if (active) resizeCanvas(); }, { passive: true });
+  document.addEventListener("keydown", (e) => {
+    if (!active) return;
+    if (e.code === "Space" || e.key === "ArrowRight") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      nextArtwork();
+    } else if (e.key === "Escape" && (previewMode || stage === "error" || stage === "ready")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      close();
+    }
+  }, true);
+
+  // Listen to live IPC update progress from main.js
+  native?.onUpdateProgress?.((p) => setProgress(p));
+
+  return {
+    open,
+    close,
+    setProgress,
+    nextArtwork,
+    isOpen: () => active,
+    artworks: ARTWORKS,
+  };
+})();

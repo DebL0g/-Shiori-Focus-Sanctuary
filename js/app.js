@@ -228,7 +228,7 @@
 
   // ---------------------------------------------------------------- keyboard
   function anyModalOpen() {
-    return window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
+    return window.ShioriCutscene?.isOpen?.() || window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
   }
 
   document.addEventListener("keydown", (e) => {

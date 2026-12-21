@@ -702,7 +702,7 @@
           <div class="settings-brand-mark" aria-hidden="true">栞</div>
           <div class="settings-brand-text">
             <h2 id="settings-title">Settings</h2>
-            <span class="settings-ver-pill" id="set-current-ver">v2.4.0</span>
+            <span class="settings-ver-pill" id="set-current-ver">v2.5.0</span>
           </div>
         </div>
 
@@ -1102,6 +1102,7 @@
                   </div>
                   <div class="set-btn-row">
                     <button type="button" class="btn-outline" id="set-check-updates-btn">Check for Updates</button>
+                    <button type="button" class="btn-outline" id="set-preview-cutscene-btn">Preview Cutscene</button>
                     <button type="button" class="btn-outline" id="set-github-btn">GitHub Releases</button>
                   </div>
                 </div>
@@ -1148,7 +1149,44 @@
       <div class="modal-actions update-modal-actions">
         <button type="button" class="btn-outline" id="update-modal-skip">Skip version</button>
         <button type="button" class="btn-outline" id="update-modal-github">Release page</button>
-        <button type="button" class="ctrl-primary" id="update-modal-download">Download Update</button>
+        <button type="button" class="ctrl-primary" id="update-modal-download">Update Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- High-render colored ASCII anime updating cutscene -->
+  <div class="cutscene-overlay hidden" id="cutscene-overlay" role="dialog" aria-modal="true" aria-label="Updating Shiori">
+    <canvas class="cutscene-canvas" id="cutscene-canvas"></canvas>
+    <div class="cutscene-stamp" id="cutscene-stamp" aria-hidden="true"><span>栞</span></div>
+    <div class="cutscene-hud">
+      <div class="cutscene-hud-top">
+        <div class="cutscene-hud-left">
+          <img class="cutscene-mascot" src="assets/cutscene/heartmush.gif" alt="" aria-hidden="true">
+          <div class="cutscene-hud-titles">
+            <div class="cutscene-hud-line">
+              <span class="cutscene-kicker">SHIORI // SANCTUARY UPDATE</span>
+              <span class="cutscene-pill" id="cutscene-ver-badge">v2.4.0 → v2.5.0</span>
+              <span class="cutscene-pill mode" id="cutscene-mode-pill">HOT PATCH</span>
+            </div>
+            <span class="cutscene-art-label" id="cutscene-art-label">Midnight Lenses · @pahoejoe</span>
+          </div>
+        </div>
+        <div class="cutscene-hud-actions">
+          <button type="button" class="btn-outline cutscene-btn" id="cutscene-next-art" title="Switch artwork (Space / →)">Next Artwork</button>
+          <button type="button" class="btn-outline cutscene-btn hidden" id="cutscene-close-btn" title="Close (Esc)">Close</button>
+        </div>
+      </div>
+
+      <div class="cutscene-progress-row">
+        <code class="cutscene-bar-ascii" id="cutscene-bar-ascii">[░░░░░░░░░░░░░░░░░░░░░░]</code>
+        <div class="cutscene-bar-track"><div class="cutscene-bar-fill" id="cutscene-bar-fill"></div></div>
+        <span class="cutscene-pct" id="cutscene-pct">0%</span>
+      </div>
+
+      <div class="cutscene-hud-foot">
+        <span class="cutscene-stage-tag" id="cutscene-stage-tag">CONNECTING</span>
+        <span class="cutscene-metrics" id="cutscene-metrics">Connecting to GitHub Releases…</span>
+        <span class="cutscene-flavor" id="cutscene-flavor">Folding fresh shoji panels…</span>
       </div>
     </div>
   </div>
@@ -1191,6 +1229,7 @@
   <script src="js/recall.js"></script>
   <script src="js/rhythm.js"></script>
   <script src="js/breathe.js"></script>
+  <script src="js/cutscene.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/app.js"></script>
 </body>
