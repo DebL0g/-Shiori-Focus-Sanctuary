@@ -20,13 +20,12 @@ A cozy, art-driven focus desktop app built with **Electron** and plain HTML/CSS/
 - **Desktop notification + chime** when a block ends, then a short **reflection**: a mood and a note, saved to your journal.
 - **Breathing pause** (Box 4-4-4-4 and Calm 4-7-8).
 
-### Zen — Hyprland-style tiling
-Press `Z` to turn the sanctuary into a **dwindle tiling workspace**:
-- Windows (Art, Timer, Sound, Gallery, Rhythm) split the space automatically. Each new window halves the focused one, horizontally or vertically depending on its shape.
-- Gaps, an **animated gradient border** on the focused window, pop-in animations, and focus that follows the mouse.
-- **Drag the gaps** to resize splits (double-click a gap to reset it to 50/50).
-- Keyboard: `Alt+1…5` toggle windows · `Alt+←↑→↓` focus · `Alt+Shift+arrows` swap · `Alt+S` flip a split · `Alt+F` fullscreen · `Alt+Q` close · `Alt+R` reset layout · `Esc` leaves fullscreen, then Zen.
-- The layout is remembered between sessions.
+### Zen mode (Hyprland dwindle + Niri scrollable tabs)
+Press `Z` to turn the sanctuary into a **window-manager workspace** with two layout engines (switch live with `Alt+M`, the Zen dock pill, or **Settings → Zen Mode**):
+- **Hyprland (Dwindle):** Windows (Art, Timer, Sound, Gallery, Rhythm) split the space automatically. Drag the gaps to resize splits (double-click to reset 50/50), `Alt+S` flips a split, and focus follows the mouse.
+- **Niri (Scrollable Tabs):** Windows glide along a horizontal scrollable strip with the focused column centered and neighbors peeking at the edges. Press `Alt+←/→` (or `Alt+H/L` or `Shift+Wheel`) to slide between columns, `Alt+Shift+←/→` to reorder, and `Alt+R` to cycle column width (`50% → 66% → 85% → 100% full-tabbed`).
+- Configurable gaps (`Compact` / `Cozy` / `Spacious`), animated gradient active border, and bottom visualizer strip — all remembered between sessions.
+- Keyboard: `Alt+1…5` toggle windows · `Alt+M` switch Hyprland ↔ Niri · `Alt+←↑→↓` / `Alt+HJKL` focus · `Alt+Shift+arrows` swap/reorder · `Alt+F` fullscreen · `Alt+Q` close · `Alt+R` Niri width / Hyprland reset · `Esc` leaves fullscreen, then Zen.
 
 ![Zen tiling](screenshots/zen.png)
 
@@ -129,7 +128,8 @@ Each mode recolours the whole app and brings its own pixel art around the panels
 | `M` | Mute / unmute everything |
 | `←` / `→` | Previous / next artwork mode |
 | `G` | Switch background art style |
-| `Z` | Zen tiling mode |
+| `Z` | Zen tiling mode (Hyprland / Niri) |
+| `Ctrl+,` | Open Settings & Updates |
 | `B` | Breathing pause |
 | `F`, then `1` `2` `3` | Flip and rate a flashcard (Recall) |
 | `Esc` | Close the top-most menu, dialog or window, then leave Zen |
@@ -137,9 +137,33 @@ Each mode recolours the whole app and brings its own pixel art around the panels
 
 ---
 
+## Settings, Updates & Where Your Files Live
+
+Open **Settings** anytime via the gear icon in the top-right bar, the right-click menu, or `Ctrl+,`:
+- **Automatic Update Alerts:** Shiori checks GitHub Releases on launch (and periodically while open) so older installed versions notify you when a new release is out, with release notes and a one-click installer download.
+- **Performance & Visuals:** switch between `Auto (60+ fps)`, `60+ fps`, `30 fps`, or `Low-Power`, toggle panel pixel-art wraps, or disable **Frosted glass blur** for ultra-low GPU usage on older laptops.
+- **Files & Guide (`Settings → Files & Guide`):** view your exact folders on this computer with one-click **Open** buttons.
+
+### File locations on your computer
+
+| What | Windows | Linux |
+| --- | --- | --- |
+| **App installation** | `%LOCALAPPDATA%\Programs\Shiori\` (or folder chosen in installer) | Wherever you keep the `.AppImage` or extracted `.tar.gz` |
+| **App Data & Database** *(sessions, journal, flashcards, preferences)* | `%APPDATA%\shiori-focus-sanctuary\` | `~/.config/shiori-focus-sanctuary/` |
+| **Desktop & Folder Settings** | `%APPDATA%\shiori-focus-sanctuary\shiori-settings.json` | `~/.config/shiori-focus-sanctuary/shiori-settings.json` |
+| **Your Offline Music** | Any folder you pick in **Sound → Local** or **Settings → Files & Guide** | Any folder you pick in **Sound → Local** or **Settings → Files & Guide** |
+| **Backups & Exported Decks** | `Documents\shiori-backup-YYYY-MM-DD.json` & `shiori-decks-….json` | `~/Documents/shiori-backup-YYYY-MM-DD.json` & `shiori-decks-….json` |
+
+### Adding your own files yourself
+1. **Your own offline music:** Put `.mp3`, `.m4a`, `.flac`, `.wav`, `.ogg`, or `.opus` files into any organized folder (e.g. `Music\Shiori Study\`), then select it via **Sound → Local** or **Settings → Files & Guide → Choose…**. Shiori reads directly from that folder without duplicating your files.
+2. **Your own flashcards & study notes:** Write a `.txt` (`# Deck Name` + `Front :: Back`), `.csv`, `.tsv` (Anki/Quizlet), or `.json` file anywhere on your computer and import it via **Recall → Import Deck…** (merges cleanly, skips duplicates, never overwrites your sessions or other decks).
+3. **Your session journal & full backups:** Session reflection notes and moods are stored automatically in App Data and survive app updates. Use **Rhythm → Export Backup** (or **Settings → Updates & Data**) to save a single portable `.json` snapshot for moving to another PC.
+
+---
+
 ## Download
 
-Grab the latest build from **[Releases](https://github.com/DebL0g/Shiori/releases/latest)**. No Node.js or setup needed.
+Grab the latest build from **[Releases](https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases/latest)**. No Node.js or setup needed.
 
 | Platform | File | How to run |
 | --- | --- | --- |

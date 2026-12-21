@@ -213,6 +213,12 @@ window.ShioriRhythm = (() => {
     if (k !== dayKey) { dayKey = k; refreshAll(); }
   }, 60000);
 
+  bus.on("goal:change", (mins) => {
+    dailyGoal = Number(mins) || 120;
+    syncGoal();
+    refreshAll();
+  });
+
   syncGoal();
   refreshStrip();
 

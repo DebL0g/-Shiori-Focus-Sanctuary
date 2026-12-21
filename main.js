@@ -7,6 +7,20 @@ const path = require("path");
 
 const ROOT = __dirname;
 const PORT = 43921;
+const GITHUB_REPO = "DebL0g/-Shiori-Focus-Sanctuary";
+const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
+
+function parseSemver(v) {
+  const m = String(v || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0];
+}
+function compareVersions(a, b) {
+  const pa = parseSemver(a), pb = parseSemver(b);
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  }
+  return 0;
+}
 
 let win = null;
 let miniWin = null;
@@ -181,6 +195,12 @@ async function createWindow() {
 
   win.on("maximize", () => win.webContents.send("win:maximized-changed", true));
   win.on("unmaximize", () => win.webContents.send("win:maximized-changed", false));
+  win.on("close", (e) => {
+    if (!isQuitting && readSettings().closeToTray) {
+      e.preventDefault();
+      win.hide();
+    }
+  });
   win.on("closed", () => {
     win = null;
     if (miniWin) miniWin.close();
@@ -243,6 +263,7 @@ function buildTrayMenu() {
     { label: "Next Track", click: () => sendCommand("next-track") },
     { type: "separator" },
     { label: "Hide to Tray", click: () => win?.hide() },
+    { label: "Settings…", click: () => { showMain(); sendCommand("open-settings"); } },
     { label: "Quit Shiori", click: () => { isQuitting = true; app.quit(); } },
   ]);
 }
@@ -411,6 +432,118 @@ ipcMain.handle("decks:import", async () => {
   if (result.canceled || !result.filePaths[0]) return null;
   const filePath = result.filePaths[0];
   return { name: path.basename(filePath), content: fs.readFileSync(filePath, "utf8") };
+});
+
+// App info, update checker (GitHub Releases), and desktop settings
+ipcMain.handle("app:get-info", () => ({
+  version: app.getVersion(),
+  platform: process.platform,
+  repoUrl: GITHUB_URL,
+  releasesUrl: `${GITHUB_URL}/releases`,
+}));
+
+ipcMain.handle("app:check-update", async () => {
+  const current = app.getVersion();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await net.fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`, {
+      signal: ctrl.signal,
+      headers: {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": `Shiori/${current}`,
+      },
+    });
+    if (!res.ok) return { ok: false, current, reason: res.status === 403 ? "rate-limited" : `http-${res.status}` };
+    const rel = await res.json();
+    const latest = String(rel.tag_name || rel.name || "").replace(/^v/i, "").trim();
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    let picked = null;
+    if (process.platform === "win32") {
+      picked = assets.find((a) => /\.exe$/i.test(a.name || ""));
+    } else if (process.platform === "linux") {
+      picked = assets.find((a) => /\.AppImage$/i.test(a.name || "")) || assets.find((a) => /\.tar\.gz$/i.test(a.name || ""));
+    }
+    const releaseUrl = rel.html_url || `${GITHUB_URL}/releases/latest`;
+    return {
+      ok: true,
+      current,
+      latest,
+      updateAvailable: Boolean(latest && compareVersions(latest, current) > 0),
+      releaseUrl,
+      downloadUrl: picked?.browser_download_url || releaseUrl,
+      downloadName: picked?.name || "",
+      notes: String(rel.body || "").trim(),
+      publishedAt: rel.published_at || "",
+    };
+  } catch {
+    return { ok: false, current, reason: "offline" };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+ipcMain.handle("app:open-external", (_, url) => {
+  try {
+    const u = new URL(String(url || ""));
+    if (u.protocol === "https:" && (u.hostname === "github.com" || u.hostname.endsWith(".githubusercontent.com"))) {
+      shell.openExternal(u.toString());
+      return true;
+    }
+  } catch {}
+  return false;
+});
+
+ipcMain.handle("app:get-desktop-settings", () => {
+  const s = readSettings();
+  let launchAtLogin = Boolean(s.launchAtLogin);
+  try {
+    if (app.isPackaged) launchAtLogin = Boolean(app.getLoginItemSettings().openAtLogin);
+  } catch {}
+  return {
+    closeToTray: Boolean(s.closeToTray),
+    launchAtLogin,
+  };
+});
+
+ipcMain.handle("app:set-desktop-settings", (_, patch) => {
+  const next = { ...readSettings() };
+  if (typeof patch?.closeToTray === "boolean") next.closeToTray = patch.closeToTray;
+  if (typeof patch?.launchAtLogin === "boolean") {
+    next.launchAtLogin = patch.launchAtLogin;
+    try {
+      if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: patch.launchAtLogin });
+    } catch {}
+  }
+  writeSettings(next);
+  return { closeToTray: Boolean(next.closeToTray), launchAtLogin: Boolean(next.launchAtLogin) };
+});
+
+ipcMain.handle("app:open-data-folder", () => {
+  shell.openPath(app.getPath("userData"));
+  return true;
+});
+
+ipcMain.handle("app:get-paths", () => ({
+  appPath: app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT,
+  userData: app.getPath("userData"),
+  settingsFile: settingsPath(),
+  documents: app.getPath("documents"),
+  musicFolder: readSettings().musicFolder || null,
+}));
+
+ipcMain.handle("app:open-folder", (_, which) => {
+  const s = readSettings();
+  const map = {
+    app: app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT,
+    data: app.getPath("userData"),
+    documents: app.getPath("documents"),
+    music: s.musicFolder || null,
+  };
+  const target = map[which];
+  if (!target) return false;
+  shell.openPath(target);
+  return true;
 });
 
 // --------------------------------------------------------------------------

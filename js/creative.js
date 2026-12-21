@@ -247,6 +247,8 @@ window.ShioriCreative = (() => {
   let paused = false;
   let zenBoost = false;
   let lowPower = false;
+  let fpsMode = "smooth"; // "smooth" (~60+fps) | "balanced" (~30fps) | "low" (~20fps)
+  let wrapsEnabled = true;
   let windowFocused = true;
   let tick = 0;
   let frameCount = 0;
@@ -1387,6 +1389,11 @@ window.ShioriCreative = (() => {
 
   function drawPanelWraps() {
     const theme = THEMES[pixelThemeKey] || THEMES.sakura;
+    if (!wrapsEnabled) {
+      if (fgHasContent && fgCtx) { fgCtx.clearRect(0, 0, width, PILL_H); fgHasContent = false; }
+      if (activeWrapLayer?.w) activeWrapLayer.ctx.clearRect(0, 0, activeWrapLayer.w, activeWrapLayer.h);
+      return;
+    }
     drawPills(theme);
     const view = activeViewEl;
     const L = activeWrapLayer;
@@ -1568,7 +1575,8 @@ window.ShioriCreative = (() => {
   // an even VSync multiple without 3:2 frame-pacing judder.
   function frameInterval() {
     if (!windowFocused) return 62; // ~15fps while another app has focus
-    if (lowPower) return 29; // ~30fps on battery / low-power mode
+    if (lowPower || fpsMode === "low") return 46; // ~20fps on battery / low-power mode
+    if (fpsMode === "balanced") return 29; // ~30fps balanced cap
     if (performance.now() - lastInput > 60000) return 29; // ~30fps when sitting still focusing
     return 13; // ~60fps on 60/120Hz, ~72fps on 144Hz — silky smooth active animation
   }
@@ -1648,6 +1656,19 @@ window.ShioriCreative = (() => {
     resize();
   }
 
+  function setFpsMode(next) {
+    if (next === "smooth" || next === "balanced" || next === "low") fpsMode = next;
+  }
+
+  function setWrapsEnabled(on) {
+    wrapsEnabled = Boolean(on);
+    if (!wrapsEnabled) {
+      if (fgCtx) { fgCtx.clearRect(0, 0, width, PILL_H); fgHasContent = false; }
+      wrapLayers.forEach((L) => L.ctx.clearRect(0, 0, L.canvas.width, L.canvas.height));
+    }
+    panelsDirty = true;
+  }
+
   function init(bgEl, fgEl) {
     bgCanvas = bgEl;
     fgCanvas = fgEl || null;
@@ -1698,6 +1719,8 @@ window.ShioriCreative = (() => {
     setZenBoost,
     setPaused,
     setLowPower,
+    setFpsMode,
+    setWrapsEnabled,
     refreshPanels: measurePanels,
     getMode: () => mode,
   };

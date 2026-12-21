@@ -12,6 +12,7 @@
   const zen = window.ShioriZen;
   const recall = window.ShioriRecall;
   const breathe = window.ShioriBreathe;
+  const settings = window.ShioriSettings;
 
   const shell = $("app-shell");
   const navTabs = $("nav-tabs");
@@ -148,10 +149,20 @@
   const clock = $("bar-clock");
   const tickClock = () => {
     const d = new Date();
-    clock.textContent = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const h = d.getHours(), m = String(d.getMinutes()).padStart(2, "0");
+    if (settings.getClockFormat() === "12h") {
+      const h12 = h % 12 || 12;
+      clock.textContent = `${h12}:${m} ${h >= 12 ? "PM" : "AM"}`;
+    } else {
+      clock.textContent = `${String(h).padStart(2, "0")}:${m}`;
+    }
   };
   tickClock();
   setInterval(tickClock, 15000);
+  bus.on("prefs:clock", tickClock);
+  bus.on("app:enter-zen", () => setZen(true));
+
+  $("settings-btn").addEventListener("click", () => settings.open());
 
   const artBtn = $("creative-mode-btn");
   function cycleArt() {
@@ -176,30 +187,6 @@
     motion.triggerSquash($("hanko-stamp"));
     toast(`Stamp: ${HANKO[hankoIdx].label}`);
   });
-
-  // ---------------------------------------------------------------- low power art
-  let lowPowerPref = storage.getPrefs().lowPower ?? "auto"; // "auto" | "on" | "off"
-  let onBattery = false;
-  function applyPower() {
-    const low = lowPowerPref === "on" || (lowPowerPref === "auto" && (onBattery || reducedMotion.matches));
-    creative.setLowPower(low);
-    const label = $("power-mode-label");
-    if (label) label.textContent = lowPowerPref === "auto" ? `Auto${low ? " · low" : ""}` : lowPowerPref === "on" ? "On" : "Off";
-  }
-  function cyclePower() {
-    lowPowerPref = lowPowerPref === "auto" ? "on" : lowPowerPref === "on" ? "off" : "auto";
-    storage.setPref("lowPower", lowPowerPref);
-    applyPower();
-    toast(`Low-power art: ${lowPowerPref === "auto" ? "automatic (on battery / reduced motion)" : lowPowerPref}`);
-  }
-  if (navigator.getBattery) {
-    navigator.getBattery().then((b) => {
-      const upd = () => { onBattery = !b.charging; applyPower(); };
-      b.addEventListener("chargingchange", upd);
-      upd();
-    }).catch(() => {});
-  }
-  reducedMotion.addEventListener?.("change", applyPower);
 
   // ---------------------------------------------------------------- quick menu
   const menu = motion.createOriginMenu($("origin-menu"));
@@ -228,7 +215,8 @@
       case "breathe": breathe.open(); break;
       case "mini": native ? native.openMini() : toast("Needs the desktop app"); break;
       case "hide-tray": window.winControls?.hide(); break;
-      case "low-power": cyclePower(); break;
+      case "low-power": settings.cyclePowerPreset(); break;
+      case "open-settings": settings.open(); break;
       default: break;
     }
   }
@@ -245,16 +233,24 @@
 
   // ---------------------------------------------------------------- keyboard
   function anyModalOpen() {
-    return window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen();
+    return window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
   }
 
   document.addEventListener("keydown", (e) => {
     const tag = document.activeElement?.tagName;
     const typing = tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable;
 
+    if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+      e.preventDefault();
+      if (settings.isOpen()) settings.close();
+      else settings.open();
+      return;
+    }
+
     if (e.key === "Escape") {
       if (menu.isOpen()) { menu.close(); return; }
       if (window.Shiori.isDialogOpen()) { window.Shiori.closeDialog(null); return; }
+      if (settings.isOpen()) { settings.close(); return; }
       if (timer.isReflectionOpen()) { timer.closeReflection(false); return; }
       if (breathe.isOpen()) { breathe.close(); return; }
       if (zen.handleKey(e)) return;
@@ -288,9 +284,14 @@
   state.sceneIdx = Math.max(0, scenes.findIndex((s) => s.id === storage.getSceneId()));
   creative.init($("creative-canvas"), $("pixel-overlay"));
   $("creative-mode-label").textContent = creative.getMode().toUpperCase();
-  applyPower();
+  settings.applyPowerAndVisuals();
   renderGallery();
   applyScene(state.sceneIdx);
   motion.initAll();
-  bus.emit("view:change", "sanctuary");
+  const startRoom = settings.getStartRoom();
+  if (startRoom && startRoom !== "sanctuary" && document.getElementById(`view-${startRoom}`)) {
+    switchView(startRoom);
+  } else {
+    bus.emit("view:change", "sanctuary");
+  }
 })();

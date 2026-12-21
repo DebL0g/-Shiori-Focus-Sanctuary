@@ -34,4 +34,14 @@ contextBridge.exposeInMainWorld("shioriNative", {
   importData: () => ipcRenderer.invoke("data:import"),
   exportDecks: (json) => ipcRenderer.invoke("decks:export", json),
   importDecks: () => ipcRenderer.invoke("decks:import"),
+
+  // App info, update checker & desktop settings
+  getAppInfo: () => ipcRenderer.invoke("app:get-info"),
+  checkUpdate: () => ipcRenderer.invoke("app:check-update"),
+  openExternal: (url) => ipcRenderer.invoke("app:open-external", url),
+  getDesktopSettings: () => ipcRenderer.invoke("app:get-desktop-settings"),
+  setDesktopSettings: (patch) => ipcRenderer.invoke("app:set-desktop-settings", patch),
+  openDataFolder: () => ipcRenderer.invoke("app:open-data-folder"),
+  getPaths: () => ipcRenderer.invoke("app:get-paths"),
+  openFolder: (which) => ipcRenderer.invoke("app:open-folder", which),
 });

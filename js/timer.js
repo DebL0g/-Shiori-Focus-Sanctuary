@@ -7,12 +7,28 @@ window.ShioriTimer = (() => {
   const motion = window.ShioriMotion;
 
   const ORBIT_C = 2 * Math.PI * 118;
-  const MODE_SECONDS = { short: 5 * 60, long: 15 * 60 };
   const MODE_LABEL = { focus: "Deep Focus", short: "Tea Break", long: "Long Rest", flow: "Flow" };
 
+  function readTimerPrefs() {
+    const p = storage.getPrefs();
+    const clamp = (v, lo, hi, fb) => {
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) && n >= lo && n <= hi ? n : fb;
+    };
+    return {
+      focusMins: clamp(p.focusMins, 5, 180, 25),
+      shortMins: clamp(p.shortBreakMins, 1, 30, 5),
+      longMins: clamp(p.longBreakMins, 5, 60, 15),
+      notifyOnComplete: p.notifyOnComplete !== false,
+      chimeOnComplete: p.chimeOnComplete !== false,
+      autoReflect: p.autoReflect !== false,
+    };
+  }
+
+  let tPrefs = readTimerPrefs();
   let mode = "focus";
-  let focusMins = 25;
-  let totalSeconds = 25 * 60;
+  let focusMins = tPrefs.focusMins;
+  let totalSeconds = focusMins * 60;
   let remainingAtPause = totalSeconds; // seconds left while paused
   let endAt = 0; // timestamp when a running countdown hits zero
   let flowBase = 0; // flow seconds banked before the current run
@@ -22,6 +38,8 @@ window.ShioriTimer = (() => {
   let autoCycle = storage.getAutoCycle();
   let currentCraft = storage.getLastCraft();
   let pendingReflection = null;
+
+  const modeSeconds = (m) => (m === "focus" ? focusMins * 60 : m === "short" ? tPrefs.shortMins * 60 : m === "long" ? tPrefs.longMins * 60 : 0);
 
   const el = {
     modeBar: $("mode-bar"),
@@ -147,22 +165,54 @@ window.ShioriTimer = (() => {
     mode = next;
     el.modeBar.querySelectorAll(".mode-pill").forEach((p) => p.classList.toggle("active", p.dataset.mode === next));
     el.durations.classList.toggle("is-hidden", mode !== "focus");
-    totalSeconds = mode === "focus" ? focusMins * 60 : MODE_SECONDS[mode] || 0;
+    totalSeconds = modeSeconds(mode);
     resetBlock();
     motion.refreshGlides();
   }
 
   function setFocusMinutes(mins) {
-    focusMins = mins;
-    el.durations.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.mins) === mins));
+    focusMins = Math.max(5, Math.min(180, Math.round(Number(mins) || 25)));
+    tPrefs.focusMins = focusMins;
+    storage.setPref("focusMins", focusMins);
+    el.durations.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.mins) === focusMins));
     motion.refreshGlides();
     if (mode === "focus") {
-      totalSeconds = mins * 60;
+      totalSeconds = focusMins * 60;
       resetBlock();
     }
   }
 
+  function setAutoCycle(on) {
+    autoCycle = Boolean(on);
+    storage.setAutoCycle(autoCycle);
+    el.autoCycle.classList.toggle("active", autoCycle);
+  }
+
+  function applyPrefs(patch = {}) {
+    if (patch.focusMins !== undefined) {
+      const m = Math.max(5, Math.min(180, Math.round(Number(patch.focusMins) || 25)));
+      storage.setPref("focusMins", m);
+      focusMins = m;
+      el.durations.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.mins) === m));
+    }
+    if (patch.shortBreakMins !== undefined) storage.setPref("shortBreakMins", Math.max(1, Math.min(30, Math.round(Number(patch.shortBreakMins) || 5))));
+    if (patch.longBreakMins !== undefined) storage.setPref("longBreakMins", Math.max(5, Math.min(60, Math.round(Number(patch.longBreakMins) || 15))));
+    if (typeof patch.notifyOnComplete === "boolean") storage.setPref("notifyOnComplete", patch.notifyOnComplete);
+    if (typeof patch.chimeOnComplete === "boolean") storage.setPref("chimeOnComplete", patch.chimeOnComplete);
+    if (typeof patch.autoReflect === "boolean") storage.setPref("autoReflect", patch.autoReflect);
+    if (typeof patch.autoCycle === "boolean") setAutoCycle(patch.autoCycle);
+    tPrefs = readTimerPrefs();
+    focusMins = tPrefs.focusMins;
+    if (!running && mode !== "flow") {
+      totalSeconds = modeSeconds(mode);
+      remainingAtPause = totalSeconds;
+      render();
+      bus.emit("timer:state", snapshot());
+    }
+  }
+
   function notify(title, body) {
+    if (!tPrefs.notifyOnComplete) return;
     if (native) native.notify(title, body);
     else if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body, silent: true });
   }
@@ -173,7 +223,7 @@ window.ShioriTimer = (() => {
     const elapsed = elapsedThisBlock();
     running = false;
     clearInterval(ticker);
-    audio.playCompletionChime();
+    if (tPrefs.chimeOnComplete) audio.playCompletionChime();
 
     if (finished === "focus" || finished === "flow") {
       if (natural || elapsed >= 30) {
@@ -187,7 +237,7 @@ window.ShioriTimer = (() => {
         bus.emit("session:saved", session);
         toast(`Archived ${mins}m of ${currentCraft}`);
         notify("Shiori — Focus block complete", `${mins}m of ${currentCraft} archived. Time for a gentle pause.`);
-        openReflection(session);
+        if (tPrefs.autoReflect) openReflection(session);
       } else {
         toast("Too short to archive (under 30 seconds)");
       }
@@ -277,6 +327,7 @@ window.ShioriTimer = (() => {
     syncCrafts();
   });
   syncCrafts();
+  el.durations.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", Number(c.dataset.mins) === focusMins));
   render();
 
   return {
@@ -285,5 +336,8 @@ window.ShioriTimer = (() => {
     snapshot,
     isReflectionOpen: () => !el.reflect.classList.contains("hidden"),
     closeReflection,
+    getPrefs: () => ({ ...tPrefs, autoCycle }),
+    applyPrefs,
+    setAutoCycle,
   };
 })();
