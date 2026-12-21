@@ -178,6 +178,40 @@ npm start
 
 ---
 
+## Project Structure
+
+```text
+├── main.js              Electron main process, local server, updater, tray & mini player
+├── Preload.js           Preload bridge
+├── index.html           Main app shell, views & modals
+├── mini.html / mini.css Always-on-top mini player
+├── style.css            Theme styles, Zen layouts, Sound Parlor & Garden HUD
+├── assets/              16 world artworks, cutscene artworks & icons
+├── fonts/               Locally bundled fonts
+└── js/
+    ├── core.js          Event bus, shared state, toast & dialogs
+    ├── scenes.js        16 world themes, palettes, fonts & ambience presets
+    ├── storage.js       Persistence, curated packs, flashcards & backups
+    ├── audio.js         Ambience studio & real field-recording mixer
+    ├── radio.js         YouTube & local audio player
+    ├── creative.js      Pixel-art backgrounds & panel wraps
+    ├── motion.js        Micro-interactions (squash, magnetic, glide, quick menu)
+    ├── timer.js         Focus timer & reflection journal
+    ├── sound.js         Sound Parlor UI, visualizer & mini-player bridge
+    ├── zen.js           Hyprland dwindle tiling & Niri scrollable tabs
+    ├── recall.js        Flashcards & folder sync
+    ├── garden.js        Living pixel + ASCII bonsai courtyard
+    ├── rhythm.js        Stats, 28-day heatmap, journal & backups
+    ├── breathe.js       Breathing pause guide
+    ├── cutscene.js      Updating cutscene
+    ├── boot.js          Startup splash
+    ├── settings.js      Settings window & update alerts
+    ├── mini.js          Mini player script
+    └── app.js           Navigation, 16-Worlds picker & keyboard shortcuts
+```
+
+---
+
 ## Credits
 
 - **Non-commercial:** Shiori is a free, non-commercial passion project. Nothing is sold or monetized.
