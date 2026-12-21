@@ -1,10 +1,12 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.3.0
-- **Automatic Update Alerts:** Shiori now checks GitHub Releases on launch (and periodically while running) so older installed builds alert you as soon as a new release is out — complete with *What's New* notes and a one-click OS installer link.
-- **Full Settings Window (`Ctrl+,` or top-right gear icon):** customize Focus/Tea Break/Long Rest durations, daily goal, notifications, chimes, reflection prompts, animation FPS presets (`Auto` / `60+ fps` / `30 fps` / `Low-Power`), frosted glass blur toggle, 24h/12h clock, close-to-tray, launch at login, default startup room, and a keyboard shortcuts reference.
-- **Niri-style Scrollable Tiling & Tabbing in Zen Mode:** switch live between **Hyprland (Dwindle)** and **Niri (Scrollable Tabs)** using the Zen dock pill, `Alt+M`, or **Settings → Zen Mode** — with center-focused column gliding, `Alt+R` width cycling (`50% → 66% → 85% → 100% Tab`), `Alt+Shift+←→` column reordering, and `Shift+Wheel` horizontal scrolling.
-- **Organized Files & Storage Guide (`Settings → Files & Guide`):** shows exact paths on your computer (App folder, App Data, Music folder, Backups folder) with one-click **Open** buttons and clear instructions for adding your own music, flashcards, and notes.
+### What's new in 2.4.0
+- **Redesigned Settings Window (`Ctrl+,`):** sleek 2-column desktop preferences with icon navigation, live search across all settings, custom duration stepper cards, 2×2 performance preset cards, visual Hyprland vs. Niri Zen wireframe pickers, and a live update status footer.
+- **Organized `My Shiori` Library Folder:** automatically creates `My Shiori\{Music, Flashcards, Backups}` right inside your install folder (when writable, e.g. `D:\Shiori\My Shiori`, falling back to `Documents\Shiori` in read-only locations) so you never have to dig into `AppData`.
+  - **`Music\`** auto-links to **Sound → Local** out of the box.
+  - **`Flashcards\`** supports **1-click Sync Folder** from **Recall** or **Settings → Library & Files** to import `.txt`, `.csv`, `.tsv`, and `.json` decks safely without duplicates.
+  - **`Backups\`** is now the default save/open location for portable JSON backups.
+- **Cleaner Top Bar:** removed the redundant three-dots menu button beside Settings (right-click quick menu still works anywhere).
 
 ### Download
 - **Windows:** the `Shiori-Setup-….exe` file. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
