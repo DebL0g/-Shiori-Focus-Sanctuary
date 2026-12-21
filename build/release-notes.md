@@ -1,9 +1,9 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.5.3
-- **Shoji Book-Spread & Three Hanging Bookmarks Startup Splash:** completely redesigned the startup preload screen to feel distinct from the update cutscene — opening Shiori now reveals a two-page Japanese shoji book spread with **3 staggered hanging Shiori bookmarks** (rotating through your 6 curated artworks) that cascade from full-bleed artwork *into* colored ASCII via a fine 4×4 Bayer pixel-tile dissolve, finished with swaying pixel-art silk tassels, a climbing pixel vine along the center spine, and twin sliding shoji doors that part when your sanctuary is ready.
-- **Active Mode Theme Matching:** the entire startup spread — shoji door tint, ambient glows, `栞` hanko seal, bookmark eyelets & tassels, climbing seam vine, floating petals, display serif, and hairline progress bar — automatically adapts to whichever of Shiori's 16 modes you last used (e.g., *Gilded Wreath*, *Spider Lily*, *Miku Melody*, *Deep Current*).
-- **Real Preload + Instant Skip:** preloads fonts, decodes adjacent scene artworks, and checks your offline music folder underneath; click anywhere or press `Esc` / `Space` / `Enter` to slide open immediately, or preview/toggle anytime in **Settings → Appearance**.
+### What's new in 2.5.4
+- **Zero-Flash First-Frame Startup Splash:** `#boot-overlay` now renders from the very first painted frame and pre-tints synchronously to your last active mode before the sanctuary initializes behind the shoji doors — no more brief flash of the desk before the loading screen appears.
+- **Unhurried Pacing:** gave the cascading 3-bookmark Bayer dissolve and finished cover spread ~1.6 seconds more breathing room (`2.8s` cascade + `1.25s` calm linger) before the twin shoji doors slide apart (still instant-skip on click / `Esc` / `Space` / `Enter`).
+- **Refined `Shiori · Focus Sanctuary` Wordmark:** elevated the splash title into a luminous italic **Cormorant Garamond** gradient lockup (`Shiori` / `FOCUS SANCTUARY` / `— 静かな書斎 —`), paired with a matching `Shiori / SANCTUARY` crest in the top header bar.
 - **Fast In-App Quick Patch:** installs right inside `v2.5.x` in seconds without downloading a new `.exe`!
 
 ### Download

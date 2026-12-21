@@ -277,20 +277,12 @@
 
   // ---------------------------------------------------------------- boot
   state.sceneIdx = Math.max(0, scenes.findIndex((s) => s.id === storage.getSceneId()));
-  creative.init($("creative-canvas"), $("pixel-overlay"));
-  $("creative-mode-label").textContent = creative.getMode().toUpperCase();
-  settings.applyPowerAndVisuals();
-  renderGallery();
-  applyScene(state.sceneIdx);
-  motion.initAll();
-  const startRoom = settings.getStartRoom();
-  if (startRoom && startRoom !== "sanctuary" && document.getElementById(`view-${startRoom}`)) {
-    switchView(startRoom);
-  } else {
-    bus.emit("view:change", "sanctuary");
-  }
+  const curScene = scenes[state.sceneIdx];
+  const nextScene = scenes[(state.sceneIdx + 1) % scenes.length];
+  const prevScene = scenes[(state.sceneIdx - 1 + scenes.length) % scenes.length];
 
-  // Shoji Book-Spread + 3 Hanging Bookmarks startup splash (preloads fonts, artworks & music)
+  // Launch the Shoji Book-Spread splash immediately before heavy room setup so
+  // the 3 hanging bookmarks start baking on frame 0 with zero sanctuary flash!
   if (storage.getPrefs().bootSplash !== false && window.ShioriBoot?.run) {
     const preDecode = (src) => new Promise((resolve) => {
       if (!src) { resolve(); return; }
@@ -300,10 +292,6 @@
       img.onerror = resolve;
       img.src = src;
     });
-    const curScene = scenes[state.sceneIdx];
-    const nextScene = scenes[(state.sceneIdx + 1) % scenes.length];
-    const prevScene = scenes[(state.sceneIdx - 1 + scenes.length) % scenes.length];
-
     window.ShioriBoot.run({
       tasks: [
         { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
@@ -318,5 +306,19 @@
         });
       },
     });
+  }
+
+  creative.init($("creative-canvas"), $("pixel-overlay"));
+  if (window.ShioriBoot?.isOpen?.()) creative.setPaused(true);
+  $("creative-mode-label").textContent = creative.getMode().toUpperCase();
+  settings.applyPowerAndVisuals();
+  renderGallery();
+  applyScene(state.sceneIdx);
+  motion.initAll();
+  const startRoom = settings.getStartRoom();
+  if (startRoom && startRoom !== "sanctuary" && document.getElementById(`view-${startRoom}`)) {
+    switchView(startRoom);
+  } else {
+    bus.emit("view:change", "sanctuary");
   }
 })();

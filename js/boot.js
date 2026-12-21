@@ -455,10 +455,10 @@ window.ShioriBoot = (() => {
     const fill = $("boot-page-fill");
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, Math.round(displayPct)))}%`;
 
-    // Part the twin shoji doors once preloaded & crystallized!
+    // Part the twin shoji doors after a serene linger beat once preloaded & crystallized!
     if (bootReady && displayPct >= 98.5 && !parting) {
       if (!readyAt) readyAt = now;
-      if (now - readyAt > 460) partDoors();
+      if (now - readyAt > 1250) partDoors();
     }
   }
 
@@ -542,12 +542,12 @@ window.ShioriBoot = (() => {
 
     const totalTasks = Math.max(1, tasks.length + 1);
     let completed = 0;
-    const minChoreo = new Promise((r) => setTimeout(r, 1900));
+    const minChoreo = new Promise((r) => setTimeout(r, 2800));
 
     paceTimer = setInterval(() => {
       if (!active || seq !== runSeq) { clearInterval(paceTimer); paceTimer = null; return; }
       const elapsedMs = performance.now() - startTime;
-      const timePct = Math.min(93, 10 + (elapsedMs / 1850) * 83);
+      const timePct = Math.min(93, 10 + (elapsedMs / 2700) * 83);
       const taskPct = 15 + (completed / totalTasks) * 82;
       targetPct = Math.max(targetPct, Math.min(96, Math.min(timePct, taskPct + 25)));
     }, 55);
@@ -588,6 +588,30 @@ window.ShioriBoot = (() => {
       partDoors();
     }
   }, true);
+
+  // Synchronously pre-apply active mode palette (or hide if splash is disabled)
+  // before Electron's first paint so the Sanctuary never flashes behind the doors!
+  if (overlay) {
+    const splashEnabled = storage?.getPrefs?.()?.bootSplash !== false;
+    if (!splashEnabled) {
+      overlay.classList.add("hidden");
+    } else {
+      activeTheme = resolveActiveSceneTheme();
+      overlay.style.setProperty("--boot-accent", activeTheme.accent);
+      overlay.style.setProperty("--boot-accent2", activeTheme.accent2);
+      overlay.style.setProperty("--boot-bg", activeTheme.bg);
+      overlay.style.setProperty("--boot-font", activeTheme.fontDisplay);
+      const greet = greetingForHour(new Date().getHours());
+      if ($("boot-greeting")) $("boot-greeting").textContent = activeTheme.title ? `${greet} · ${activeTheme.title}` : greet;
+      if ($("boot-whisper")) $("boot-whisper").textContent = buildStatsWhisper();
+      if (lCtx && leftCanvas) {
+        sizeCanvases();
+        const lr = leftCanvas.parentElement.getBoundingClientRect();
+        lCtx.fillStyle = activeTheme.bg;
+        lCtx.fillRect(0, 0, Math.round(lr.width), Math.round(lr.height));
+      }
+    }
+  }
 
   return {
     run,
