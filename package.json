@@ -1,6 +1,6 @@
 {
   "name": "shiori-focus-sanctuary",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "minShellVersion": "2.5.0",
   "description": "Shiori — A serene deep-focus sanctuary with procedural ambient soundscapes, curated visual atmospheres, breathing resets, and reflective study journaling.",
   "main": "main.js",

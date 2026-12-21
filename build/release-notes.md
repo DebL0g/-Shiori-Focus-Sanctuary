@@ -1,9 +1,9 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.5.1
-- **Calm Shiori-styled Updating Cutscene:** refined the updating cutscene to match Shiori's warm night-washi and pixel-art identity — softer colored ASCII veil over a dreamy under-painting, swaying pixel-art corner blossoms, drifting pixel sakura petals, serene serif HUD, and a gentle sunlit reveal into full-HD artwork.
-- **Next Artwork fix:** prevents rapid clicks from letting an earlier portrait overwrite a newly selected one.
-- **Fast In-App Quick Patch:** installs directly inside `v2.5.0` in seconds without needing a new `.exe` installer!
+### What's new in 2.5.2
+- **Calm Pixel + ASCII Startup Preload Splash:** opening Shiori now greets you with a rotating anime portrait (from the 6 curated cutscene artworks) that smoothly crystallizes from HD **into** high-render colored ASCII framed by swaying pixel-art corner vines, blossoms, and drifting pixel petals + kanji — while preloading fonts, adjacent artworks, pixel accents, and your local music folder underneath.
+- **Instant skip & Settings control:** click anywhere or press `Esc`/`Space` to enter immediately, or toggle/preview it anytime in **Settings → Appearance → Startup sanctuary splash**.
+- **Fast In-App Quick Patch:** installs right inside `v2.5.x` in seconds without downloading a new `.exe`!
 
 ### Download
 - **Windows:** the `Shiori-Setup-….exe` file. Windows may say *"Windows protected your PC"* because the app isn't code-signed. Click **More info → Run anyway**.
