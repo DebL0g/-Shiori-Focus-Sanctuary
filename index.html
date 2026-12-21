@@ -702,7 +702,7 @@
           <div class="settings-brand-mark" aria-hidden="true">栞</div>
           <div class="settings-brand-text">
             <h2 id="settings-title">Settings</h2>
-            <span class="settings-ver-pill" id="set-current-ver">v2.5.1</span>
+            <span class="settings-ver-pill" id="set-current-ver">v2.5.2</span>
           </div>
         </div>
 
@@ -870,6 +870,13 @@
                 <div class="set-seg" id="set-clock-fmt">
                   <button type="button" data-val="24h" class="active">24-hour</button>
                   <button type="button" data-val="12h">12-hour</button>
+                </div>
+              </div>
+              <div class="set-row" data-search="startup splash loading screen boot ascii animation preload">
+                <div class="set-row-info"><strong>Startup sanctuary splash</strong><small>Calm pixel + ASCII welcome while preloading fonts, artwork, and local music (click or Esc to skip)</small></div>
+                <div class="set-btn-row">
+                  <button type="button" class="btn-outline" id="set-preview-boot-btn">Preview</button>
+                  <button type="button" class="set-switch active" id="set-boot-splash" aria-pressed="true"></button>
                 </div>
               </div>
             </div>
@@ -1187,6 +1194,23 @@
         <span class="cutscene-stage-tag" id="cutscene-stage-tag">CONNECTING</span>
         <span class="cutscene-metrics" id="cutscene-metrics">Connecting to GitHub Releases…</span>
         <span class="cutscene-flavor" id="cutscene-flavor">Folding fresh shoji panels…</span>
+      </div>
+    </div>
+
+    <!-- Minimal serene HUD used during Startup Preload Splash -->
+    <div class="cutscene-boot-hud">
+      <div class="boot-hud-top">
+        <img class="cutscene-mascot boot-mascot" src="assets/cutscene/heartmush.gif" alt="" aria-hidden="true">
+        <div class="boot-title-group">
+          <span class="boot-brand">栞 Shiori</span>
+          <span class="boot-art-label" id="boot-art-label">Midnight Lenses · @pahoejoe</span>
+        </div>
+        <code class="boot-dots" id="boot-dots">◆◆◆·········</code>
+      </div>
+      <div class="boot-bar-track"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
+      <div class="boot-hud-foot">
+        <span class="boot-status" id="boot-status">Opening your sanctuary…</span>
+        <span class="boot-skip-hint">Click or Esc to enter</span>
       </div>
     </div>
   </div>

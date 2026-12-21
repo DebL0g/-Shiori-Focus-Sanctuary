@@ -19,7 +19,7 @@ window.ShioriSettings = (() => {
 
   let activeTab = "timer";
   let onBattery = false;
-  let appInfo = { version: "2.5.1", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
+  let appInfo = { version: "2.5.2", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
   let desktopSettings = { closeToTray: false, launchAtLogin: false };
   let appPaths = null;
   let latestUpdate = null;
@@ -208,6 +208,7 @@ window.ShioriSettings = (() => {
     setSegActive("set-art-mode", creative.getMode());
     setToggle("set-show-wraps", p.showWraps !== false);
     setToggle("set-glass-blur", p.glassBlur !== false);
+    setToggle("set-boot-splash", p.bootSplash !== false);
     setSegActive("set-clock-fmt", p.clockFormat === "12h" ? "12h" : "24h");
 
     // Zen Mode
@@ -501,6 +502,17 @@ window.ShioriSettings = (() => {
   bindSeg("set-clock-fmt", (val) => {
     storage.setPref("clockFormat", val === "12h" ? "12h" : "24h");
     bus.emit("prefs:clock");
+  });
+  bindToggle("set-boot-splash", (v) => storage.setPref("bootSplash", v));
+  $("set-preview-boot-btn")?.addEventListener("click", () => {
+    close();
+    window.ShioriCutscene?.runBootSplash({
+      tasks: [
+        { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
+        { label: "Unrolling artwork…", run: () => new Promise((r) => setTimeout(r, 350)) },
+        { label: "Arranging pixel accents…", run: () => new Promise((r) => setTimeout(r, 650)) },
+      ],
+    });
   });
 
   // Zen Mode

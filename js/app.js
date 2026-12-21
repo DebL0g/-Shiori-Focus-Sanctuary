@@ -289,4 +289,34 @@
   } else {
     bus.emit("view:change", "sanctuary");
   }
+
+  // Calm pixel + ASCII startup splash that preloads fonts, artworks & music
+  if (storage.getPrefs().bootSplash !== false && window.ShioriCutscene?.runBootSplash) {
+    const preDecode = (src) => new Promise((resolve) => {
+      if (!src) { resolve(); return; }
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => (img.decode ? img.decode().catch(() => {}).finally(resolve) : resolve());
+      img.onerror = resolve;
+      img.src = src;
+    });
+    const curScene = scenes[state.sceneIdx];
+    const nextScene = scenes[(state.sceneIdx + 1) % scenes.length];
+    const prevScene = scenes[(state.sceneIdx - 1 + scenes.length) % scenes.length];
+
+    window.ShioriCutscene.runBootSplash({
+      tasks: [
+        { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
+        { label: "Unrolling artwork…", run: () => Promise.all([preDecode(curScene?.image), preDecode(nextScene?.image), preDecode(prevScene?.image)]) },
+        { label: "Warming local soundscape…", run: () => native?.getMusicFolder?.() },
+        { label: "Arranging pixel accents…", run: () => new Promise((r) => requestAnimationFrame(() => { motion.refreshGlides(); creative.refreshPanels(); r(); })) },
+      ],
+      onDone: () => {
+        requestAnimationFrame(() => {
+          motion.refreshGlides();
+          creative.refreshPanels();
+        });
+      },
+    });
+  }
 })();
