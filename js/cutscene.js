@@ -6,25 +6,46 @@ window.ShioriCutscene = (() => {
   const { $, toast, native } = window.Shiori;
 
   const ARTWORKS = [
-    { src: "assets/cutscene/pahoejoe-glasses.jpg", title: "Midnight Lenses", credit: "@pahoejoe", accent: "#78d8ff", accent2: "#ff9cc4" },
-    { src: "assets/cutscene/cyan-singer.jpg", title: "Electric Resonance", credit: "Resonance", accent: "#58e8e0", accent2: "#99a6ff" },
-    { src: "assets/cutscene/ink-hair.jpg", title: "Ink & Cream", credit: "Sumi Breeze", accent: "#f6d892", accent2: "#f28ca8" },
-    { src: "assets/cutscene/daisies-eyes.jpg", title: "Daisy Ribbon", credit: "@8lensrc", accent: "#7ce4d8", accent2: "#ffd878" },
-    { src: "assets/cutscene/white-lilies.jpg", title: "Halo & Lilies", credit: "Sanctuary Lily", accent: "#6ee2dc", accent2: "#f5e7d2" },
-    { src: "assets/cutscene/plum-snow.jpg", title: "Plum Blossom in Snow", credit: "Winter Plum", accent: "#ff7e98", accent2: "#cfe4ff" },
+    { src: "assets/cutscene/pahoejoe-glasses.jpg", title: "Midnight Lenses", credit: "@pahoejoe", accent: "#a8cde4", accent2: "#e8b4c4" },
+    { src: "assets/cutscene/cyan-singer.jpg", title: "Quiet Resonance", credit: "Resonance", accent: "#8cc8c8", accent2: "#b4bce6" },
+    { src: "assets/cutscene/ink-hair.jpg", title: "Ink & Cream", credit: "Sumi Breeze", accent: "#e8cfa0", accent2: "#df9eb2" },
+    { src: "assets/cutscene/daisies-eyes.jpg", title: "Daisy Ribbon", credit: "@8lensrc", accent: "#98cfc8", accent2: "#ebd094" },
+    { src: "assets/cutscene/white-lilies.jpg", title: "Halo & Lilies", credit: "Sanctuary Lily", accent: "#96ccc8", accent2: "#ece0cc" },
+    { src: "assets/cutscene/plum-snow.jpg", title: "Plum Blossom in Snow", credit: "Winter Plum", accent: "#e49aa8", accent2: "#cddaf0" },
   ];
 
   const FLAVOR_LINES = [
     "Folding fresh shoji panels…",
     "Tuning the rain & wind chimes…",
-    "Polishing 60fps pixel-art sprites…",
     "Steeping sencha for the new release…",
-    "Arranging study decks on the desk…",
+    "Brushing dust off the study desk…",
+    "Arranging quiet bookmarks…",
     "Sealing the sanctuary scroll…",
   ];
 
-  const RAMP = " .·':;-=+*xX#%@";
-  const KANA = "栞桜音静光響夢律花詩蒼霧星月風雪";
+  // Delicate, calm glyph ramp (softer than harsh dense hacker symbols)
+  const RAMP = "  .·:∘;=+*#";
+  const KANA = "栞桜静光花詩霧月風雪";
+
+  // Tiny baked pixel sakura petal & blossom sprites for calm Shiori atmosphere
+  const PETAL_MAT = ["..11...", ".1221..", "12221..", ".121...", "..1...."];
+  const SPARK_MAT = ["..2..", ".212.", "21312", ".212.", "..2.."];
+  function bakeTinySprite(mat, pal, px) {
+    const off = document.createElement("canvas");
+    off.width = mat[0].length * px;
+    off.height = mat.length * px;
+    const c = off.getContext("2d");
+    for (let r = 0; r < mat.length; r++) {
+      for (let k = 0; k < mat[r].length; k++) {
+        const ch = mat[r][k];
+        if (ch !== "." && pal[ch]) {
+          c.fillStyle = pal[ch];
+          c.fillRect(k * px, r * px, px, px);
+        }
+      }
+    }
+    return off;
+  }
 
   const overlay = $("cutscene-overlay");
   const canvas = $("cutscene-canvas");
@@ -73,21 +94,18 @@ window.ShioriCutscene = (() => {
     });
   }
 
-  // Boost color vibrancy & lift shadows so dark-theme ASCII pops like OLED neon
+  // Gentle warm color balance (cozy washi ink feel instead of harsh neon)
   function enhanceRgb(r, g, b, lumNorm) {
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
     const avg = (r + g + b) / 3;
-    const satBoost = 1.32;
+    const satBoost = 1.06;
     let nr = avg + (r - avg) * satBoost;
     let ng = avg + (g - avg) * satBoost;
     let nb = avg + (b - avg) * satBoost;
-    // Gentle gamma lift so midtones glow crisply against #08070d
-    const lift = 1.08 + (1 - lumNorm) * 0.22;
-    nr = Math.min(255, Math.max(24, Math.round(nr * lift)));
-    ng = Math.min(255, Math.max(24, Math.round(ng * lift)));
-    nb = Math.min(255, Math.max(28, Math.round(nb * lift)));
-    // Keep very bright pure whites warm & crisp
-    if (max > 235 && min > 215) return `rgb(${Math.min(255, nr)},${Math.min(255, ng)},${Math.min(255, nb)})`;
+    // Soft warm paper tint in highlights
+    const lift = 1.02 + (1 - lumNorm) * 0.14;
+    nr = Math.min(248, Math.max(30, Math.round(nr * lift + 4)));
+    ng = Math.min(244, Math.max(28, Math.round(ng * lift + 2)));
+    nb = Math.min(240, Math.max(32, Math.round(nb * lift)));
     return `rgb(${nr},${ng},${nb})`;
   }
 
@@ -147,25 +165,26 @@ window.ShioriCutscene = (() => {
     for (let b = 255; b >= 0; b--) { acc += hist[b]; if (acc >= total * 0.02) { hi = b; break; } }
     const span = Math.max(40, hi - lo);
 
-    // Render full colored ASCII onto crisp HiDPI offscreen canvas
+    // Render soft ink-colored ASCII onto crisp HiDPI offscreen canvas
     const off = document.createElement("canvas");
     off.width = Math.ceil(finalW * dpr);
     off.height = Math.ceil(finalH * dpr);
     const octx = off.getContext("2d");
     octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    octx.fillStyle = "#08070d";
+    octx.fillStyle = "#121018";
     octx.fillRect(0, 0, finalW, finalH);
 
-    // Soft under-glow copy of the portrait (gives depth & rich color bloom between glyphs)
+    // Dreamy under-painting wash so the artwork reads gently beneath the ASCII veil
     octx.save();
-    octx.globalAlpha = 0.19;
-    octx.filter = "blur(6px) saturate(1.3)";
+    octx.globalAlpha = 0.36;
+    octx.filter = "blur(3px) saturate(1.05)";
     octx.drawImage(img, 0, 0, finalW, finalH);
     octx.restore();
 
     octx.font = fontStr;
     octx.textAlign = "center";
     octx.textBaseline = "middle";
+    octx.globalAlpha = 0.88;
 
     const highlights = [];
     const rampLen = RAMP.length - 1;
@@ -178,7 +197,7 @@ window.ShioriCutscene = (() => {
         const r = pix[p], g = pix[p + 1], b = pix[p + 2];
         const norm = Math.max(0, Math.min(1, (lum[idx] - lo) / span));
 
-        // 3x3 Sobel edge detector for crisp anime lineart (eyelashes, glasses, hair)
+        // Gentle Sobel edge detector for clean anime contours (higher threshold = calmer texture)
         let ch;
         let isEdge = false;
         if (x > 0 && x < cols - 1 && y > 0 && y < rows - 1) {
@@ -188,10 +207,9 @@ window.ShioriCutscene = (() => {
           const gx = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
           const gy = (bl + 2 * bc + br) - (tl + 2 * tc + tr);
           const mag = Math.hypot(gx, gy);
-          if (mag > 115) {
+          if (mag > 150) {
             isEdge = true;
             const ang = (Math.atan2(gy, gx) * 180 / Math.PI + 180) % 180;
-            // Edge orientation perpendicular to gradient
             if (ang < 22.5 || ang >= 157.5) ch = "|";
             else if (ang < 67.5) ch = "/";
             else if (ang < 112.5) ch = "-";
@@ -200,7 +218,7 @@ window.ShioriCutscene = (() => {
         }
 
         if (!isEdge) {
-          if (norm < 0.045) continue; // deep pure black stays clean dark background
+          if (norm < 0.06) continue;
           ch = RAMP[Math.min(rampLen, Math.max(1, Math.round(norm * rampLen)))];
         }
 
@@ -208,21 +226,23 @@ window.ShioriCutscene = (() => {
         const px = x * cellW + cellW * 0.5;
         octx.fillText(ch, px, py);
 
-        // Remember bright/high-contrast sparkle spots (eyes, specular highlights)
-        if ((norm > 0.72 || isEdge) && ((x * 31 + y * 17) % 53 === 0)) {
+        if ((norm > 0.78 || isEdge) && ((x * 31 + y * 17) % 89 === 0)) {
           highlights.push({ x: px, y: py, color: enhanceRgb(r, g, b, 1), phase: (x * 0.3 + y * 0.5) });
         }
       }
     }
+    octx.globalAlpha = 1;
 
-    // Staggered column rain delays (organic wave across portrait)
+    // Gentle staggered column drift delays
     const colOffsets = new Float32Array(cols);
     for (let x = 0; x < cols; x++) {
       const centerDist = Math.abs(x / cols - 0.5) * 2;
       colOffsets[x] = centerDist * 0.35 + ((Math.sin(x * 12.9898) * 43758.5453) % 1 + 1) % 1 * 0.45;
     }
 
-    return { img, asciiCanvas: off, w: finalW, h: finalH, cols, rows, cellW, cellH, colOffsets, highlights, art };
+    const petalSprite = bakeTinySprite(PETAL_MAT, { 1: art.accent2, 2: "#fff0f4" }, 2);
+    const sparkSprite = bakeTinySprite(SPARK_MAT, { 1: art.accent, 2: "#f6ecd8", 3: "#ffffff" }, 2);
+    return { img, asciiCanvas: off, w: finalW, h: finalH, cols, rows, cellW, cellH, colOffsets, highlights, art, petalSprite, sparkSprite };
   }
 
   function resetParticles(w, h) {
@@ -241,7 +261,9 @@ window.ShioriCutscene = (() => {
     }
   }
 
+  let loadSeq = 0;
   async function loadArtwork(idx) {
+    const seq = ++loadSeq;
     artIdx = (idx + ARTWORKS.length) % ARTWORKS.length;
     const art = ARTWORKS[artIdx];
     overlay.style.setProperty("--cs-accent", art.accent);
@@ -249,7 +271,7 @@ window.ShioriCutscene = (() => {
     $("cutscene-art-label").textContent = `${art.title} · ${art.credit}`;
     try {
       const img = await loadImg(art.src);
-      if (!active) return;
+      if (!active || seq !== loadSeq) return;
       baked = bakeAscii(img, art, window.innerWidth, window.innerHeight);
     } catch {}
   }
@@ -267,31 +289,42 @@ window.ShioriCutscene = (() => {
 
   function updateHud() {
     const pct = Math.max(0, Math.min(100, Math.round(displayPct)));
-    const barSlots = 22;
+    const barSlots = 16;
     const filled = Math.round((pct / 100) * barSlots);
-    const asciiBar = `[${"█".repeat(filled)}${"░".repeat(barSlots - filled)}]`;
+    const asciiBar = `${"●".repeat(filled)}${"·".repeat(barSlots - filled)}`;
 
     $("cutscene-ver-badge").textContent = versionTo ? `v${versionFrom} → v${versionTo}` : `v${versionFrom || "2.5.0"}`;
-    $("cutscene-mode-pill").textContent = previewMode ? "PREVIEW" : modeLabel;
+    $("cutscene-mode-pill").textContent = previewMode ? "Preview" : (modeLabel === "HOT PATCH" ? "Quick Patch" : "Upgrade");
     $("cutscene-bar-ascii").textContent = asciiBar;
     $("cutscene-pct").textContent = `${pct}%`;
     $("cutscene-bar-fill").style.width = `${pct}%`;
 
     const stageLabel =
-      stage === "connecting" ? "CONNECTING"
-      : stage === "downloading" ? "DOWNLOADING"
-      : stage === "verifying" ? "VERIFYING SEAL"
-      : stage === "installing" ? "INSTALLING"
-      : stage === "ready" ? "COMPLETE"
-      : "ERROR";
+      stage === "connecting" ? "Connecting"
+      : stage === "downloading" ? "Downloading"
+      : stage === "verifying" ? "Verifying"
+      : stage === "installing" ? "Preparing"
+      : stage === "ready" ? "Ready"
+      : "Paused";
     $("cutscene-stage-tag").textContent = stageLabel;
     $("cutscene-metrics").textContent = errorText || metricsText;
     $("cutscene-flavor").textContent = stage === "ready"
-      ? (previewMode ? "Preview complete — press Next Artwork to explore all 6 cutscenes!" : `Sanctuary updated to v${versionTo} — entering…`)
+      ? (previewMode ? "Preview complete — press Space or Next Artwork to explore" : `Welcome to v${versionTo}…`)
       : FLAVOR_LINES[flavorIdx % FLAVOR_LINES.length];
 
     $("cutscene-close-btn").classList.toggle("hidden", !previewMode && stage !== "error" && stage !== "ready");
     $("cutscene-stamp").classList.toggle("visible", stage === "ready" && displayPct >= 99);
+  }
+
+  function drawPixelCornerBlossom(c, x, y, col1, col2) {
+    const P = 3;
+    c.fillStyle = col1;
+    c.fillRect(x - P, y - P * 2, P * 2, P);
+    c.fillRect(x - P * 2, y - P, P, P * 2);
+    c.fillRect(x + P, y - P, P, P * 2);
+    c.fillRect(x - P, y + P, P * 2, P);
+    c.fillStyle = col2;
+    c.fillRect(x - P, y - P, P * 2, P * 2);
   }
 
   function renderFrame(now) {
@@ -302,50 +335,51 @@ window.ShioriCutscene = (() => {
     lastNow = now;
     const elapsed = (now - startTime) / 1000;
 
-    // Smoothly chase targetPct so progress bar & morph beam glide like butter
+    // Calm, gentle interpolation
     const diff = targetPct - displayPct;
-    if (Math.abs(diff) < 0.08) displayPct = targetPct;
-    else displayPct += diff * Math.min(1, dt * 0.0085);
+    if (Math.abs(diff) < 0.06) displayPct = targetPct;
+    else displayPct += diff * Math.min(1, dt * 0.0065);
 
-    if (now - lastFlavorSwap > 2200) {
+    if (now - lastFlavorSwap > 2800) {
       lastFlavorSwap = now;
       flavorIdx = (flavorIdx + 1) % FLAVOR_LINES.length;
     }
 
     const w = window.innerWidth;
     const h = window.innerHeight;
-    ctx.fillStyle = "#08070d";
+    // Warm Shiori night washi background (instead of stark cyberpunk black)
+    ctx.fillStyle = "#121018";
     ctx.fillRect(0, 0, w, h);
 
     if (baked) {
       const cx = Math.round((w - baked.w) / 2);
-      const cy = Math.round((h - 148 - baked.h) / 2) + 12 + Math.sin(elapsed * 1.15) * 3.5;
+      const cy = Math.round((h - 148 - baked.h) / 2) + 12 + Math.sin(elapsed * 0.75) * 2.5;
 
-      // Ambient background aura behind frame
-      const grad = ctx.createRadialGradient(w / 2, cy + baked.h * 0.5, 40, w / 2, cy + baked.h * 0.5, Math.max(baked.w, baked.h) * 0.72);
-      grad.addColorStop(0, `${baked.art.accent}24`);
-      grad.addColorStop(0.55, `${baked.art.accent2}0d`);
-      grad.addColorStop(1, "rgba(8,7,13,0)");
+      // Soft ambient washi glow behind the framed portrait
+      const grad = ctx.createRadialGradient(w / 2, cy + baked.h * 0.5, 40, w / 2, cy + baked.h * 0.5, Math.max(baked.w, baked.h) * 0.78);
+      grad.addColorStop(0, `${baked.art.accent}22`);
+      grad.addColorStop(0.55, `${baked.art.accent2}10`);
+      grad.addColorStop(1, "rgba(18,16,24,0)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle frame corner brackets (terminal cinema bezel)
+      // Calm shoji frame border + pixel-art corner blossoms
       ctx.save();
-      ctx.strokeStyle = `${baked.art.accent}66`;
-      ctx.lineWidth = 1.5;
-      const pad = 10, br = 18;
-      const x0 = cx - pad, y0 = cy - pad, x1 = cx + baked.w + pad, y1 = cy + baked.h + pad;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0 + br); ctx.lineTo(x0, y0); ctx.lineTo(x0 + br, y0);
-      ctx.moveTo(x1 - br, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + br);
-      ctx.moveTo(x0, y1 - br); ctx.lineTo(x0, y1); ctx.lineTo(x0 + br, y1);
-      ctx.moveTo(x1 - br, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - br);
-      ctx.stroke();
+      const pad = 10;
+      const x0 = cx - pad, y0 = cy - pad, fw = baked.w + pad * 2, fh = baked.h + pad * 2;
+      ctx.strokeStyle = "rgba(246, 232, 206, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + 0.5, y0 + 0.5, fw - 1, fh - 1);
+      ctx.strokeStyle = `${baked.art.accent}44`;
+      ctx.strokeRect(x0 - 4.5, y0 - 4.5, fw + 9, fh + 9);
+      const sway = Math.round(Math.sin(elapsed * 1.1) * 1.5);
+      drawPixelCornerBlossom(ctx, x0 - 4, y0 - 4 + sway, baked.art.accent2, "#fff5e6");
+      drawPixelCornerBlossom(ctx, x0 + fw + 4, y0 + fh + 4 - sway, baked.art.accent, "#fff5e6");
       ctx.restore();
 
-      // Stage 1: Materialization rain (first 1.4s or displayPct 0->22%)
-      const rainProgress = Math.min(1, Math.max(elapsed / 1.45, displayPct / 22));
-      // Stage 3: Golden scanline ASCII -> Full-HD morph (displayPct 80% -> 100%)
+      // Stage 1: Gentle drifting ink reveal (first 1.8s)
+      const rainProgress = Math.min(1, Math.max(elapsed / 1.8, displayPct / 22));
+      // Stage 3: Soft warm light veil morphing ASCII -> Full-HD artwork (80% -> 100%)
       const revealFrac = Math.max(0, Math.min(1, (displayPct - 80) / 19));
 
       ctx.save();
@@ -354,8 +388,7 @@ window.ShioriCutscene = (() => {
       ctx.clip();
 
       if (rainProgress < 0.999) {
-        // Draw each column cascading downward with glowing leading katakana sparks
-        ctx.font = `600 ${Math.max(8, baked.cellH)}px "Cascadia Code", Consolas, monospace`;
+        ctx.font = `500 ${Math.max(8, baked.cellH)}px "Cascadia Code", Consolas, monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         const dprScale = baked.asciiCanvas.width / baked.w;
@@ -368,44 +401,37 @@ window.ShioriCutscene = (() => {
           const sh = Math.ceil(visH * dprScale);
           ctx.drawImage(baked.asciiCanvas, sx, 0, sw, sh, cx + c * baked.cellW, cy, baked.cellW + 0.5, visH);
 
-          if (localP < 0.98 && (c & 1) === 0) {
+          if (localP < 0.96 && (c % 3) === 0) {
             const headY = cy + visH;
-            const kch = KANA[(c + Math.floor(elapsed * 18)) % KANA.length];
-            ctx.fillStyle = c % 4 === 0 ? "#ffffff" : baked.art.accent;
+            const kch = KANA[(c + Math.floor(elapsed * 8)) % KANA.length];
+            ctx.globalAlpha = 0.72;
+            ctx.fillStyle = c % 6 === 0 ? "#f6ecd8" : baked.art.accent2;
             ctx.fillText(kch, cx + c * baked.cellW + baked.cellW * 0.5, headY);
+            ctx.globalAlpha = 1;
           }
         }
       } else {
-        // Full high-render ASCII portrait
+        // Soft high-render colored ASCII portrait
         ctx.drawImage(baked.asciiCanvas, cx, cy, baked.w, baked.h);
 
-        // Living phosphor highlight sparkles over eyes/edges
+        // Gentle breathing highlights (much calmer than rapid sparkle)
         if (revealFrac < 0.95) {
-          ctx.font = `700 ${Math.max(9, baked.cellH + 1)}px "Cascadia Code", Consolas, monospace`;
+          ctx.font = `500 ${Math.max(8, baked.cellH)}px "Cascadia Code", Consolas, monospace`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           for (let i = 0; i < baked.highlights.length; i++) {
             const hl = baked.highlights[i];
-            const pulse = Math.sin(elapsed * 2.8 + hl.phase);
-            if (pulse > 0.65) {
-              ctx.globalAlpha = (pulse - 0.65) * 2.2 * (1 - revealFrac);
-              ctx.fillStyle = "#ffffff";
-              ctx.fillText("✦", cx + hl.x, cy + hl.y);
+            const pulse = Math.sin(elapsed * 1.4 + hl.phase);
+            if (pulse > 0.72) {
+              ctx.globalAlpha = (pulse - 0.72) * 1.6 * (1 - revealFrac);
+              ctx.fillStyle = "#fff6e5";
+              ctx.fillText("·", cx + hl.x, cy + hl.y);
             }
           }
           ctx.globalAlpha = 1;
-
-          // Subtle travelling phosphor scan shimmer during download
-          const scanY = cy + ((elapsed * 115) % (baked.h + 80)) - 40;
-          const sGrad = ctx.createLinearGradient(0, scanY - 26, 0, scanY + 26);
-          sGrad.addColorStop(0, "rgba(255,255,255,0)");
-          sGrad.addColorStop(0.5, `${baked.art.accent}1f`);
-          sGrad.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = sGrad;
-          ctx.fillRect(cx, scanY - 26, baked.w, 52);
         }
 
-        // Stage 3: Golden Scanline Morph -> Full-HD Anime Artwork!
+        // Stage 3: Warm sunlight veil lifting ASCII -> Full-HD Artwork
         if (revealFrac > 0.001) {
           const beamY = cy + Math.round(baked.h * revealFrac);
           ctx.save();
@@ -416,57 +442,43 @@ window.ShioriCutscene = (() => {
           ctx.restore();
 
           if (revealFrac < 0.995) {
-            // Glowing golden beam + trailing katakana sparks
-            const bGrad = ctx.createLinearGradient(0, beamY - 24, 0, beamY + 24);
-            bGrad.addColorStop(0, "rgba(255, 224, 140, 0)");
-            bGrad.addColorStop(0.46, `${baked.art.accent2}88`);
-            bGrad.addColorStop(0.5, "#fff8dc");
-            bGrad.addColorStop(0.54, `${baked.art.accent}88`);
-            bGrad.addColorStop(1, "rgba(255, 224, 140, 0)");
+            const bGrad = ctx.createLinearGradient(0, beamY - 28, 0, beamY + 28);
+            bGrad.addColorStop(0, "rgba(246, 232, 206, 0)");
+            bGrad.addColorStop(0.45, `${baked.art.accent2}55`);
+            bGrad.addColorStop(0.5, "rgba(255, 245, 224, 0.82)");
+            bGrad.addColorStop(0.55, `${baked.art.accent}44`);
+            bGrad.addColorStop(1, "rgba(246, 232, 206, 0)");
             ctx.fillStyle = bGrad;
-            ctx.fillRect(cx, beamY - 24, baked.w, 48);
-
-            ctx.font = `700 10px "Cascadia Code", Consolas, monospace`;
-            ctx.fillStyle = "#fff8dc";
-            for (let k = 0; k < 12; k++) {
-              const sx = cx + ((k * 97 + Math.floor(elapsed * 260)) % baked.w);
-              const kch = KANA[(k + Math.floor(elapsed * 24)) % KANA.length];
-              ctx.fillText(kch, sx, beamY + ((k % 3) - 1) * 7);
-            }
+            ctx.fillRect(cx, beamY - 28, baked.w, 56);
           }
         }
       }
 
-      // Soft CRT scanline texture overlay
-      ctx.fillStyle = "rgba(0, 0, 0, 0.14)";
-      for (let sy = cy; sy < cy + baked.h; sy += 3) {
-        ctx.fillRect(cx, sy, baked.w, 1);
-      }
-
-      // Soft edge vignette so portrait blends cleanly into the void
-      const vig = ctx.createRadialGradient(cx + baked.w / 2, cy + baked.h / 2, Math.min(baked.w, baked.h) * 0.36, cx + baked.w / 2, cy + baked.h / 2, Math.max(baked.w, baked.h) * 0.68);
-      vig.addColorStop(0, "rgba(8,7,13,0)");
-      vig.addColorStop(1, "rgba(8,7,13,0.48)");
+      // Soft warm edge vignette (no harsh CRT scanlines!)
+      const vig = ctx.createRadialGradient(cx + baked.w / 2, cy + baked.h / 2, Math.min(baked.w, baked.h) * 0.4, cx + baked.w / 2, cy + baked.h / 2, Math.max(baked.w, baked.h) * 0.72);
+      vig.addColorStop(0, "rgba(18,16,24,0)");
+      vig.addColorStop(1, "rgba(18,16,24,0.42)");
       ctx.fillStyle = vig;
       ctx.fillRect(cx, cy, baked.w, baked.h);
       ctx.restore();
     }
 
-    // Drifting pixel sakura / sparkles in the foreground
-    const step = dt / 16.7;
-    const acc1 = baked?.art?.accent || "#78d8ff";
-    const acc2 = baked?.art?.accent2 || "#ff9cc4";
+    // Calm pixel-art sakura petals & soft sparkles drifting gently (matches Shiori's pixel engine!)
+    const step = dt / 24;
+    ctx.imageSmoothingEnabled = false;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
-      p.x += (p.vx + Math.sin(elapsed * 1.4 + p.seed) * 0.45) * step;
-      p.y += p.vy * step;
-      if (p.y > h + 12 || p.x > w + 12) {
-        p.x = Math.random() * (w + 120) - 60;
-        p.y = -10;
+      p.x += (p.vx * 0.7 + Math.sin(elapsed * 0.9 + p.seed) * 0.35) * step;
+      p.y += p.vy * 0.65 * step;
+      if (p.y > h + 16 || p.x > w + 16) {
+        p.x = Math.random() * (w + 140) - 70;
+        p.y = -14;
       }
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.kind === "spark" ? acc1 : acc2;
-      ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+      ctx.globalAlpha = p.alpha * 0.72;
+      if (baked?.petalSprite && baked?.sparkSprite) {
+        const sp = p.kind === "spark" ? baked.sparkSprite : baked.petalSprite;
+        ctx.drawImage(sp, Math.round(p.x), Math.round(p.y));
+      }
     }
     ctx.globalAlpha = 1;
 
