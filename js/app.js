@@ -2,7 +2,7 @@
 // keyboard shortcuts, the quick menu and the tray / mini-player bridge.
 // Feature logic lives in timer.js, sound.js, zen.js, recall.js, rhythm.js, breathe.js.
 (() => {
-  const { bus, state, $, escapeHtml, toast, native, reducedMotion } = window.Shiori;
+  const { bus, state, $, escapeHtml, toast, native } = window.Shiori;
   const scenes = window.SHIORI_SCENES;
   const storage = window.ShioriStorage;
   const creative = window.ShioriCreative;
@@ -14,7 +14,6 @@
   const breathe = window.ShioriBreathe;
   const settings = window.ShioriSettings;
 
-  const shell = $("app-shell");
   const navTabs = $("nav-tabs");
   const views = document.querySelectorAll(".view");
 
@@ -35,7 +34,33 @@
   });
 
   // ---------------------------------------------------------------- navigation
+  let galleryBuilt = false;
+  let zenGalleryBuilt = false;
+  const worldsModal = $("worlds-modal");
+
+  function syncCreativePause() {
+    const blocked =
+      document.hidden ||
+      state.activeView === "garden" ||
+      anyModalOpen();
+    creative.setPaused(blocked);
+  }
+
+  function openWorldsModal() {
+    if (!galleryBuilt) renderMainGallery();
+    worldsModal?.classList.remove("hidden");
+    syncCreativePause();
+  }
+  function closeWorldsModal() {
+    worldsModal?.classList.add("hidden");
+    syncCreativePause();
+  }
+  function isWorldsOpen() {
+    return Boolean(worldsModal && !worldsModal.classList.contains("hidden"));
+  }
+
   function switchView(name) {
+    if (name === "gallery") name = "garden"; // backwards compatibility for saved startRoom
     if (zen.isActive() && name !== "sanctuary") zen.exit();
     state.activeView = name;
     navTabs.querySelectorAll(".nav-tab").forEach((b) => {
@@ -44,9 +69,10 @@
       b.setAttribute("aria-current", on ? "page" : "false");
     });
     views.forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+    syncCreativePause();
     requestAnimationFrame(() => {
       motion.refreshGlides();
-      creative.refreshPanels();
+      if (name !== "garden") creative.refreshPanels();
     });
     bus.emit("view:change", name);
   }
@@ -56,8 +82,11 @@
   });
 
   function setZen(on) {
-    if (on) { switchView("sanctuary"); zen.enter(); }
-    else zen.exit();
+    if (on) {
+      if (!zenGalleryBuilt) renderZenGallery();
+      switchView("sanctuary");
+      zen.enter();
+    } else zen.exit();
   }
   $("zen-btn").addEventListener("click", () => setZen(true));
   $("zen-exit-btn").addEventListener("click", () => setZen(false));
@@ -70,6 +99,40 @@
   const heroShell = $("hero-art-shell");
   const heroImg = $("hero-art-img");
   const backdrop = $("backdrop");
+  const blurredBackdrops = new Map();
+  let backdropSeq = 0;
+
+  // Pre-blur the active artwork once onto a tiny offscreen canvas (180x110) instead of
+  // running a live full-screen CSS filter:blur(34px) pass in Chromium's GPU compositor!
+  function setPreblurredBackdrop(scene) {
+    const seq = ++backdropSeq;
+    const cached = blurredBackdrops.get(scene.id);
+    if (cached) {
+      backdrop.style.backgroundImage = `url("${cached}")`;
+      return;
+    }
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      if (seq !== backdropSeq) return;
+      try {
+        const c = document.createElement("canvas");
+        c.width = 180;
+        c.height = 112;
+        const ctx = c.getContext("2d");
+        ctx.filter = "blur(10px) saturate(1.18) brightness(0.34)";
+        // Slight overscan (-14px) so blur never reveals dark edges
+        ctx.drawImage(img, -14, -14, 208, 140);
+        const dataUrl = c.toDataURL("image/jpeg", 0.72);
+        c.width = 1; c.height = 1;
+        blurredBackdrops.set(scene.id, dataUrl);
+        backdrop.style.backgroundImage = `url("${dataUrl}")`;
+      } catch {
+        backdrop.style.backgroundImage = `url("${scene.image}")`;
+      }
+    };
+    img.src = scene.image;
+  }
 
   function applyScene(idx) {
     state.sceneIdx = (idx + scenes.length) % scenes.length;
@@ -85,7 +148,7 @@
     root.setProperty("--font-display", s.fontDisplay || '"Shippori Mincho", Georgia, serif');
     creative.setSceneTheme(s.accent, s.accent2, s.pixelTheme);
 
-    backdrop.style.backgroundImage = `url("${s.image}")`;
+    setPreblurredBackdrop(s);
     motion.handoffImage(heroShell, heroImg, s.image, s.title);
 
     $("art-coord").textContent = s.place || s.title;
@@ -112,11 +175,12 @@
     return b;
   }
 
-  function renderGallery() {
+  // Lazy-mount Gallery & Zen thumbs on first open so 32 full-res textures aren't decoded at startup
+  function renderMainGallery() {
+    galleryBuilt = true;
     const grid = $("gallery-grid");
-    const zenGrid = $("zen-mini-gallery");
     grid.innerHTML = "";
-    zenGrid.innerHTML = "";
+    const frag = document.createDocumentFragment();
     scenes.forEach((s, idx) => {
       const card = galleryCard(s, idx, "gallery-card");
       card.innerHTML = `
@@ -127,21 +191,37 @@
           <span class="gallery-name">${escapeHtml(s.title)}</span>
           <span class="gallery-pixel">✿ ${escapeHtml(s.pixelLabel || "")}</span>
         </div>`;
-      motion.bindVelocityTilt(card, 7);
-      grid.appendChild(card);
-
-      const thumb = galleryCard(s, idx, "zen-gal-thumb");
-      thumb.innerHTML = `<img src="${s.image}" alt="" loading="lazy" decoding="async"><span>${escapeHtml(s.title)}</span>`;
-      zenGrid.appendChild(thumb);
+      frag.appendChild(card);
     });
+    grid.appendChild(frag);
   }
 
-  [$("gallery-grid"), $("zen-mini-gallery")].forEach((g) => g.addEventListener("click", (e) => {
+  function renderZenGallery() {
+    zenGalleryBuilt = true;
+    const zenGrid = $("zen-mini-gallery");
+    zenGrid.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    scenes.forEach((s, idx) => {
+      const thumb = galleryCard(s, idx, "zen-gal-thumb");
+      thumb.innerHTML = `<img src="${s.image}" alt="" loading="lazy" decoding="async"><span>${escapeHtml(s.title)}</span>`;
+      frag.appendChild(thumb);
+    });
+    zenGrid.appendChild(frag);
+  }
+
+  [$("gallery-grid"), $("zen-mini-gallery")].forEach((g) => g?.addEventListener("click", (e) => {
     const c = e.target.closest("[data-idx]");
     if (!c) return;
     applyScene(Number(c.dataset.idx));
-    if (g.id === "gallery-grid") toast(`Mode switched to ${scenes[state.sceneIdx].title}`);
+    if (g.id === "gallery-grid") {
+      closeWorldsModal();
+      toast(`Mode switched to ${scenes[state.sceneIdx].title}`);
+    }
   }));
+  $("art-index-btn")?.addEventListener("click", openWorldsModal);
+  $("garden-worlds-btn")?.addEventListener("click", openWorldsModal);
+  $("worlds-modal-close")?.addEventListener("click", closeWorldsModal);
+  worldsModal?.addEventListener("click", (e) => { if (e.target === worldsModal) closeWorldsModal(); });
   $("prev-scene-btn").addEventListener("click", () => applyScene(state.sceneIdx - 1));
   $("next-scene-btn").addEventListener("click", () => applyScene(state.sceneIdx + 1));
 
@@ -162,7 +242,8 @@
   bus.on("prefs:clock", tickClock);
   bus.on("app:enter-zen", () => setZen(true));
 
-  $("settings-btn").addEventListener("click", () => settings.open());
+  $("settings-btn").addEventListener("click", () => { settings.open(); syncCreativePause(); });
+  bus.on("modal:change", syncCreativePause);
 
   const artBtn = $("creative-mode-btn");
   function cycleArt() {
@@ -208,7 +289,7 @@
       case "next-scene": applyScene(state.sceneIdx + 1); break;
       case "zen": setZen(!zen.isActive()); break;
       case "breathe": breathe.open(); break;
-      case "mini": native ? native.openMini() : toast("Needs the desktop app"); break;
+      case "mini": if (native) native.openMini(); else toast("Needs the desktop app"); break;
       case "hide-tray": window.winControls?.hide(); break;
       case "low-power": settings.cyclePowerPreset(); break;
       case "open-settings": settings.open(); break;
@@ -228,7 +309,7 @@
 
   // ---------------------------------------------------------------- keyboard
   function anyModalOpen() {
-    return window.ShioriBoot?.isOpen?.() || window.ShioriCutscene?.isOpen?.() || window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
+    return window.ShioriBoot?.isOpen?.() || window.ShioriCutscene?.isOpen?.() || window.Shiori.isDialogOpen() || isWorldsOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
   }
 
   document.addEventListener("keydown", (e) => {
@@ -245,6 +326,7 @@
     if (e.key === "Escape") {
       if (menu.isOpen()) { menu.close(); return; }
       if (window.Shiori.isDialogOpen()) { window.Shiori.closeDialog(null); return; }
+      if (isWorldsOpen()) { closeWorldsModal(); return; }
       if (settings.isOpen()) { settings.close(); return; }
       if (timer.isReflectionOpen()) { timer.closeReflection(false); return; }
       if (breathe.isOpen()) { breathe.close(); return; }
@@ -278,8 +360,6 @@
   // ---------------------------------------------------------------- boot
   state.sceneIdx = Math.max(0, scenes.findIndex((s) => s.id === storage.getSceneId()));
   const curScene = scenes[state.sceneIdx];
-  const nextScene = scenes[(state.sceneIdx + 1) % scenes.length];
-  const prevScene = scenes[(state.sceneIdx - 1 + scenes.length) % scenes.length];
 
   // Launch the Shoji Book-Spread splash immediately before heavy room setup so
   // the 3 hanging bookmarks start baking on frame 0 with zero sanctuary flash!
@@ -295,9 +375,9 @@
     window.ShioriBoot.run({
       tasks: [
         { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
-        { label: "Unrolling artwork…", run: () => Promise.all([preDecode(curScene?.image), preDecode(nextScene?.image), preDecode(prevScene?.image)]) },
+        { label: "Unrolling artwork…", run: () => preDecode(curScene?.image) },
         { label: "Warming local soundscape…", run: () => native?.getMusicFolder?.() },
-        { label: "Arranging pixel accents…", run: () => new Promise((r) => requestAnimationFrame(() => { motion.refreshGlides(); creative.refreshPanels(); r(); })) },
+        { label: "Arranging pixel accents…", run: () => new Promise((r) => { requestAnimationFrame(() => { motion.refreshGlides(); creative.refreshPanels(); r(); }); }) },
       ],
       onDone: () => {
         requestAnimationFrame(() => {
@@ -312,7 +392,6 @@
   if (window.ShioriBoot?.isOpen?.()) creative.setPaused(true);
   $("creative-mode-label").textContent = creative.getMode().toUpperCase();
   settings.applyPowerAndVisuals();
-  renderGallery();
   applyScene(state.sceneIdx);
   motion.initAll();
   const startRoom = settings.getStartRoom();

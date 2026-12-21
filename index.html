@@ -65,7 +65,7 @@
           <button class="nav-tab active" data-view="sanctuary" aria-current="page"><span class="ws-kanji" aria-hidden="true">一</span><span>Sanctuary</span></button>
           <button class="nav-tab" data-view="soundscape"><span class="ws-kanji" aria-hidden="true">二</span><span>Sound</span></button>
           <button class="nav-tab" data-view="recall"><span class="ws-kanji" aria-hidden="true">三</span><span>Recall</span></button>
-          <button class="nav-tab" data-view="gallery"><span class="ws-kanji" aria-hidden="true">四</span><span>Gallery</span></button>
+          <button class="nav-tab" data-view="garden"><span class="ws-kanji" aria-hidden="true">四</span><span>Garden</span></button>
           <button class="nav-tab" data-view="rhythm"><span class="ws-kanji" aria-hidden="true">五</span><span>Rhythm</span></button>
         </nav>
       </div>
@@ -145,7 +145,10 @@
                   <button class="art-nav-btn" id="prev-scene-btn" title="Previous mode (←)" aria-label="Previous mode">
                     <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
                   </button>
-                  <span class="art-index" id="art-index">01/16</span>
+                  <button type="button" class="art-index-btn" id="art-index-btn" title="Browse all 16 worlds" aria-label="Browse all 16 worlds">
+                    <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    <span class="art-index" id="art-index">01/16</span>
+                  </button>
                   <button class="art-nav-btn" id="next-scene-btn" title="Next mode (→)" aria-label="Next mode">
                     <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
                   </button>
@@ -285,9 +288,10 @@
               </div>
               <div class="zen-amb-row" id="zen-amb-row" role="group" aria-label="Ambience">
                 <button class="dur-chip" data-preset="rainy-garden">Rain</button>
-                <button class="dur-chip" data-preset="midnight-desk">Study</button>
+                <button class="dur-chip" data-preset="midnight-desk">Fire</button>
+                <button class="dur-chip" data-preset="kyoto-night">Night</button>
                 <button class="dur-chip" data-preset="seaside">Sea</button>
-                <button class="dur-chip" data-preset="temple-wind">Chimes</button>
+                <button class="dur-chip" data-preset="cozy-cafe">Café</button>
                 <button class="dur-chip" data-preset="off">Off</button>
               </div>
               <div class="zen-mini-tracks" id="zen-mini-tracks"></div>
@@ -325,11 +329,31 @@
 
       <!-- VIEW 2: SOUND PARLOR -->
       <section class="view" id="view-soundscape" aria-label="Sound parlor">
-        <div class="panel-header">
+        <div class="panel-header sound-header">
           <div>
             <span class="eyebrow">Music &amp; Gentle Ambience</span>
             <h1>Sound Parlor</h1>
           </div>
+
+          <div class="sound-mode-tabs" id="sound-mode-tabs" data-glide role="tablist" aria-label="Music library views">
+            <button type="button" class="sound-tab active" data-sound-tab="packs" data-magnetic="0.18" role="tab" aria-selected="true">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              <span>Music Packs</span>
+            </button>
+            <button type="button" class="sound-tab" data-sound-tab="search" data-magnetic="0.18" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Search</span>
+            </button>
+            <button type="button" class="sound-tab" data-sound-tab="offline" data-magnetic="0.18" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Offline Packs</span>
+            </button>
+            <button type="button" class="sound-tab" data-sound-tab="ambience" data-magnetic="0.18" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              <span>Ambience</span>
+            </button>
+          </div>
+
           <div class="master-audio-bar">
             <span class="now-summary" id="active-sound-label">Quiet room</span>
             <button class="squash-switch-wrap active" id="master-mute-btn" title="All sound on / off (M)" aria-pressed="true">
@@ -358,25 +382,28 @@
                   <div class="vinyl-ring" aria-hidden="true"></div>
                 </div>
                 <div class="deck-meta-col">
-                  <h2 class="deck-title" id="deck-title">Choose a melody</h2>
-                  <p class="deck-artist" id="deck-artist">Summer piano, haruka nakamura, Miku &amp; more</p>
+                  <div class="deck-title-row">
+                    <h2 class="deck-title" id="deck-title">Choose a melody</h2>
+                    <button type="button" class="deck-fav-btn" id="deck-fav-btn" data-magnetic="0.24" title="Favorite current track" aria-label="Favorite current track">♡</button>
+                  </div>
+                  <p class="deck-artist" id="deck-artist">Curated OST packs, YouTube search &amp; offline audio</p>
                   <div class="deck-transport">
-                    <button class="ctrl-secondary" id="deck-prev-btn" data-magnetic="0.2" title="Previous" aria-label="Previous track">
+                    <button class="ctrl-secondary" id="deck-prev-btn" data-magnetic="0.22" title="Previous" aria-label="Previous track">
                       <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M19 20L9 12l10-8v16zM5 19V5"/></svg>
                     </button>
-                    <button class="ctrl-primary deck-play-btn" id="deck-play-btn" data-magnetic="0.24" aria-label="Play music">
+                    <button class="ctrl-primary deck-play-btn" id="deck-play-btn" data-magnetic="0.26" aria-label="Play music">
                       <svg viewBox="0 0 24 24" class="icon" id="deck-play-icon" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
                       <span id="deck-play-label">Play</span>
                     </button>
-                    <button class="ctrl-secondary" id="deck-next-btn" data-magnetic="0.2" title="Next (N)" aria-label="Next track">
+                    <button class="ctrl-secondary" id="deck-next-btn" data-magnetic="0.22" title="Next (N)" aria-label="Next track">
                       <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
                     </button>
                   </div>
                   <div class="deck-toggles">
-                    <button class="chip-toggle" id="deck-shuffle-btn" aria-pressed="false" title="Shuffle">
+                    <button class="chip-toggle" id="deck-shuffle-btn" data-magnetic="0.2" aria-pressed="false" title="Shuffle">
                       <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>Shuffle
                     </button>
-                    <button class="chip-toggle" id="deck-loop-btn" aria-pressed="false" title="Repeat the current track or playlist">
+                    <button class="chip-toggle" id="deck-loop-btn" data-magnetic="0.2" aria-pressed="false" title="Repeat the current track or playlist">
                       <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>Repeat
                     </button>
                   </div>
@@ -402,85 +429,146 @@
             </div>
           </div>
 
-          <!-- Library -->
+          <!-- Dynamic Library Stage (Packs / Search / Offline) -->
           <div class="shoji-panel library-card">
             <div class="panel-ribbon">
-              <span class="ribbon-ornament">✿ Library</span>
-              <span class="ribbon-meta" id="track-count">17 tracks</span>
+              <span class="ribbon-ornament" id="library-stage-title">✿ Curated Music Packs</span>
+              <span class="ribbon-meta" id="track-count">9 packs · 47 tracks</span>
             </div>
-            <div class="radio-filters" id="radio-filters" data-glide role="group" aria-label="Filter tracks">
-              <button type="button" class="dur-chip active" data-tag="All">All</button>
-              <button type="button" class="dur-chip" data-tag="Summer">Summer</button>
-              <button type="button" class="dur-chip" data-tag="Haruka">Haruka</button>
-              <button type="button" class="dur-chip" data-tag="Miku">Miku</button>
-              <button type="button" class="dur-chip" data-tag="Serene">Serene</button>
-              <button type="button" class="dur-chip" data-tag="Mine">Mine</button>
-              <button type="button" class="dur-chip" data-tag="Local">Local</button>
+
+            <!-- VIEW A: MUSIC PACKS (Visual Pack Grid + Pack Tracklist Drill-in) -->
+            <div class="sound-pane" id="sound-pane-packs">
+              <div class="pack-browser-grid" id="pack-browser-grid"></div>
+              <div class="pack-detail-view hidden" id="pack-detail-view">
+                <div class="pack-detail-bar">
+                  <button type="button" class="btn-outline small" id="pack-back-btn" data-magnetic="0.22">← All Packs</button>
+                  <div class="pack-detail-titles">
+                    <strong id="pack-detail-name">Look Back</strong>
+                    <span id="pack-detail-sub">ルックバック · haruka nakamura</span>
+                  </div>
+                  <button type="button" class="btn-accent-pill small" id="pack-play-all-btn" data-magnetic="0.24">▶ Play Pack</button>
+                </div>
+                <div class="track-list" id="pack-track-list"></div>
+              </div>
             </div>
-            <div class="local-folder-bar hidden" id="local-folder-bar">
-              <span class="local-folder-label" id="local-folder-label">No folder chosen</span>
-              <button type="button" class="btn-outline small" id="local-folder-btn">Choose folder</button>
-              <button type="button" class="btn-outline small hidden" id="local-folder-clear">Forget</button>
+
+            <!-- VIEW B: DEDICATED SEARCH (Zero tag clutter!) -->
+            <div class="sound-pane hidden" id="sound-pane-search">
+              <form class="yt-search-hero" id="yt-search-form" autocomplete="off">
+                <svg viewBox="0 0 24 24" class="icon yt-search-icon" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="yt-search-input" placeholder="Search YouTube for any song, OST, artist… or paste a link" aria-label="Search YouTube or paste a link">
+                <button type="button" class="btn-outline small hidden" id="yt-search-clear">Clear</button>
+                <button type="submit" class="btn-accent-pill small" id="yt-search-btn" data-magnetic="0.22">Search</button>
+              </form>
+              <div class="search-empty-prompts" id="search-empty-prompts">
+                <span class="search-prompt-label">Try searching for</span>
+                <div class="search-prompt-chips">
+                  <button type="button" class="search-prompt-chip" data-query="haruka nakamura look back piano">Look Back OST</button>
+                  <button type="button" class="search-prompt-chip" data-query="RADWIMPS Your Name piano">RADWIMPS · Your Name</button>
+                  <button type="button" class="search-prompt-chip" data-query="C418 Minecraft peaceful study">C418 Minecraft</button>
+                  <button type="button" class="search-prompt-chip" data-query="Kensuke Ushio A Silent Voice piano">A Silent Voice</button>
+                  <button type="button" class="search-prompt-chip" data-query="Makeine Too Many Losing Heroines piano">Makeine OST</button>
+                  <button type="button" class="search-prompt-chip" data-query="Michita Cry for me">Michita · Cry For Me</button>
+                  <button type="button" class="search-prompt-chip" data-query="Lofi Girl study beats">Lofi Girl</button>
+                </div>
+              </div>
+              <div class="track-list" id="search-track-list"></div>
             </div>
-            <div class="track-list" id="track-list"></div>
-            <form class="add-track-form" id="add-track-form" autocomplete="off">
-              <input type="text" id="custom-yt-url" placeholder="Paste a YouTube video or playlist link…" aria-label="YouTube video or playlist link" required>
-              <input type="text" id="custom-yt-title" placeholder="Title (optional)" aria-label="Title (optional)">
-              <button type="submit" class="btn-outline">Add</button>
-            </form>
-          </div>
-        </div>
 
-        <div class="ambience-head">
-          <div class="ambience-title">
-            <h3>Ambience</h3>
-            <span class="strip-label">Tap a sound to turn it on or off · slide to set its level</span>
-          </div>
-          <div class="ambience-switches">
-            <button class="squash-switch-wrap" id="follow-mode-toggle" title="Change the ambience when you switch modes" aria-pressed="true">
-              <span class="squash-label">Follows mode</span>
-              <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
-            </button>
-            <button class="squash-switch-wrap" id="ambient-toggle" title="All ambience on / off (A)" aria-pressed="false">
-              <span class="squash-label">Ambience</span>
-              <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
-            </button>
-          </div>
-        </div>
+            <!-- VIEW C: OFFLINE PACKS & MY SHIORI/MUSIC -->
+            <div class="sound-pane hidden" id="sound-pane-offline">
+              <div class="offline-folder-strip">
+                <div class="offline-folder-badge" id="local-folder-label" title="Your personal My Shiori / Music folder">
+                  <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <span>My Shiori / Music</span>
+                </div>
+                <div class="offline-folder-actions">
+                  <button type="button" class="btn-outline small" id="local-folder-open-btn" data-magnetic="0.2">Open Folder</button>
+                  <button type="button" class="btn-outline small" id="local-folder-btn" data-magnetic="0.2">Change Folder</button>
+                </div>
+              </div>
+              <div class="offline-scroll-body">
+                <div class="offline-packs-shelf" id="offline-packs-shelf"></div>
+                <div class="offline-local-head">
+                  <span>Installed Offline Tracks</span>
+                  <small id="offline-local-count">0 files</small>
+                </div>
+                <div class="track-list" id="offline-track-list"></div>
+              </div>
+            </div>
 
-        <div class="presets-row" id="sound-presets" role="group" aria-label="Ambience presets">
-          <button class="preset-card" data-preset="rainy-garden"><span class="preset-jp">雨の紫陽花</span><strong>Rainy Garden</strong></button>
-          <button class="preset-card" data-preset="midnight-desk"><span class="preset-jp">深夜の書斎</span><strong>Midnight Study</strong></button>
-          <button class="preset-card" data-preset="seaside"><span class="preset-jp">海辺の社</span><strong>Seaside Shrine</strong></button>
-          <button class="preset-card" data-preset="temple-wind"><span class="preset-jp">風鈴と風</span><strong>Evening Chimes</strong></button>
-          <button class="preset-card" data-preset="deep-cosmos"><span class="preset-jp">星屑の静寂</span><strong>Starlight Drift</strong></button>
-          <button class="preset-card" data-preset="off"><span class="preset-jp">無音</span><strong>All Off</strong></button>
-        </div>
+            <!-- VIEW D: DEDICATED AMBIENCE STUDIO (8-Channel DSP + 1-Click Real Field Recordings) -->
+            <div class="sound-pane hidden" id="sound-pane-ambience">
+              <div class="amb-studio-bar">
+                <span class="amb-studio-hint">Layer organic room sounds &amp; real field recordings behind any melody</span>
+                <div class="ambience-switches">
+                  <button class="squash-switch-wrap" id="follow-mode-toggle" title="Change the ambience when you switch modes" aria-pressed="true">
+                    <span class="squash-label">Follows mode</span>
+                    <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+                  </button>
+                  <button class="squash-switch-wrap" id="ambient-toggle" title="All ambience on / off (A)" aria-pressed="false">
+                    <span class="squash-label">Ambience</span>
+                    <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+                  </button>
+                </div>
+              </div>
 
-        <div class="ambient-grid" id="ambient-grid">
-          <div class="amb-tile" data-channel="rain" role="button" tabindex="0" aria-pressed="false" aria-label="Rain">
-            <div class="amb-top"><span class="amb-icon" aria-hidden="true">☂</span><h4>Rain</h4><span class="amb-state">Off</span></div>
-            <div class="amb-slider-row"><input type="range" class="range" data-channel="rain" min="0" max="100" value="55" aria-label="Rain level"><span class="amb-pct">55%</span></div>
-          </div>
-          <div class="amb-tile" data-channel="wind" role="button" tabindex="0" aria-pressed="false" aria-label="Breeze">
-            <div class="amb-top"><span class="amb-icon" aria-hidden="true">≋</span><h4>Breeze</h4><span class="amb-state">Off</span></div>
-            <div class="amb-slider-row"><input type="range" class="range" data-channel="wind" min="0" max="100" value="40" aria-label="Breeze level"><span class="amb-pct">40%</span></div>
-          </div>
-          <div class="amb-tile" data-channel="waves" role="button" tabindex="0" aria-pressed="false" aria-label="Waves">
-            <div class="amb-top"><span class="amb-icon" aria-hidden="true">〜</span><h4>Waves</h4><span class="amb-state">Off</span></div>
-            <div class="amb-slider-row"><input type="range" class="range" data-channel="waves" min="0" max="100" value="55" aria-label="Waves level"><span class="amb-pct">55%</span></div>
-          </div>
-          <div class="amb-tile" data-channel="vinyl" role="button" tabindex="0" aria-pressed="false" aria-label="Vinyl">
-            <div class="amb-top"><span class="amb-icon" aria-hidden="true">◉</span><h4>Vinyl</h4><span class="amb-state">Off</span></div>
-            <div class="amb-slider-row"><input type="range" class="range" data-channel="vinyl" min="0" max="100" value="42" aria-label="Vinyl level"><span class="amb-pct">42%</span></div>
-          </div>
-          <div class="amb-tile" data-channel="drone" role="button" tabindex="0" aria-pressed="false" aria-label="Drone">
-            <div class="amb-top"><span class="amb-icon" aria-hidden="true">∿</span><h4>Drone</h4><span class="amb-state">Off</span></div>
-            <div class="amb-slider-row"><input type="range" class="range" data-channel="drone" min="0" max="100" value="38" aria-label="Drone level"><span class="amb-pct">38%</span></div>
-          </div>
-          <div class="amb-tile" data-channel="chimes" role="button" tabindex="0" aria-pressed="false" aria-label="Chimes">
-            <div class="amb-top"><span class="amb-icon" aria-hidden="true">✧</span><h4>Chimes</h4><span class="amb-state">Off</span></div>
-            <div class="amb-slider-row"><input type="range" class="range" data-channel="chimes" min="0" max="100" value="42" aria-label="Chimes level"><span class="amb-pct">42%</span></div>
+              <div class="amb-studio-scroll">
+                <div class="presets-row amb-studio-presets" id="sound-presets" role="group" aria-label="Ambience presets">
+                  <button class="preset-card" data-preset="rainy-garden"><span class="preset-jp">雨の茶室</span><strong>Rainy Tea Room</strong></button>
+                  <button class="preset-card" data-preset="midnight-desk"><span class="preset-jp">暖炉の書斎</span><strong>Midnight Fireplace</strong></button>
+                  <button class="preset-card" data-preset="kyoto-night"><span class="preset-jp">京都の夏夜</span><strong>Kyoto Summer Night</strong></button>
+                  <button class="preset-card" data-preset="seaside"><span class="preset-jp">海辺の社</span><strong>Seaside Shrine</strong></button>
+                  <button class="preset-card" data-preset="cozy-cafe"><span class="preset-jp">静かな喫茶</span><strong>Quiet Café Desk</strong></button>
+                  <button class="preset-card" data-preset="temple-wind"><span class="preset-jp">風鈴と竹林</span><strong>Bamboo &amp; Fūrin</strong></button>
+                </div>
+
+                <div class="amb-section-label">
+                  <span>8-Channel Stereo Soundscape</span>
+                  <small>100% offline procedural acoustics · stereo room reverb</small>
+                </div>
+                <div class="ambient-grid amb-studio-grid" id="ambient-grid">
+                  <div class="amb-tile" data-channel="rain" role="button" tabindex="0" aria-pressed="false" aria-label="Rain on Eaves">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">☂</span><div class="amb-names"><h4>Rain on Eaves</h4><small>Drops &amp; distant thunder</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="rain" min="0" max="100" value="58" aria-label="Rain level"><span class="amb-pct">58%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="fire" role="button" tabindex="0" aria-pressed="false" aria-label="Fireplace">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">♨</span><div class="amb-names"><h4>Fireplace</h4><small>Warm hearth &amp; embers</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="fire" min="0" max="100" value="56" aria-label="Fireplace level"><span class="amb-pct">56%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="wind" role="button" tabindex="0" aria-pressed="false" aria-label="Bamboo Breeze">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">≋</span><div class="amb-names"><h4>Bamboo Breeze</h4><small>Stereo sweeping wind</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="wind" min="0" max="100" value="42" aria-label="Breeze level"><span class="amb-pct">42%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="waves" role="button" tabindex="0" aria-pressed="false" aria-label="Shrine Coast">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">〜</span><div class="amb-names"><h4>Shrine Coast</h4><small>Surf foam &amp; deep tide</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="waves" min="0" max="100" value="58" aria-label="Waves level"><span class="amb-pct">58%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="chimes" role="button" tabindex="0" aria-pressed="false" aria-label="Glass Fūrin">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">✧</span><div class="amb-names"><h4>Glass Fūrin</h4><small>Modal Kyoto wind bells</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="chimes" min="0" max="100" value="44" aria-label="Chimes level"><span class="amb-pct">44%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="night" role="button" tabindex="0" aria-pressed="false" aria-label="Summer Night">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">☾</span><div class="amb-names"><h4>Summer Night</h4><small>Soft evening crickets</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="night" min="0" max="100" value="46" aria-label="Summer Night level"><span class="amb-pct">46%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="cafe" role="button" tabindex="0" aria-pressed="false" aria-label="Quiet Tea Room">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">☕</span><div class="amb-names"><h4>Quiet Tea Room</h4><small>Warm room &amp; teacup clink</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="cafe" min="0" max="100" value="52" aria-label="Tea Room level"><span class="amb-pct">52%</span></div>
+                  </div>
+                  <div class="amb-tile" data-channel="vinyl" role="button" tabindex="0" aria-pressed="false" aria-label="Warm Vinyl">
+                    <div class="amb-top"><span class="amb-icon" aria-hidden="true">◉</span><div class="amb-names"><h4>Warm Vinyl</h4><small>Turntable dust &amp; warmth</small></div><span class="amb-state">Off</span></div>
+                    <div class="amb-slider-row"><input type="range" class="range" data-channel="vinyl" min="0" max="100" value="40" aria-label="Vinyl level"><span class="amb-pct">40%</span></div>
+                  </div>
+                </div>
+
+                <div class="amb-section-label amb-field-head">
+                  <span>Real Field Recordings (1-Click Offline)</span>
+                  <small>Saved inside My Shiori / Ambience · layers cleanly with the mixer</small>
+                </div>
+                <div class="amb-field-grid" id="ambience-field-shelf"></div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -578,16 +666,53 @@
         </div>
       </section>
 
-      <!-- VIEW 4: GALLERY -->
-      <section class="view" id="view-gallery" aria-label="Gallery">
-        <div class="panel-header">
-          <div>
-            <span class="eyebrow">16 Cozy Worlds · Unique Fonts, Sounds &amp; Pixel Art</span>
-            <h1>Sanctuary Gallery</h1>
+      <!-- VIEW 4: LIVING BONSAI GARDEN (High-Render Pixel Art + Colored ASCII Courtyard) -->
+      <section class="view" id="view-garden" aria-label="Bonsai garden">
+        <div class="garden-stage-shell">
+          <canvas class="garden-canvas" id="garden-canvas" title="Click your bonsai to tend &amp; water it"></canvas>
+
+          <div class="garden-hud-top">
+            <div class="garden-title-card">
+              <span class="garden-stage-pill" id="garden-stage-badge">Stage 1/5 · 芽生え</span>
+              <h1 id="garden-stage-title">Sakura · Seedling</h1>
+              <p id="garden-stage-desc">A tender shoot awakening in quiet soil</p>
+            </div>
+
+            <div class="garden-top-actions">
+              <button type="button" class="btn-outline small" id="garden-worlds-btn" data-magnetic="0.22" title="Switch sanctuary world &amp; courtyard palette">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>16 Worlds</span>
+              </button>
+              <button type="button" class="btn-accent-pill" id="garden-tend-btn" data-magnetic="0.26" title="Water &amp; tend your bonsai">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                <span>Water &amp; Tend</span>
+              </button>
+            </div>
           </div>
-          <p class="panel-sub">Each artwork brings its own palette, ambience and pixel art.</p>
+
+          <div class="garden-hud-bottom">
+            <div class="garden-species-row" id="garden-species-row" role="group" aria-label="Bonsai species"></div>
+
+            <div class="garden-progress-panel">
+              <div class="garden-progress-meta">
+                <strong id="garden-hours-label">0m total focus</strong>
+                <span id="garden-next-label">30m to Sprout</span>
+              </div>
+              <div class="garden-progress-track">
+                <div class="garden-progress-fill" id="garden-progress-fill"></div>
+              </div>
+              <div class="garden-preview-row">
+                <button type="button" class="squash-switch-wrap" id="garden-preview-toggle" aria-pressed="false" title="Peek at future growth stages without changing your real focus stats">
+                  <span class="squash-label">Preview Growth</span>
+                  <span class="squash-toggle" aria-hidden="true"><span class="squash-thumb"></span></span>
+                </button>
+                <input type="range" class="range garden-preview-slider" id="garden-preview-slider" min="20" max="100" value="88" disabled aria-label="Preview bonsai growth">
+                <span class="channel-pct" id="garden-preview-value">88%</span>
+              </div>
+              <span class="garden-whisper" id="garden-whisper">Every focus block quietly nurtures your courtyard · never withers</span>
+            </div>
+          </div>
         </div>
-        <div class="gallery-grid" id="gallery-grid"></div>
       </section>
 
       <!-- VIEW 5: RHYTHM -->
@@ -1052,7 +1177,7 @@
               <div class="set-row" data-search="music folder offline mp3 flac wav audio tracks">
                 <div class="set-row-info">
                   <div class="set-row-title-line"><strong>Music\</strong><span class="set-count-pill" id="set-lib-music-count">0 tracks</span></div>
-                  <small>Drop <code>.mp3</code>, <code>.flac</code>, <code>.wav</code>, <code>.m4a</code>, or <code>.ogg</code> files here — plays automatically in <strong>Sound → Local</strong>.</small>
+                  <small>Drop <code>.mp3</code>, <code>.flac</code>, <code>.wav</code>, <code>.m4a</code>, or <code>.ogg</code> files here. Subfolders appear automatically in <strong>Sound → Offline Packs</strong>.</small>
                 </div>
                 <div class="set-btn-row">
                   <button type="button" class="btn-outline desktop-only-row" data-open-folder="music">Open</button>
@@ -1119,13 +1244,13 @@
 
             <div class="set-section-label">Startup &amp; Behavior</div>
             <div class="set-card">
-              <div class="set-row set-row-stack" data-search="default startup room sanctuary sound recall gallery rhythm">
+              <div class="set-row set-row-stack" data-search="default startup room sanctuary sound recall garden rhythm">
                 <div class="set-row-info"><strong>Default startup room</strong><small>Choose which room greets you when Shiori opens</small></div>
                 <div class="set-seg" id="set-start-room">
                   <button type="button" data-val="sanctuary" class="active">Sanctuary</button>
                   <button type="button" data-val="soundscape">Sound</button>
                   <button type="button" data-val="recall">Recall</button>
-                  <button type="button" data-val="gallery">Gallery</button>
+                  <button type="button" data-val="garden">Garden</button>
                   <button type="button" data-val="rhythm">Rhythm</button>
                 </div>
               </div>
@@ -1282,6 +1407,24 @@
     <button class="origin-menu-item" data-action="hide-tray" role="menuitem"><span>Hide to tray</span><kbd>⌄</kbd></button>
   </div>
 
+  <!-- 16-Worlds Picker Modal (opened from Sanctuary's 01/16 badge or Garden's 16 Worlds button) -->
+  <div class="modal-overlay hidden" id="worlds-modal" role="dialog" aria-modal="true" aria-labelledby="worlds-modal-title">
+    <div class="modal-card worlds-modal-card">
+      <div class="worlds-modal-head">
+        <div>
+          <span class="eyebrow">16 Cozy Worlds · Unique Fonts, Ambience &amp; Pixel Art</span>
+          <h2 id="worlds-modal-title">Sanctuary Worlds</h2>
+        </div>
+        <button type="button" class="modal-close" id="worlds-modal-close" aria-label="Close worlds picker">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="worlds-modal-scroll">
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Hidden YouTube engine host (kept on-screen at ~0 opacity so YouTube allows playback) -->
   <div class="yt-headless-wrap" aria-hidden="true"><div id="yt-headless-host"></div></div>
 
@@ -1298,6 +1441,7 @@
   <script src="js/sound.js"></script>
   <script src="js/zen.js"></script>
   <script src="js/recall.js"></script>
+  <script src="js/garden.js"></script>
   <script src="js/rhythm.js"></script>
   <script src="js/breathe.js"></script>
   <script src="js/cutscene.js"></script>

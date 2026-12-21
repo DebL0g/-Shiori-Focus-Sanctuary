@@ -19,7 +19,7 @@ window.ShioriSettings = (() => {
 
   let activeTab = "timer";
   let onBattery = false;
-  let appInfo = { version: "2.5.2", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
+  let appInfo = { version: "2.6.0", platform: "web", repoUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary", releasesUrl: "https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases" };
   let desktopSettings = { closeToTray: false, launchAtLogin: false };
   let appPaths = null;
   let latestUpdate = null;
@@ -138,10 +138,12 @@ window.ShioriSettings = (() => {
     await refreshDesktopState();
     syncUI();
     modal.classList.remove("hidden");
+    bus.emit("modal:change");
   }
 
   function close() {
     modal.classList.add("hidden");
+    bus.emit("modal:change");
   }
 
   function isOpen() {
@@ -151,6 +153,7 @@ window.ShioriSettings = (() => {
   function closeAll() {
     modal.classList.add("hidden");
     updateModal.classList.add("hidden");
+    bus.emit("modal:change");
   }
 
   // ---------------------------------------------------------------- sync UI
@@ -222,7 +225,7 @@ window.ShioriSettings = (() => {
     $("set-hypr-hover-row")?.classList.toggle("is-dim", zp.style !== "hyprland");
 
     // Desktop & Startup
-    setSegActive("set-start-room", p.startRoom || "sanctuary");
+    setSegActive("set-start-room", p.startRoom === "gallery" ? "garden" : (p.startRoom || "sanctuary"));
     setToggle("set-close-tray", desktopSettings.closeToTray);
     setToggle("set-launch-login", desktopSettings.launchAtLogin);
     setToggle("set-always-top", $("pin-btn")?.classList.contains("active"));
@@ -509,8 +512,8 @@ window.ShioriSettings = (() => {
     window.ShioriBoot?.run({
       tasks: [
         { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
-        { label: "Unrolling bookmarks…", run: () => new Promise((r) => setTimeout(r, 420)) },
-        { label: "Arranging pixel accents…", run: () => new Promise((r) => setTimeout(r, 720)) },
+        { label: "Unrolling bookmarks…", run: () => new Promise((r) => { setTimeout(r, 420); }) },
+        { label: "Arranging pixel accents…", run: () => new Promise((r) => { setTimeout(r, 720); }) },
       ],
     });
   });
@@ -549,10 +552,17 @@ window.ShioriSettings = (() => {
     syncUI();
     toast(`Library folder set to ${res.root}`);
   });
-  $("set-files-pick-music")?.addEventListener("click", () => {
-    $("choose-music-folder-btn")?.click();
-    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 600);
-  });
+  async function pickMusicFolderFromSettings() {
+    if (!native?.chooseMusicFolder) { toast("Local music needs the desktop app"); return; }
+    const res = await native.chooseMusicFolder();
+    if (!res) return;
+    await window.ShioriSound?.refreshLocal?.();
+    await refreshDesktopState();
+    syncUI();
+    toast(`${res.files?.length || 0} offline tracks found`);
+  }
+
+  $("set-files-pick-music")?.addEventListener("click", pickMusicFolderFromSettings);
   $("set-files-sync-decks")?.addEventListener("click", async () => {
     await window.ShioriRecall?.syncLibraryFolder?.();
     await refreshDesktopState();
@@ -564,13 +574,14 @@ window.ShioriSettings = (() => {
   $("set-import-decks-btn")?.addEventListener("click", () => { close(); $("import-decks-btn")?.click(); });
 
   // App & Window
-  $("set-music-choose-btn")?.addEventListener("click", () => {
-    $("choose-music-folder-btn")?.click();
-    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 600);
-  });
-  $("set-music-clear-btn")?.addEventListener("click", () => {
-    $("clear-music-folder-btn")?.click();
-    setTimeout(async () => { await refreshDesktopState(); syncUI(); }, 300);
+  $("set-music-choose-btn")?.addEventListener("click", pickMusicFolderFromSettings);
+  $("set-music-clear-btn")?.addEventListener("click", async () => {
+    if (!native?.clearMusicFolder) return;
+    await native.clearMusicFolder();
+    await window.ShioriSound?.refreshLocal?.();
+    await refreshDesktopState();
+    syncUI();
+    toast("Reset to My Shiori / Music");
   });
   bindSeg("set-start-room", (val) => storage.setPref("startRoom", val));
 
