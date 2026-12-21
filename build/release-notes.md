@@ -1,8 +1,9 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.5.2
-- **Calm Pixel + ASCII Startup Preload Splash:** opening Shiori now greets you with a rotating anime portrait (from the 6 curated cutscene artworks) that smoothly crystallizes from HD **into** high-render colored ASCII framed by swaying pixel-art corner vines, blossoms, and drifting pixel petals + kanji — while preloading fonts, adjacent artworks, pixel accents, and your local music folder underneath.
-- **Instant skip & Settings control:** click anywhere or press `Esc`/`Space` to enter immediately, or toggle/preview it anytime in **Settings → Appearance → Startup sanctuary splash**.
+### What's new in 2.5.3
+- **Shoji Book-Spread & Three Hanging Bookmarks Startup Splash:** completely redesigned the startup preload screen to feel distinct from the update cutscene — opening Shiori now reveals a two-page Japanese shoji book spread with **3 staggered hanging Shiori bookmarks** (rotating through your 6 curated artworks) that cascade from full-bleed artwork *into* colored ASCII via a fine 4×4 Bayer pixel-tile dissolve, finished with swaying pixel-art silk tassels, a climbing pixel vine along the center spine, and twin sliding shoji doors that part when your sanctuary is ready.
+- **Active Mode Theme Matching:** the entire startup spread — shoji door tint, ambient glows, `栞` hanko seal, bookmark eyelets & tassels, climbing seam vine, floating petals, display serif, and hairline progress bar — automatically adapts to whichever of Shiori's 16 modes you last used (e.g., *Gilded Wreath*, *Spider Lily*, *Miku Melody*, *Deep Current*).
+- **Real Preload + Instant Skip:** preloads fonts, decodes adjacent scene artworks, and checks your offline music folder underneath; click anywhere or press `Esc` / `Space` / `Enter` to slide open immediately, or preview/toggle anytime in **Settings → Appearance**.
 - **Fast In-App Quick Patch:** installs right inside `v2.5.x` in seconds without downloading a new `.exe`!
 
 ### Download

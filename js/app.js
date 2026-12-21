@@ -228,7 +228,7 @@
 
   // ---------------------------------------------------------------- keyboard
   function anyModalOpen() {
-    return window.ShioriCutscene?.isOpen?.() || window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
+    return window.ShioriBoot?.isOpen?.() || window.ShioriCutscene?.isOpen?.() || window.Shiori.isDialogOpen() || breathe.isOpen() || timer.isReflectionOpen() || settings.isOpen();
   }
 
   document.addEventListener("keydown", (e) => {
@@ -290,8 +290,8 @@
     bus.emit("view:change", "sanctuary");
   }
 
-  // Calm pixel + ASCII startup splash that preloads fonts, artworks & music
-  if (storage.getPrefs().bootSplash !== false && window.ShioriCutscene?.runBootSplash) {
+  // Shoji Book-Spread + 3 Hanging Bookmarks startup splash (preloads fonts, artworks & music)
+  if (storage.getPrefs().bootSplash !== false && window.ShioriBoot?.run) {
     const preDecode = (src) => new Promise((resolve) => {
       if (!src) { resolve(); return; }
       const img = new Image();
@@ -304,7 +304,7 @@
     const nextScene = scenes[(state.sceneIdx + 1) % scenes.length];
     const prevScene = scenes[(state.sceneIdx - 1 + scenes.length) % scenes.length];
 
-    window.ShioriCutscene.runBootSplash({
+    window.ShioriBoot.run({
       tasks: [
         { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
         { label: "Unrolling artwork…", run: () => Promise.all([preDecode(curScene?.image), preDecode(nextScene?.image), preDecode(prevScene?.image)]) },

@@ -506,11 +506,11 @@ window.ShioriSettings = (() => {
   bindToggle("set-boot-splash", (v) => storage.setPref("bootSplash", v));
   $("set-preview-boot-btn")?.addEventListener("click", () => {
     close();
-    window.ShioriCutscene?.runBootSplash({
+    window.ShioriBoot?.run({
       tasks: [
         { label: "Loading sanctuary fonts…", run: () => document.fonts?.ready },
-        { label: "Unrolling artwork…", run: () => new Promise((r) => setTimeout(r, 350)) },
-        { label: "Arranging pixel accents…", run: () => new Promise((r) => setTimeout(r, 650)) },
+        { label: "Unrolling bookmarks…", run: () => new Promise((r) => setTimeout(r, 420)) },
+        { label: "Arranging pixel accents…", run: () => new Promise((r) => setTimeout(r, 720)) },
       ],
     });
   });

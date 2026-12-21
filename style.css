@@ -2546,42 +2546,194 @@ body.no-glass-blur .zen-dock { background: rgba(18, 16, 24, 0.94); }
   flex-direction: column;
   justify-content: flex-end;
   animation: cutsceneFadeIn 0.35s ease;
-  transition: opacity 0.4s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.cutscene-overlay.is-exiting {
-  opacity: 0;
-  transform: scale(1.022);
+
+/* ==========================================================================
+   SHOJI BOOK-SPREAD STARTUP SPLASH (3 Hanging Shiori Bookmarks + Twin Doors)
+   ========================================================================== */
+.boot-overlay {
+  --boot-accent: #a8cde4;
+  --boot-accent2: #e8b4c4;
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: grid;
+  grid-template-columns: 56% 44%;
+  overflow: hidden;
+  cursor: pointer;
+}
+.boot-door {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  will-change: transform, opacity;
+}
+.boot-door-left {
+  background: var(--boot-bg, #121018);
+}
+.boot-door-right {
+  background:
+    radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--boot-accent) 18%, transparent), transparent 54%),
+    radial-gradient(circle at 22% 86%, color-mix(in srgb, var(--boot-accent2) 13%, transparent), transparent 50%),
+    color-mix(in srgb, var(--boot-bg, #121018) 92%, #ffffff 8%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Twin shoji doors slide gracefully apart on ready/skip! */
+.boot-overlay.is-parting .boot-door-left {
+  transform: translateX(-104%);
+  opacity: 0.25;
+}
+.boot-overlay.is-parting .boot-door-right {
+  transform: translateX(104%);
+  opacity: 0.25;
+}
+.boot-overlay.is-parting { pointer-events: none; }
+
+.boot-left-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.boot-trio-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11.5px;
+  color: rgba(246, 232, 206, 0.42);
+  letter-spacing: 0.03em;
   pointer-events: none;
 }
-.cutscene-overlay.is-boot { cursor: pointer; }
-.cutscene-overlay.is-boot .cutscene-hud { display: none; }
-.cutscene-boot-hud { display: none; }
-.cutscene-overlay.is-boot .cutscene-boot-hud {
+
+.boot-seam-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.boot-page {
   position: relative;
-  z-index: 4;
-  margin: 0 auto 22px;
-  width: min(540px, 86vw);
-  padding: 12px 16px;
-  border-radius: 14px;
-  background: rgba(20, 18, 28, 0.78);
-  border: 1px solid rgba(246, 232, 206, 0.13);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  z-index: 2;
+  width: min(360px, 82%);
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  padding: 28px 16px 28px 26px;
 }
-.boot-hud-top { display: flex; align-items: center; gap: 10px; }
-.boot-mascot { width: 30px; height: 30px; border-radius: 8px; }
-.boot-title-group { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
-.boot-brand { font-family: var(--font-serif); font-size: 15px; color: var(--text-primary); letter-spacing: 0.04em; }
-.boot-art-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.boot-dots { font-family: var(--font-mono); font-size: 9.5px; color: var(--cs-accent2); letter-spacing: 0.14em; opacity: 0.85; }
-.boot-bar-track { height: 2px; border-radius: 99px; background: rgba(246, 232, 206, 0.12); overflow: hidden; }
-.boot-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cs-accent), var(--cs-accent2)); }
-.boot-hud-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; }
-.boot-status { font-family: var(--font-serif); font-style: italic; color: var(--text-secondary); }
-.boot-skip-hint { font-size: 10.5px; color: var(--text-muted); opacity: 0.72; }
+.boot-page-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  border: 1.5px solid color-mix(in srgb, var(--boot-accent) 78%, transparent);
+  background: color-mix(in srgb, var(--boot-accent) 12%, transparent);
+  color: var(--boot-accent);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  margin-bottom: 10px;
+  transform: rotate(-3deg);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--boot-accent) 22%, transparent);
+}
+.boot-greeting {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--boot-accent);
+}
+.boot-wordmark {
+  margin: 0;
+  font-family: var(--boot-font, var(--font-serif));
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+}
+.boot-sub-jp {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+.boot-whisper {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(246, 232, 206, 0.1);
+  width: 100%;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.boot-page-footer {
+  margin-top: 28px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.boot-page-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.boot-charm {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--boot-accent) 36%, transparent);
+  background: var(--boot-bg, #14121d);
+  flex-shrink: 0;
+}
+.boot-page-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.boot-page-status {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.boot-page-track {
+  height: 2px;
+  border-radius: 99px;
+  background: rgba(246, 232, 206, 0.12);
+  overflow: hidden;
+}
+.boot-page-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--boot-accent), var(--boot-accent2));
+}
+.boot-enter-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+@media (max-width: 740px) {
+  .boot-overlay { grid-template-columns: 1fr; }
+  .boot-door-left { display: none; }
+}
 @keyframes cutsceneFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .cutscene-canvas {
   position: absolute;

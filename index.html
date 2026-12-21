@@ -1196,21 +1196,33 @@
         <span class="cutscene-flavor" id="cutscene-flavor">Folding fresh shoji panels…</span>
       </div>
     </div>
+  </div>
 
-    <!-- Minimal serene HUD used during Startup Preload Splash -->
-    <div class="cutscene-boot-hud">
-      <div class="boot-hud-top">
-        <img class="cutscene-mascot boot-mascot" src="assets/cutscene/heartmush.gif" alt="" aria-hidden="true">
-        <div class="boot-title-group">
-          <span class="boot-brand">栞 Shiori</span>
-          <span class="boot-art-label" id="boot-art-label">Midnight Lenses · @pahoejoe</span>
+  <!-- Startup Shoji Book-Spread Splash (3 hanging Shiori bookmarks + twin sliding doors) -->
+  <div class="boot-overlay hidden" id="boot-overlay" role="dialog" aria-modal="true" aria-label="Opening Shiori">
+    <div class="boot-door boot-door-left">
+      <canvas class="boot-left-canvas" id="boot-left-canvas"></canvas>
+      <div class="boot-trio-caption" id="boot-trio-credits">Midnight Lenses · Quiet Resonance · Ink &amp; Cream</div>
+    </div>
+    <div class="boot-door boot-door-right">
+      <canvas class="boot-seam-canvas" id="boot-seam-canvas" aria-hidden="true"></canvas>
+      <div class="boot-page">
+        <div class="boot-page-seal" aria-hidden="true"><span>栞</span></div>
+        <span class="boot-greeting" id="boot-greeting">Quiet afternoon</span>
+        <h1 class="boot-wordmark">Shiori</h1>
+        <span class="boot-sub-jp">静かな書斎 · Focus Sanctuary</span>
+        <p class="boot-whisper" id="boot-whisper">Your quiet focus desk is ready</p>
+
+        <div class="boot-page-footer">
+          <div class="boot-page-progress">
+            <img class="boot-charm" src="assets/cutscene/heartmush.gif" alt="" aria-hidden="true">
+            <div class="boot-page-meta">
+              <span class="boot-page-status" id="boot-page-status">Opening your sanctuary…</span>
+              <div class="boot-page-track"><div class="boot-page-fill" id="boot-page-fill"></div></div>
+            </div>
+          </div>
+          <span class="boot-enter-hint">Click or press Esc to slide open</span>
         </div>
-        <code class="boot-dots" id="boot-dots">◆◆◆·········</code>
-      </div>
-      <div class="boot-bar-track"><div class="boot-bar-fill" id="boot-bar-fill"></div></div>
-      <div class="boot-hud-foot">
-        <span class="boot-status" id="boot-status">Opening your sanctuary…</span>
-        <span class="boot-skip-hint">Click or Esc to enter</span>
       </div>
     </div>
   </div>
@@ -1254,6 +1266,7 @@
   <script src="js/rhythm.js"></script>
   <script src="js/breathe.js"></script>
   <script src="js/cutscene.js"></script>
+  <script src="js/boot.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/app.js"></script>
 </body>
