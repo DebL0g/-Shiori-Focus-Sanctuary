@@ -21,17 +21,28 @@ contextBridge.exposeInMainWorld("shioriNative", {
 
   notify: (title, body) => ipcRenderer.send("notify", { title, body }),
 
-  // YouTube metadata (title, embeddable?)
+  // YouTube metadata + in-app search
   ytLookup: (kind, id) => ipcRenderer.invoke("yt:lookup", { kind, id }),
+  ytSearch: (query) => ipcRenderer.invoke("yt:search", query),
 
-  // Local music folder
+  // Local music folder & 1-click free offline study packs
   getMusicFolder: () => ipcRenderer.invoke("music:get-folder"),
   chooseMusicFolder: () => ipcRenderer.invoke("music:choose-folder"),
   clearMusicFolder: () => ipcRenderer.invoke("music:clear-folder"),
+  listOfflinePacks: () => ipcRenderer.invoke("music:list-offline-packs"),
+  downloadOfflinePack: (packId) => ipcRenderer.invoke("music:download-offline-pack", packId),
+  onPackProgress: (cb) => ipcRenderer.on("music:pack-progress", (_, p) => cb(p)),
 
-  // Full backup (Rhythm) & Recall deck import/export
+  // 1-click CC0 real field-recording ambience packs (My Shiori/Ambience)
+  listAmbiencePacks: () => ipcRenderer.invoke("ambience:list-packs"),
+  downloadAmbiencePack: (packId) => ipcRenderer.invoke("ambience:download-pack", packId),
+  onAmbienceProgress: (cb) => ipcRenderer.on("ambience:pack-progress", (_, p) => cb(p)),
+
+  // Full backup (Rhythm), portable My Shiori/Data profile mirror & Recall deck import/export
   exportData: (json) => ipcRenderer.invoke("data:export", json),
   importData: () => ipcRenderer.invoke("data:import"),
+  syncProfile: (json) => ipcRenderer.invoke("data:sync-profile", json),
+  readProfile: () => ipcRenderer.invoke("data:read-profile"),
   exportDecks: (json) => ipcRenderer.invoke("decks:export", json),
   importDecks: () => ipcRenderer.invoke("decks:import"),
 

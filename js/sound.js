@@ -37,9 +37,17 @@ window.ShioriSound = (() => {
 
   // ---------------------------------------------------------------- library
   let tracks = storage.getTracks();
+  const favorites = storage.getFavorites();
   let localTracks = [];
   let localFolder = null;
-  let filter = "All";
+  let offlinePacks = [];
+  let downloadingPackId = null;
+  let ambiencePacks = [];
+  let downloadingAmbId = null;
+  let searchResults = null; // null = idle search prompts, array = YouTube search hits
+  let searchQuery = "";
+  let soundTab = "packs"; // "packs" | "search" | "offline" | "ambience"
+  let activePack = null; // null = pack cards grid, string = drilled into a pack
   let currentKey = saved.lastTrackKey || null;
   let queue = []; // keys, in the order next/prev walks
   let errorStreak = 0;
@@ -50,11 +58,17 @@ window.ShioriSound = (() => {
   const findTrack = (key) => allTracks().find((t) => keyOf(t) === key) || null;
   const currentTrack = () => findTrack(currentKey);
 
+  function tracksForPack(tag) {
+    if (tag === "Favorites") return allTracks().filter((t) => favorites.has(keyOf(t)));
+    if (tag === "Mine") return tracks.filter((t) => !storage.isDefaultTrack(t.id));
+    if (tag === "Local") return localTracks;
+    return tracks.filter((t) => t.tag === tag);
+  }
+
   function visibleTracks() {
-    if (filter === "All") return [...tracks, ...localTracks];
-    if (filter === "Local") return localTracks;
-    if (filter === "Mine") return tracks.filter((t) => !storage.isDefaultTrack(t.id));
-    return tracks.filter((t) => t.tag === filter);
+    if (soundTab === "offline") return localTracks;
+    if (activePack) return tracksForPack(activePack);
+    return allTracks();
   }
 
   function thumbFor(t, size = "mqdefault") {
@@ -78,6 +92,7 @@ window.ShioriSound = (() => {
     cover: $("deck-cover-img"),
     title: $("deck-title"),
     artist: $("deck-artist"),
+    deckFav: $("deck-fav-btn"),
     play: $("deck-play-btn"),
     playIcon: $("deck-play-icon"),
     playLabel: $("deck-play-label"),
@@ -91,16 +106,34 @@ window.ShioriSound = (() => {
     dur: $("deck-dur-time"),
     musicSlider: $("music-vol-slider"),
     musicPct: $("music-vol-pct"),
-    list: $("track-list"),
+    // Revamped 3-tab Library Stage
+    modeTabs: $("sound-mode-tabs"),
+    stageTitle: $("library-stage-title"),
     count: $("track-count"),
-    filters: $("radio-filters"),
-    addForm: $("add-track-form"),
-    addUrl: $("custom-yt-url"),
-    addTitle: $("custom-yt-title"),
-    localBar: $("local-folder-bar"),
+    panePacks: $("sound-pane-packs"),
+    paneSearch: $("sound-pane-search"),
+    paneOffline: $("sound-pane-offline"),
+    paneAmbience: $("sound-pane-ambience"),
+    fieldShelf: $("ambience-field-shelf"),
+    packGrid: $("pack-browser-grid"),
+    packDetail: $("pack-detail-view"),
+    packBackBtn: $("pack-back-btn"),
+    packDetailName: $("pack-detail-name"),
+    packDetailSub: $("pack-detail-sub"),
+    packPlayAllBtn: $("pack-play-all-btn"),
+    packList: $("pack-track-list"),
+    searchForm: $("yt-search-form"),
+    searchInput: $("yt-search-input"),
+    searchBtn: $("yt-search-btn"),
+    searchClear: $("yt-search-clear"),
+    searchPrompts: $("search-empty-prompts"),
+    searchList: $("search-track-list"),
+    offlineShelf: $("offline-packs-shelf"),
+    offlineList: $("offline-track-list"),
+    offlineCount: $("offline-local-count"),
     localLabel: $("local-folder-label"),
+    localOpenBtn: $("local-folder-open-btn"),
     localChoose: $("local-folder-btn"),
-    localClear: $("local-folder-clear"),
     ambientToggle: $("ambient-toggle"),
     followToggle: $("follow-mode-toggle"),
     presets: $("sound-presets"),
@@ -306,47 +339,226 @@ window.ShioriSound = (() => {
 
     el.miniPill.classList.toggle("playing", playing && !masterMuted);
     el.miniName.textContent = t ? (playing ? title : `Paused · ${title}`) : "Sound Parlor";
+    if (el.deckFav) {
+      const fav = Boolean(t && favorites.has(keyOf(t)));
+      el.deckFav.classList.toggle("active", fav);
+      el.deckFav.textContent = fav ? "♥" : "♡";
+      el.deckFav.disabled = !t;
+    }
     pushNative();
   }
 
-  function renderList() {
-    const vis = visibleTracks();
-    el.count.textContent = `${vis.length} ${vis.length === 1 ? "track" : "tracks"}`;
-    el.localBar.classList.toggle("hidden", filter !== "Local");
-    el.addForm.classList.toggle("hidden", filter === "Local");
-    el.list.innerHTML = "";
+  function makeTrackRow(t, showBadge = false) {
+    const key = keyOf(t);
+    const isFav = favorites.has(key);
+    const row = document.createElement("div");
+    row.className = "track-row" + (key === currentKey ? " active" : "");
+    row.dataset.key = key;
+    row.setAttribute("role", "button");
+    row.tabIndex = 0;
+    const removable = t.source !== "local" && !storage.isDefaultTrack(t.id);
+    const badge = t.source === "ytlist" ? "Playlist" : t.source === "local" ? (t.pack || "Offline") : t.tag;
+    const thumb = t.source === "local"
+      ? `<span class="track-thumb local-thumb" aria-hidden="true">♪</span>`
+      : `<img class="track-thumb" src="${escapeHtml(thumbFor(t))}" alt="" loading="lazy">`;
+    row.innerHTML = `
+      ${thumb}
+      <div class="track-meta">
+        <strong>${escapeHtml(t.title)}</strong>
+        <small>${escapeHtml(t.source === "ytlist" ? "YouTube playlist" : t.artist || "")}</small>
+      </div>
+      ${showBadge ? `<span class="track-tag${t.source === "ytlist" ? " is-list" : ""}">${escapeHtml(badge)}</span>` : ""}
+      <button type="button" class="track-fav${isFav ? " active" : ""}" data-fav="${escapeHtml(key)}" title="${isFav ? "Remove from favorites" : "Add to favorites"}" aria-label="${isFav ? "Remove from favorites" : "Add to favorites"}">${isFav ? "♥" : "♡"}</button>
+      ${removable ? `<button type="button" class="track-remove" data-remove="${escapeHtml(key)}" title="Remove from library" aria-label="Remove ${escapeHtml(t.title)}">×</button>` : ""}
+    `;
+    return row;
+  }
 
-    if (filter === "Local" && vis.length === 0) {
-      el.list.innerHTML = `<div class="empty-state">${localFolder
-        ? "No audio files (mp3, m4a, ogg, wav, flac) in this folder."
-        : "Pick a folder of your own music — it plays fully offline."}</div>`;
+  function renderPackBrowser() {
+    if (!el.packGrid) return;
+    const curated = storage.MUSIC_PACKS || [];
+    const favCount = tracksForPack("Favorites").length;
+    const savedCount = tracksForPack("Mine").length;
+    const cards = [
+      ...curated.map((p) => {
+        const list = tracksForPack(p.tag);
+        const cover = list[0] ? thumbFor(list[0], "mqdefault") : scenes[state.sceneIdx]?.image;
+        return { tag: p.tag, name: p.tag, jp: p.jp, desc: p.desc, count: list.length, cover };
+      }),
+      { tag: "Favorites", name: "Favorites", jp: "お気に入り", desc: "Tracks you hearted across packs", count: favCount, cover: null, icon: "♥" },
+      { tag: "Mine", name: "Saved from Search", jp: "マイ音楽", desc: "Songs you saved via YouTube Search", count: savedCount, cover: null, icon: "★" },
+    ];
+    el.packGrid.innerHTML = cards.map((c) => `
+      <button type="button" class="music-pack-card" data-open-pack="${escapeHtml(c.tag)}">
+        <div class="pack-card-art${c.cover ? "" : " is-icon"}">
+          ${c.cover ? `<img src="${escapeHtml(c.cover)}" alt="" loading="lazy">` : `<span>${c.icon || "♫"}</span>`}
+          <span class="pack-card-count">${c.count}</span>
+        </div>
+        <div class="pack-card-body">
+          <span class="pack-card-jp">${escapeHtml(c.jp)}</span>
+          <strong>${escapeHtml(c.name)}</strong>
+          <small>${escapeHtml(c.desc)}</small>
+        </div>
+      </button>
+    `).join("");
+  }
+
+  function renderOfflinePacks() {
+    if (!el.offlineShelf) return;
+    if (!offlinePacks.length) {
+      el.offlineShelf.innerHTML = "";
+      return;
+    }
+    el.offlineShelf.innerHTML = `
+      <div class="offline-shelf-head">
+        <span>7 Free 1-Click Offline Study Packs</span>
+        <small>Saved inside My Shiori / Music · works with zero internet</small>
+      </div>
+      <div class="offline-pack-grid">
+        ${offlinePacks.map((p) => {
+          const busy = downloadingPackId === p.id;
+          return `
+            <div class="offline-pack-card${p.installed ? " is-installed" : ""}">
+              <div class="offline-pack-info">
+                <span class="offline-pack-jp">${escapeHtml(p.jp)} · ${p.trackCount} tracks</span>
+                <strong>${escapeHtml(p.name)}</strong>
+                <small>${escapeHtml(p.desc)}</small>
+              </div>
+              ${p.installed
+                ? `<button type="button" class="btn-accent-pill small offline-pack-btn" data-play-offline-pack="${escapeHtml(p.folder)}">▶ Play</button>`
+                : `<button type="button" class="btn-outline small offline-pack-btn" data-download-pack="${escapeHtml(p.id)}" ${busy ? "disabled" : ""}>${busy ? "Downloading…" : `Download ${escapeHtml(p.sizeLabel)}`}</button>`}
+            </div>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function renderAmbienceFieldPacks() {
+    if (!el.fieldShelf) return;
+    if (!ambiencePacks.length) {
+      el.fieldShelf.innerHTML = `<div class="empty-state">Real CC0 field recordings are available in the desktop app.</div>`;
+      return;
+    }
+    el.fieldShelf.innerHTML = ambiencePacks.map((p) => {
+      const busy = downloadingAmbId === p.id;
+      const st = audio.getFieldState(p.id);
+      const on = p.installed && st.on && st.level > 0;
+      if (p.installed) {
+        return `
+          <div class="amb-tile amb-field-tile${on ? " active" : ""}" data-field-id="${escapeHtml(p.id)}" role="button" tabindex="0" aria-pressed="${on}">
+            <div class="amb-top">
+              <span class="amb-icon" aria-hidden="true">${escapeHtml(p.icon || "♫")}</span>
+              <div class="amb-names"><h4>${escapeHtml(p.name)}</h4><small>${escapeHtml(p.jp)} · Real recording</small></div>
+              <span class="amb-state">${on ? "On" : "Off"}</span>
+            </div>
+            <div class="amb-slider-row">
+              <input type="range" class="range" data-field-slider="${escapeHtml(p.id)}" min="0" max="100" value="${st.level}" aria-label="${escapeHtml(p.name)} level">
+              <span class="amb-pct">${st.level}%</span>
+            </div>
+          </div>`;
+      }
+      return `
+        <div class="amb-field-dl-card">
+          <div class="amb-top">
+            <span class="amb-icon" aria-hidden="true">${escapeHtml(p.icon || "♫")}</span>
+            <div class="amb-names"><h4>${escapeHtml(p.name)}</h4><small>${escapeHtml(p.desc)}</small></div>
+          </div>
+          <button type="button" class="btn-outline small amb-field-dl-btn" data-dl-amb="${escapeHtml(p.id)}" ${busy ? "disabled" : ""}>${busy ? "Downloading…" : `Download ${escapeHtml(p.sizeLabel)}`}</button>
+        </div>`;
+    }).join("");
+  }
+
+  function renderList() {
+    // Switch active tab panes cleanly
+    el.panePacks?.classList.toggle("hidden", soundTab !== "packs");
+    el.paneSearch?.classList.toggle("hidden", soundTab !== "search");
+    el.paneOffline?.classList.toggle("hidden", soundTab !== "offline");
+    el.paneAmbience?.classList.toggle("hidden", soundTab !== "ambience");
+
+    el.modeTabs?.querySelectorAll(".sound-tab").forEach((b) => {
+      const on = b.dataset.soundTab === soundTab;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+
+    if (soundTab === "packs") {
+      const inDetail = Boolean(activePack);
+      el.packGrid?.classList.toggle("hidden", inDetail);
+      el.packDetail?.classList.toggle("hidden", !inDetail);
+      if (!inDetail) {
+        if (el.stageTitle) el.stageTitle.textContent = "✿ Curated Music Packs";
+        el.count.textContent = `${(storage.MUSIC_PACKS || []).length} packs · ${tracks.length} tracks`;
+        renderPackBrowser();
+      } else {
+        const meta = (storage.MUSIC_PACKS || []).find((p) => p.tag === activePack);
+        const list = tracksForPack(activePack);
+        if (el.stageTitle) el.stageTitle.textContent = `✿ ${activePack}`;
+        el.count.textContent = `${list.length} ${list.length === 1 ? "track" : "tracks"}`;
+        if (el.packDetailName) el.packDetailName.textContent = activePack === "Mine" ? "Saved from Search" : activePack;
+        if (el.packDetailSub) el.packDetailSub.textContent = meta ? `${meta.jp} · ${meta.desc}` : activePack === "Favorites" ? "Tracks you hearted" : "Tracks saved via YouTube Search";
+        el.packList.innerHTML = "";
+        if (!list.length) {
+          el.packList.innerHTML = `<div class="empty-state">${activePack === "Favorites" ? "Tap ♡ on any song to keep your study favorites here." : "Open the Search tab and click “+ Save” to add songs here."}</div>`;
+        } else {
+          const frag = document.createDocumentFragment();
+          list.forEach((t) => frag.appendChild(makeTrackRow(t, activePack === "Favorites")));
+          el.packList.appendChild(frag);
+        }
+      }
+    } else if (soundTab === "search") {
+      if (el.stageTitle) el.stageTitle.textContent = "⌕ YouTube Search";
+      const hasResults = Array.isArray(searchResults);
+      el.searchClear?.classList.toggle("hidden", !hasResults);
+      el.searchPrompts?.classList.toggle("hidden", hasResults);
+      el.searchList.innerHTML = "";
+      if (!hasResults) {
+        el.count.textContent = "Search any song or OST";
+      } else {
+        el.count.textContent = `${searchResults.length} results for “${searchQuery}”`;
+        if (!searchResults.length) {
+          el.searchList.innerHTML = `<div class="empty-state">No matches found — try another song, artist, or OST name.</div>`;
+        } else {
+          const frag = document.createDocumentFragment();
+          searchResults.forEach((hit) => {
+            const key = `yt:${hit.id}`;
+            const savedAlready = Boolean(findTrack(key));
+            const row = document.createElement("div");
+            row.className = "track-row search-hit-row" + (key === currentKey ? " active" : "");
+            row.dataset.searchId = hit.id;
+            row.setAttribute("role", "button");
+            row.tabIndex = 0;
+            row.innerHTML = `
+              <img class="track-thumb" src="${escapeHtml(hit.thumbnail)}" alt="" loading="lazy">
+              <div class="track-meta">
+                <strong>${escapeHtml(hit.title)}</strong>
+                <small>${escapeHtml(hit.author)}${hit.duration ? ` · ${escapeHtml(hit.duration)}` : ""}</small>
+              </div>
+              <button type="button" class="btn-outline small track-save-btn${savedAlready ? " is-saved" : ""}" data-save-hit="${escapeHtml(hit.id)}">${savedAlready ? "Saved ✓" : "+ Save"}</button>
+            `;
+            frag.appendChild(row);
+          });
+          el.searchList.appendChild(frag);
+        }
+      }
+    } else if (soundTab === "offline") {
+      if (el.stageTitle) el.stageTitle.textContent = "♪ Offline Study Sanctuary";
+      el.count.textContent = `${localTracks.length} offline ${localTracks.length === 1 ? "track" : "tracks"}`;
+      if (el.offlineCount) el.offlineCount.textContent = `${localTracks.length} ${localTracks.length === 1 ? "file" : "files"}`;
+      renderOfflinePacks();
+      el.offlineList.innerHTML = "";
+      if (!localTracks.length) {
+        el.offlineList.innerHTML = `<div class="empty-state">Download any Free Offline Pack above, or drop your own MP3 / FLAC / OGG folders into My Shiori / Music.</div>`;
+      } else {
+        const frag = document.createDocumentFragment();
+        localTracks.forEach((t) => frag.appendChild(makeTrackRow(t, true)));
+        el.offlineList.appendChild(frag);
+      }
+    } else if (soundTab === "ambience") {
+      if (el.stageTitle) el.stageTitle.textContent = "☂ Ambience Studio";
+      const activeCount = Object.keys(audio.currentMix()).length + ambiencePacks.filter((p) => audio.getFieldState(p.id).on).length;
+      el.count.textContent = activeCount ? `${activeCount} active ${activeCount === 1 ? "layer" : "layers"}` : "8 stereo layers · 4 field packs";
+      renderAmbienceFieldPacks();
     }
 
-    const frag = document.createDocumentFragment();
-    vis.forEach((t) => {
-      const key = keyOf(t);
-      const row = document.createElement("div");
-      row.className = "track-row" + (key === currentKey ? " active" : "");
-      row.dataset.key = key;
-      row.setAttribute("role", "button");
-      row.tabIndex = 0;
-      const removable = t.source !== "local" && !storage.isDefaultTrack(t.id);
-      const badge = t.source === "ytlist" ? "Playlist" : t.source === "local" ? "Local" : t.tag;
-      const thumb = t.source === "local"
-        ? `<span class="track-thumb local-thumb" aria-hidden="true">♪</span>`
-        : `<img class="track-thumb" src="${escapeHtml(thumbFor(t))}" alt="" loading="lazy">`;
-      row.innerHTML = `
-        ${thumb}
-        <div class="track-meta">
-          <strong>${escapeHtml(t.title)}</strong>
-          <small>${escapeHtml(t.source === "ytlist" ? "YouTube playlist" : t.artist || "")}</small>
-        </div>
-        <span class="track-tag${t.source === "ytlist" ? " is-list" : ""}">${escapeHtml(badge)}</span>
-        ${removable ? `<button class="track-remove" data-remove="${escapeHtml(key)}" title="Remove from library" aria-label="Remove ${escapeHtml(t.title)}">×</button>` : ""}
-      `;
-      frag.appendChild(row);
-    });
-    el.list.appendChild(frag);
     renderZenTracks();
   }
 
@@ -388,6 +600,11 @@ window.ShioriSound = (() => {
     });
     el.followToggle.classList.toggle("active", followMode);
     el.followToggle.setAttribute("aria-pressed", String(followMode));
+    if (soundTab === "ambience") {
+      const activeCount = Object.keys(audio.currentMix()).length + ambiencePacks.filter((p) => audio.getFieldState(p.id).on).length;
+      el.count.textContent = activeCount ? `${activeCount} active ${activeCount === 1 ? "layer" : "layers"}` : "8 stereo layers · 4 field packs";
+      renderAmbienceFieldPacks();
+    }
   }
 
   function refresh() {
@@ -474,7 +691,77 @@ window.ShioriSound = (() => {
   el.headerMute.addEventListener("click", toggleMute);
 
   // ---------------------------------------------------------------- events: library
-  el.list.addEventListener("click", async (e) => {
+  function saveSearchHit(hit) {
+    const key = `yt:${hit.id}`;
+    if (findTrack(key)) return key;
+    tracks.push({ id: hit.id, title: hit.title, artist: hit.author || "YouTube", tag: "Mine", source: "yt" });
+    storage.saveTracks(tracks);
+    return key;
+  }
+
+  function toggleFavorite(k) {
+    if (!k) return;
+    if (favorites.has(k)) favorites.delete(k);
+    else favorites.add(k);
+    storage.saveFavorites(favorites);
+    renderNowPlaying();
+    renderList();
+  }
+
+  el.deckFav?.addEventListener("click", () => {
+    const t = currentTrack();
+    if (t) toggleFavorite(keyOf(t));
+  });
+
+  // Top 4-tab switch: Music Packs / Search / Offline Packs / Ambience
+  el.modeTabs?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sound-tab]");
+    if (!b) return;
+    soundTab = b.dataset.soundTab;
+    if (soundTab === "offline") refreshOfflinePacks();
+    if (soundTab === "ambience") refreshAmbiencePacks();
+    renderList();
+    motion.refreshGlides();
+    if (soundTab === "search") setTimeout(() => el.searchInput?.focus(), 40);
+  });
+
+  // Pack browser card click -> drill into pack tracklist
+  el.packGrid?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-open-pack]");
+    if (!card) return;
+    activePack = card.dataset.openPack;
+    renderList();
+  });
+  el.packBackBtn?.addEventListener("click", () => {
+    activePack = null;
+    renderList();
+  });
+  el.packPlayAllBtn?.addEventListener("click", () => {
+    const list = activePack ? tracksForPack(activePack) : [];
+    if (!list.length) { toast("No tracks in this pack yet"); return; }
+    queue = list.map(keyOf);
+    playKey(queue[0], { user: true });
+  });
+
+  // Shared click/keyboard handler for all 3 track lists (Pack detail, Search results, Offline list)
+  async function handleTrackListClick(e) {
+    const favBtn = e.target.closest("[data-fav]");
+    if (favBtn) {
+      e.stopPropagation();
+      toggleFavorite(favBtn.dataset.fav);
+      return;
+    }
+    const saveHitBtn = e.target.closest("[data-save-hit]");
+    if (saveHitBtn && Array.isArray(searchResults)) {
+      e.stopPropagation();
+      const hit = searchResults.find((h) => h.id === saveHitBtn.dataset.saveHit);
+      if (hit) {
+        saveSearchHit(hit);
+        toast(`Saved “${hit.title}”`);
+        renderList();
+      }
+      return;
+    }
     const rm = e.target.closest("[data-remove]");
     if (rm) {
       e.stopPropagation();
@@ -489,29 +776,42 @@ window.ShioriSound = (() => {
       toast("Removed from library");
       return;
     }
+    const hitRow = e.target.closest("[data-search-id]");
+    if (hitRow && Array.isArray(searchResults)) {
+      const hit = searchResults.find((h) => h.id === hitRow.dataset.searchId);
+      if (hit) {
+        const key = saveSearchHit(hit);
+        playKey(key, { user: true });
+      }
+      return;
+    }
     const row = e.target.closest(".track-row");
-    if (row) playKey(row.dataset.key, { user: true });
+    if (row && row.dataset.key) playKey(row.dataset.key, { user: true });
+  }
+
+  [el.packList, el.searchList, el.offlineList].forEach((listEl) => {
+    listEl?.addEventListener("click", handleTrackListClick);
+    listEl?.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const row = e.target.closest(".track-row");
+      if (!row) return;
+      e.preventDefault();
+      e.stopPropagation();
+      row.click();
+    });
   });
-  el.list.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    const row = e.target.closest(".track-row");
-    if (!row) return;
-    e.preventDefault();
-    e.stopPropagation();
-    playKey(row.dataset.key, { user: true });
-  });
+
   el.zTracks.addEventListener("click", (e) => {
     const b = e.target.closest("[data-key]");
     if (b) playKey(b.dataset.key, { user: true });
   });
 
-  el.filters.addEventListener("click", (e) => {
-    const chip = e.target.closest(".dur-chip");
-    if (!chip) return;
-    filter = chip.dataset.tag;
-    el.filters.querySelectorAll(".dur-chip").forEach((c) => c.classList.toggle("active", c === chip));
-    motion.refreshGlides();
-    renderList();
+  // Search prompt chips (1-click discovery)
+  el.searchPrompts?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-query]");
+    if (!chip || !el.searchInput) return;
+    el.searchInput.value = chip.dataset.query;
+    el.searchForm?.dispatchEvent(new Event("submit", { cancelable: true }));
   });
 
   function parseYoutube(input) {
@@ -525,76 +825,226 @@ window.ShioriSound = (() => {
     return null;
   }
 
-  el.addForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const parsed = parseYoutube(el.addUrl.value);
-    if (!parsed) { toast("Paste a YouTube video or playlist link"); return; }
-    const source = parsed.kind === "playlist" ? "ytlist" : "yt";
-    const key = `${source}:${parsed.id}`;
-    if (findTrack(key)) { toast("That's already in your library"); playKey(key, { user: true }); return; }
-    if (parsed.id.startsWith("RD")) {
-      toast("YouTube “Mix” radios can't be embedded — add a normal playlist or the video itself");
-      return;
-    }
-
-    const btn = el.addForm.querySelector("button[type=submit]");
-    btn.disabled = true;
-    btn.textContent = "Checking…";
-    let info = { ok: true, title: "", author: "" };
-    if (native?.ytLookup) info = await native.ytLookup(parsed.kind, parsed.id);
-    btn.disabled = false;
-    btn.textContent = "Add";
-
-    if (!info.ok && info.reason === "embedding-disabled") {
-      toast("The uploader blocked playback outside YouTube, so Shiori can't play this one");
-      return;
-    }
-    if (!info.ok && info.reason === "not-found") {
-      toast(parsed.kind === "playlist" ? "Playlist not found — is it public or unlisted?" : "Video not found");
-      return;
-    }
-    const title = el.addTitle.value.trim() || info.title || (parsed.kind === "playlist" ? "My playlist" : `Custom track (${parsed.id})`);
-    const entry = {
-      id: parsed.id,
-      title,
-      artist: info.author || (parsed.kind === "playlist" ? "YouTube playlist" : "Custom track"),
-      tag: "Mine",
-      source,
-    };
-    if (info.thumbnail && /^https:\/\/i\.ytimg\.com\//.test(info.thumbnail)) entry.thumb = info.thumbnail;
-    tracks.push(entry);
-    storage.saveTracks(tracks);
-    el.addUrl.value = "";
-    el.addTitle.value = "";
-    toast(`Added “${title}”${source === "ytlist" ? " (playlist)" : ""}`);
-    playKey(key, { user: true });
+  el.searchClear?.addEventListener("click", () => {
+    searchResults = null;
+    searchQuery = "";
+    if (el.searchInput) el.searchInput.value = "";
+    renderList();
   });
 
-  // Local music folder
+  el.searchForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = (el.searchInput?.value || "").trim();
+    if (!raw) {
+      searchResults = null;
+      searchQuery = "";
+      renderList();
+      return;
+    }
+
+    // If the user pasted a direct YouTube URL/playlist, add & play it seamlessly!
+    const parsed = parseYoutube(raw);
+    if (parsed && (raw.includes("youtu") || /^[a-zA-Z0-9_-]{11}$/.test(raw))) {
+      const source = parsed.kind === "playlist" ? "ytlist" : "yt";
+      const key = `${source}:${parsed.id}`;
+      if (findTrack(key)) { toast("Already in your library"); playKey(key, { user: true }); return; }
+      if (parsed.id.startsWith("RD")) {
+        toast("YouTube “Mix” radios can't be embedded — try searching the song name instead!");
+        return;
+      }
+      el.searchBtn.disabled = true;
+      el.searchBtn.textContent = "Checking…";
+      let info = { ok: true, title: "", author: "" };
+      if (native?.ytLookup) info = await native.ytLookup(parsed.kind, parsed.id);
+      el.searchBtn.disabled = false;
+      el.searchBtn.textContent = "Search";
+      if (!info.ok && info.reason === "embedding-disabled") {
+        toast("YouTube blocked embedding this link — try searching by song name for another upload");
+        return;
+      }
+      if (!info.ok && info.reason === "not-found") {
+        toast("Video or playlist not found");
+        return;
+      }
+      const title = info.title || (parsed.kind === "playlist" ? "My playlist" : `Track (${parsed.id})`);
+      const entry = { id: parsed.id, title, artist: info.author || "YouTube", tag: "Mine", source };
+      if (info.thumbnail && /^https:\/\/i\.ytimg\.com\//.test(info.thumbnail)) entry.thumb = info.thumbnail;
+      tracks.push(entry);
+      storage.saveTracks(tracks);
+      el.searchInput.value = "";
+      searchResults = null;
+      toast(`Added “${title}”`);
+      playKey(key, { user: true });
+      return;
+    }
+
+    // Otherwise run real In-App YouTube Search!
+    if (!native?.ytSearch) {
+      toast("In-app search needs the desktop app");
+      return;
+    }
+    el.searchBtn.disabled = true;
+    el.searchBtn.textContent = "Searching…";
+    const res = await native.ytSearch(raw);
+    el.searchBtn.disabled = false;
+    el.searchBtn.textContent = "Search";
+    if (!res?.ok) {
+      toast("Couldn't reach YouTube search — check your internet connection");
+      return;
+    }
+    searchQuery = raw;
+    searchResults = res.items || [];
+    renderList();
+  });
+
+  // 1-Click Free Offline Study Packs (also refreshes local My Shiori/Music tracks so disk & UI stay 100% synced)
+  async function refreshOfflinePacks() {
+    if (!native?.listOfflinePacks) return;
+    try {
+      const [packs, local] = await Promise.all([
+        native.listOfflinePacks(),
+        native.getMusicFolder ? native.getMusicFolder() : null,
+      ]);
+      offlinePacks = packs || [];
+      if (local) setLocal(local);
+      else renderOfflinePacks();
+    } catch {}
+  }
+
+  el.offlineShelf?.addEventListener("click", async (e) => {
+    const playPackBtn = e.target.closest("[data-play-offline-pack]");
+    if (playPackBtn) {
+      const folderName = playPackBtn.dataset.playOfflinePack;
+      const packTracks = localTracks.filter((t) => t.pack === folderName);
+      if (packTracks.length) {
+        queue = packTracks.map(keyOf);
+        playKey(queue[0], { user: true });
+      }
+      return;
+    }
+    const btn = e.target.closest("[data-download-pack]");
+    if (!btn || downloadingPackId || !native?.downloadOfflinePack) return;
+    const packId = btn.dataset.downloadPack;
+    downloadingPackId = packId;
+    renderOfflinePacks();
+    toast("Downloading offline study pack into My Shiori / Music…");
+    try {
+      const res = await native.downloadOfflinePack(packId);
+      if (res?.ok) {
+        setLocal({ folder: res.folder, files: res.files });
+        await refreshOfflinePacks();
+        toast(`Offline pack ready (${res.downloaded}/${res.total} tracks) — tap ▶ Play anytime offline!`);
+      } else {
+        toast("Could not download pack — check your internet connection");
+      }
+    } finally {
+      downloadingPackId = null;
+      renderOfflinePacks();
+    }
+  });
+
+  native?.onPackProgress?.((p) => {
+    if (!el.offlineShelf || p.packId !== downloadingPackId) return;
+    const btn = el.offlineShelf.querySelector(`[data-download-pack="${CSS.escape(p.packId)}"]`);
+    if (btn) btn.textContent = `Downloading ${p.index + 1}/${p.total}…`;
+  });
+
+  // Local music folder (automatically names subfolders as Offline Packs; never exposes messy AppData paths!)
   function setLocal(result) {
     localFolder = result?.folder || null;
-    localTracks = (result?.files || []).map((name) => ({
-      id: name,
-      title: name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " "),
-      artist: "Local file",
-      tag: "Local",
-      source: "local",
-    }));
-    el.localLabel.textContent = localFolder ? localFolder : "No folder chosen";
-    el.localClear.classList.toggle("hidden", !localFolder);
-    el.localChoose.textContent = localFolder ? "Change folder" : "Choose folder";
+    localTracks = (result?.files || []).map((relPath) => {
+      const parts = relPath.split("/");
+      const pack = parts.length > 1 ? parts[0] : "My Music";
+      const file = parts[parts.length - 1];
+      return {
+        id: relPath,
+        title: file.replace(/\.[^.]+$/, "").replace(/[_]+/g, " "),
+        artist: parts.length > 1 ? `Offline Pack · ${pack}` : "Offline local file",
+        pack,
+        tag: "Local",
+        source: "local",
+      };
+    });
+    if (el.localLabel) {
+      const span = el.localLabel.querySelector("span");
+      const folderDisplay = localFolder && !/My Shiori[/\\]Music$/i.test(localFolder)
+        ? localFolder.split(/[/\\]/).slice(-2).join(" / ")
+        : "My Shiori / Music";
+      if (span) span.textContent = folderDisplay;
+      el.localLabel.title = localFolder || "My Shiori / Music";
+    }
     renderList();
   }
-  el.localChoose.addEventListener("click", async () => {
+  el.localOpenBtn?.addEventListener("click", () => native?.openFolder?.("music"));
+  el.localChoose?.addEventListener("click", async () => {
     if (!native) { toast("Local music needs the desktop app"); return; }
     const res = await native.chooseMusicFolder();
-    if (res) { setLocal(res); toast(`${res.files.length} local tracks found`); }
+    if (res) { setLocal(res); refreshOfflinePacks(); toast(`${res.files.length} offline tracks found`); }
   });
-  el.localClear.addEventListener("click", async () => {
-    await native?.clearMusicFolder();
-    setLocal(null);
+  native?.getMusicFolder().then((r) => { setLocal(r); refreshOfflinePacks(); }).catch(() => {});
+
+  // 1-Click CC0 Real Field-Recording Ambience Packs (My Shiori/Ambience/)
+  async function refreshAmbiencePacks() {
+    if (!native?.listAmbiencePacks) return;
+    try {
+      ambiencePacks = (await native.listAmbiencePacks()) || [];
+      renderAmbienceFieldPacks();
+    } catch {}
+  }
+
+  el.fieldShelf?.addEventListener("click", async (e) => {
+    if (e.target.closest("input")) return;
+    const dlBtn = e.target.closest("[data-dl-amb]");
+    if (dlBtn) {
+      const id = dlBtn.dataset.dlAmb;
+      if (downloadingAmbId || !native?.downloadAmbiencePack) return;
+      downloadingAmbId = id;
+      renderAmbienceFieldPacks();
+      toast("Downloading real field recording into My Shiori / Ambience…");
+      try {
+        const res = await native.downloadAmbiencePack(id);
+        if (res?.ok) {
+          await refreshAmbiencePacks();
+          const pack = ambiencePacks.find((x) => x.id === id);
+          if (pack) {
+            unmuteForUserAction();
+            audio.toggleFieldTrack(pack.id, { name: pack.name, url: pack.url, level: 55 });
+            ambienceChanged();
+          }
+          toast(`${pack?.name || "Field recording"} ready & playing offline!`);
+        } else {
+          toast("Couldn't download field recording — check your internet connection");
+        }
+      } finally {
+        downloadingAmbId = null;
+        renderAmbienceFieldPacks();
+      }
+      return;
+    }
+    const tile = e.target.closest("[data-field-id]");
+    if (!tile) return;
+    const pack = ambiencePacks.find((x) => x.id === tile.dataset.fieldId);
+    if (!pack || !pack.installed) return;
+    unmuteForUserAction();
+    audio.toggleFieldTrack(pack.id, { name: pack.name, url: pack.url });
+    motion.triggerSquash(tile);
+    ambienceChanged();
   });
-  native?.getMusicFolder().then(setLocal).catch(() => {});
+
+  el.fieldShelf?.addEventListener("input", (e) => {
+    const slider = e.target.closest("[data-field-slider]");
+    if (!slider) return;
+    const pack = ambiencePacks.find((x) => x.id === slider.dataset.fieldSlider);
+    if (!pack) return;
+    if (Number(slider.value) > 0) unmuteForUserAction();
+    audio.setFieldLevel(pack.id, slider.value, { name: pack.name, url: pack.url });
+    const tile = slider.closest(".amb-field-tile");
+    const pct = tile?.querySelector(".amb-pct");
+    if (pct) pct.textContent = `${slider.value}%`;
+    refresh();
+  });
+
+  refreshAmbiencePacks();
 
   // ---------------------------------------------------------------- events: ambience
   let mixSaveTimer = null;
@@ -729,7 +1179,6 @@ window.ShioriSound = (() => {
 
   let phase = 0;
   let rafId = null;
-  let idleDrawn = false;
 
   function levelAt(i, cols, active, amb, mus, synthScale, synthBeat, useSynth) {
     if (!active) return 0.06;
@@ -804,18 +1253,15 @@ window.ShioriSound = (() => {
     const synthBeat = useSynth ? 0.5 + 0.5 * Math.sin(phase * 2.3) : 0;
     canvases.forEach((c) => { if (c.when()) draw(c, active, amb, mus, synthScale, synthBeat, useSynth); });
     if (active) {
-      idleDrawn = false;
       rafId = requestAnimationFrame(frame);
     } else {
       rafId = null;
       lastVisFrame = 0;
-      idleDrawn = true;
     }
   }
 
   function ensureVisualizer() {
     if (rafId) return;
-    idleDrawn = false;
     rafId = requestAnimationFrame(frame);
   }
 
@@ -871,5 +1317,6 @@ window.ShioriSound = (() => {
     isMuted: () => masterMuted,
     sizeCanvases,
     refresh,
+    refreshLocal: refreshOfflinePacks,
   };
 })();

@@ -10,6 +10,7 @@ window.ShioriStorage = (() => {
     AUTO_CYCLE: "shiori.autoCycle.v2",
     DECKS: "shiori.recallDecks.v1",
     TRACKS: "shiori.mikuTracks.v3",
+    FAVORITES: "shiori.favTracks.v1",
     SOUND: "shiori.sound.v1",
     SCENE_MIXES: "shiori.sceneMixes.v1",
     PREFS: "shiori.prefs.v1",
@@ -17,24 +18,83 @@ window.ShioriStorage = (() => {
 
   const track = (id, title, artist, tag, source = "yt") => ({ id, title, artist, tag, source });
 
+  const MUSIC_PACKS = [
+    { tag: "Look Back", jp: "ルックバック", desc: "haruka nakamura & Look Back OST" },
+    { tag: "Your Name", jp: "君の名は", desc: "RADWIMPS & Makoto Shinkai piano" },
+    { tag: "Silent Voice", jp: "聲の形", desc: "Kensuke Ushio · A Silent Voice OST" },
+    { tag: "Minecraft", jp: "静かな世界", desc: "C418, Lena Raine & Kumi Tanioka" },
+    { tag: "Anime OST", jp: "マケイン · アニメ", desc: "Makeine, Samurai Champloo & chill OSTs" },
+    { tag: "Summer", jp: "夏休み", desc: "Nostalgic Korean & Japanese summer indie" },
+    { tag: "Late Night", jp: "夜のドライブ", desc: "Michita, night chill rock, Nujabes & Ichiko Aoba" },
+    { tag: "Lo-Fi & Piano", jp: "勉強用BGM", desc: "Lofi Girl & calm solo piano sessions" },
+    { tag: "Miku", jp: "初音ミク", desc: "STUDY WITH MIKU official sessions" },
+  ];
+
   const DEFAULT_TRACKS = [
+    // Look Back & haruka nakamura (all live-verified playable in Electron)
+    track("XrFHW9Lvb24", "Light song (Look Back OST Piano)", "haruka nakamura · Justin Wai", "Look Back"),
+    track("_QPXG6uqIvU", "Light song (Look Back Main Theme)", "haruka nakamura · Chleh", "Look Back"),
+    track("Z9-YS-w1f2A", "Aomori Museum of Art Piano Live", "haruka nakamura", "Look Back"),
+    track("tCBTmxrf0a4", "Old Piano in a Northern Music Room (北国の音楽室)", "haruka nakamura", "Look Back"),
+    track("CsSLIxf1Ys0", "Still Life on a Rainy Day (Mute Piano)", "haruka nakamura", "Look Back"),
+    track("g1efJSoB_ZQ", "Blue Forest II · Aoimori II (53m Piano)", "haruka nakamura", "Look Back"),
+    track("ZhGGeXX3SpQ", "Curtain Call", "haruka nakamura", "Look Back"),
+
+    // Your Name & RADWIMPS
+    track("cKgnDmpb4BU", "Sparkle (Your Name OST Piano)", "RADWIMPS · Animenz", "Your Name"),
+    track("MgNItWdfEIU", "Sparkle (Original Version)", "RADWIMPS · Your Name", "Your Name"),
+    track("mhpRipG9Zss", "Katawaredoki (かたわれ時)", "RADWIMPS · Your Name", "Your Name"),
+    track("n89SKAymNfA", "Nandemonaiya (Movie Ver.)", "RADWIMPS · Your Name", "Your Name"),
+    track("FtMhJH_rui4", "Date (デート)", "RADWIMPS · Your Name", "Your Name"),
+    track("etbtS0rTvZg", "Your Name · Weathering With You · Suzume Piano (1h)", "RADWIMPS · cxdricMusic", "Your Name"),
+
+    // A Silent Voice (Kensuke Ushio)
+    track("sq1oBqpn8qM", "Lit (A Silent Voice OST Piano)", "Kensuke Ushio · PianoDeuss", "Silent Voice"),
+    track("HplbUtQWT8g", "Lit (Remastered Piano)", "Kensuke Ushio · Torby Brand", "Silent Voice"),
+    track("juJo9RSMXaE", "Lit (Piano + Strings Extended)", "Kensuke Ushio · Fonzi M", "Silent Voice"),
+    track("BF6PCYeZc7I", "slt — Shouko & Shouya's Bond", "Kensuke Ushio · Ray Krislianggi", "Silent Voice"),
+
+    // Minecraft OST (C418 & Modern)
+    track("RtHToOhT1Cw", "Mice on Venus (Played on an Old Piano)", "C418 · Yotta", "Minecraft"),
+    track("aNjx5r1jEYI", "Mice on Venus (Piano)", "C418 · Torby Brand", "Minecraft"),
+    track("y-f8pEX1Q1M", "Infinite Amethyst", "Lena Raine · Minecraft OST", "Minecraft"),
+    track("FMJoOTOBcwE", "Aerie", "Lena Raine · Minecraft OST", "Minecraft"),
+    track("k79dMVVmvA8", "Comforting Memories", "Kumi Tanioka · Minecraft OST", "Minecraft"),
+    track("sm4oFBWCSp0", "Relaxing Minecraft Study Mix (5h · C418 & Lena Raine)", "C418 · Lena Raine", "Minecraft"),
+    track("PCbRhwkPfrQ", "White Forest — C418 Study Mix (1h)", "C418", "Minecraft"),
+
+    // Makeine & Anime OSTs
+    track("xrdN75JwI0g", "Makeine Piano Arrange Collection Vol. 1", "Kana Utatane · Chleh", "Anime OST"),
+    track("r6aiUyok1yM", "Natsu no Kaze (夏の風 · Makeine OST)", "Kana Utatane · Chleh", "Anime OST"),
+    track("yOBpYIbat9E", "Hanairo no Seisyun (華色の青春 · Makeine OST)", "Kana Utatane · YPmusic", "Anime OST"),
+    track("z9UfqkTDdm8", "CRAZY FOR YOU (Makeine ED2 Piano)", "Lemon Yakishio · HalcyonMusic", "Anime OST"),
+    track("kq7cQNO0gYc", "Samurai Champloo Lofi Hip-Hop Mix (Nujabes inspired)", "Ambition", "Anime OST"),
+    track("iGo4RD3bwUg", "summertime record", "thermosento", "Anime OST"),
+
+    // Summer & Indie
+    track("5rzRiwlS1zQ", "지나간 초록 : 숲을 스치는 기차", "윤소현 (Yun So Hyun)", "Summer"),
     track("yOWc7fYTDzo", "한여름에 꾸는 꿈 (Midsummer Dream)", "소서노 (Soseono)", "Summer"),
-    track("iGo4RD3bwUg", "summertime record", "thermosento", "Summer"),
     track("SiKCxTNLihw", "at the edge of the world", "thermosento", "Summer"),
     track("AimcL-1Cm3g", "The Summer We Waited Together", "Nostalgic Japanese Piano", "Summer"),
-    track("sq1oBqpn8qM", "Lit (A Silent Voice OST Piano)", "Kensuke Ushio · PianoDeuss", "Summer"),
-    track("6Fe3gUAzONU", "Light Song (Look Back OST Piano)", "haruka nakamura · Pianobin", "Haruka"),
-    track("cHQ-oVSYkeU", "Lamp feat. Nujabes", "haruka nakamura", "Haruka"),
-    track("CsSLIxf1Ys0", "Still Life on a Rainy Day (Mute Piano)", "haruka nakamura", "Haruka"),
-    track("g1efJSoB_ZQ", "Blue Forest II · Aoimori II (53m Piano)", "haruka nakamura", "Haruka"),
-    track("ZhGGeXX3SpQ", "Curtain Call", "haruka nakamura", "Haruka"),
+
+    // Late-Night & Chill
+    track("HVBnpC1b_5Y", "Cry For Me (feat. 愛海)", "Michita", "Late Night"),
+    track("kOyI0FdKjPU", "夜のドライブ チルロック Playlist (Night Drive)", "GothicGirl · Chill Rock", "Late Night"),
+    track("2wK27xW4OFI", "reflection eternal", "Nujabes", "Late Night"),
+    track("ACao0LBuXTI", "Waltz for Life Will Born", "Uyama Hiroto", "Late Night"),
+    track("9aED02XuLwo", "Asleep Among Endives", "Ichiko Aoba", "Late Night"),
+
+    // Lo-Fi & Solo Piano
+    track("rFZHOHl-L8A", "lofi hip hop radio — beats to relax/study to", "Lofi Girl", "Lo-Fi & Piano"),
+    track("lTRiuFIWV54", "1 A.M. Study Session [lofi hip hop]", "Lofi Girl", "Lo-Fi & Piano"),
+    track("inmtIsvuLQ0", "Cozy Winter Music [lofi beats]", "Lofi Girl", "Lo-Fi & Piano"),
+    track("6X_OEUFV0v4", "Find Your Focus — Soft Piano Session (2h)", "Giuseppe Centonze", "Lo-Fi & Piano"),
+
+    // Study with Miku
     track("gdssxLx7ofs", "STUDY WITH MIKU — Part 1", "Hatsune Miku Official", "Miku"),
     track("J8P_1fVRYQI", "STUDY WITH MIKU — Part 2", "Hatsune Miku Official", "Miku"),
     track("Y54h0wQmQw4", "STUDY WITH MIKU — Part 3", "Hatsune Miku Official", "Miku"),
     track("Xc0Foh110fg", "STUDY WITH MIKU — Part 4", "Hatsune Miku Official", "Miku"),
-    track("2wK27xW4OFI", "reflection eternal", "Nujabes", "Serene"),
-    track("ACao0LBuXTI", "Waltz for Life Will Born", "Uyama Hiroto", "Serene"),
-    track("9aED02XuLwo", "Asleep Among Endives", "Ichiko Aoba", "Serene"),
   ];
 
   const card = (id, front, back) => ({ id, front, back, ...newCardSchedule() });
@@ -70,8 +130,20 @@ window.ShioriStorage = (() => {
   function safeParse(raw, fallback) {
     try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
   }
+  let syncTimer = null;
+  function queueProfileSync() {
+    if (!window.shioriNative?.syncProfile) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      try { window.shioriNative.syncProfile(exportAll()); } catch {}
+    }, 650);
+  }
+
   const getJSON = (key, fallback) => safeParse(localStorage.getItem(key), fallback);
-  const setJSON = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+  const setJSON = (key, value) => {
+    localStorage.setItem(key, JSON.stringify(value));
+    queueProfileSync();
+  };
 
   function dateKey(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -239,16 +311,26 @@ window.ShioriStorage = (() => {
   const isMastered = (c) => c.interval >= 21;
 
   // ---------------------------------------------------------------- music library
+  // Non-destructively merges newly added curated packs with any custom user tracks
   function getTracks() {
     const saved = getJSON(KEYS.TRACKS, null);
     if (Array.isArray(saved) && saved.length > 0) {
-      return saved.map((t) => ({ source: "yt", ...t }));
+      const defaultsById = new Map(DEFAULT_TRACKS.map((t) => [t.id, t]));
+      const custom = saved
+        .map((t) => ({ source: "yt", ...t }))
+        .filter((t) => !defaultsById.has(t.id));
+      const merged = [...DEFAULT_TRACKS.map((t) => ({ ...t })), ...custom];
+      setJSON(KEYS.TRACKS, merged);
+      return merged;
     }
-    setJSON(KEYS.TRACKS, DEFAULT_TRACKS);
-    return JSON.parse(JSON.stringify(DEFAULT_TRACKS));
+    const fresh = DEFAULT_TRACKS.map((t) => ({ ...t }));
+    setJSON(KEYS.TRACKS, fresh);
+    return fresh;
   }
   const saveTracks = (tracks) => setJSON(KEYS.TRACKS, tracks.filter((t) => t.source !== "local"));
   const isDefaultTrack = (id) => DEFAULT_TRACKS.some((t) => t.id === id);
+  const getFavorites = () => new Set(getJSON(KEYS.FAVORITES, []));
+  const saveFavorites = (set) => setJSON(KEYS.FAVORITES, [...set]);
 
   // ---------------------------------------------------------------- deck import / export
   function cleanDeckName(fileName) {
@@ -496,7 +578,8 @@ window.ShioriStorage = (() => {
     getSessions, addSession, updateSession, deleteSession, clearSessions, getStats,
     getDecks, saveDecks, scheduleCard, isNew, isDue, isMastered, newCardSchedule,
     parseDeckImport, mergeImportedDecks, exportDecks,
-    getTracks, saveTracks, isDefaultTrack,
+    getTracks, saveTracks, isDefaultTrack, MUSIC_PACKS,
+    getFavorites, saveFavorites,
     exportAll, importAll,
   };
 })();

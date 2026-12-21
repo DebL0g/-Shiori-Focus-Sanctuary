@@ -279,22 +279,22 @@ window.SHIORI_SCENES = [
 // Your own tweaks per mode are remembered on top of these.
 (() => {
   const AMBIENCE = {
-    "gilded-wreath": { drone: 40, vinyl: 30, chimes: 18 },
-    "sakura-gaze": { wind: 36, chimes: 30, rain: 14 },
-    "miku-melody": { vinyl: 34, chimes: 26, rain: 16 },
-    "camellia-shade": { rain: 46, wind: 20, chimes: 12 },
-    "bamboo-wanderer": { rain: 52, wind: 34 },
-    "spider-lily": { wind: 30, drone: 34, chimes: 16 },
-    "goldfish-dream": { waves: 40, rain: 22, chimes: 14 },
-    "crimson-ribbon": { vinyl: 30, chimes: 40, wind: 16 },
-    "pressed-bloom": { wind: 26, chimes: 24, vinyl: 22 },
-    "crimson-apple": { wind: 30, vinyl: 28, rain: 14 },
-    "ocean-tide": { waves: 64, wind: 24 },
-    "cobalt-current": { waves: 54, drone: 22, rain: 14 },
-    "porcelain-veil": { chimes: 36, vinyl: 24, drone: 18 },
-    "frost-kimono": { wind: 52, chimes: 22, drone: 14 },
-    "phantom-dragon": { drone: 46, wind: 30, chimes: 12 },
-    "kasa-spirit": { rain: 48, drone: 26, wind: 14 },
+    "gilded-wreath": { fire: 42, vinyl: 30, chimes: 22 },
+    "sakura-gaze": { wind: 36, chimes: 34, rain: 16 },
+    "miku-melody": { cafe: 38, vinyl: 30, chimes: 24 },
+    "camellia-shade": { rain: 48, wind: 22, chimes: 16 },
+    "bamboo-wanderer": { rain: 54, wind: 36 },
+    "spider-lily": { night: 44, wind: 28, chimes: 20 },
+    "goldfish-dream": { waves: 40, night: 30, chimes: 18 },
+    "crimson-ribbon": { fire: 46, chimes: 38, wind: 18 },
+    "pressed-bloom": { cafe: 36, wind: 26, vinyl: 24 },
+    "crimson-apple": { fire: 44, wind: 28, vinyl: 28 },
+    "ocean-tide": { waves: 64, wind: 26 },
+    "cobalt-current": { waves: 54, rain: 22, night: 20 },
+    "porcelain-veil": { chimes: 38, cafe: 32, vinyl: 22 },
+    "frost-kimono": { fire: 56, wind: 42, chimes: 18 },
+    "phantom-dragon": { night: 46, wind: 34, chimes: 20 },
+    "kasa-spirit": { rain: 54, fire: 32, wind: 16 },
   };
   window.SHIORI_SCENES.forEach((s) => { s.ambience = AMBIENCE[s.id] || { rain: 40, wind: 20 }; });
 })();

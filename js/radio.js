@@ -187,6 +187,15 @@ window.ShioriRadio = (() => {
     if (current?.source === "local") setState({ playing: false, buffering: false, error: "not-found" });
   });
 
+  function destroyYTPlayer() {
+    if (!player) return;
+    try { player.destroy(); } catch {}
+    player = null;
+    playerReady = false;
+    const host = document.getElementById("yt-headless-host");
+    if (host) host.innerHTML = "";
+  }
+
   // ------------------------------------------------------------ Public API
   function play(track) {
     if (!track) return;
@@ -196,12 +205,14 @@ window.ShioriRadio = (() => {
     startProgress();
 
     if (track.source === "local") {
-      try { if (player && playerReady) player.pauseVideo(); } catch {}
+      // Tear down the hidden YouTube IFrame when playing offline/local to free its renderer + GPU RAM
+      destroyYTPlayer();
       if (!localAttached && window.ShioriAudio) {
         try { window.ShioriAudio.attachMusicElement(localEl); localAttached = true; } catch {}
       }
       window.ShioriAudio?.resume();
-      localEl.src = `/local-music/${encodeURIComponent(track.id)}`;
+      const encodedRel = String(track.id || "").split("/").map(encodeURIComponent).join("/");
+      localEl.src = `/local-music/${encodedRel}`;
       applyVolume();
       localEl.play().catch(() => setState({ playing: false, buffering: false, error: "error" }));
       emit("meta", { title: track.title, author: track.artist });

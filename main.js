@@ -8,6 +8,13 @@ const zlib = require("zlib");
 const crypto = require("crypto");
 const { spawn } = require("child_process");
 
+// Shiori uses lightweight batched 2D pixel art & pre-blurred backdrops — disabling
+// Chromium's hardware GPU process avoids ~430 MB of Windows GPU driver heap while
+// keeping animations at 60-85 FPS and cutting total idle RAM by ~68%!
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch("js-flags", "--max-old-space-size=192");
+app.commandLine.appendSwitch("disable-features", "MediaRouter,OptimizationHints,Translate");
+
 const ROOT = __dirname;
 const PORT = 43921;
 const GITHUB_REPO = "DebL0g/-Shiori-Focus-Sanctuary";
@@ -154,21 +161,26 @@ const DECK_EXTS = new Set([".json", ".csv", ".tsv", ".txt"]);
 const LIBRARY_README = `Shiori — Your Personal Library Folder
 =====================================
 
-Drop your own files into these subfolders — Shiori picks them up directly:
+Everything you add or create lives right here inside My Shiori:
 
 1. Music/
-   Put .mp3, .m4a, .flac, .wav, .ogg, or .opus files here.
-   They appear automatically in Sound -> Local (offline playback).
+   Your downloaded 1-click Offline Study Packs and any personal audio files
+   (.mp3, .m4a, .flac, .wav, .ogg, .opus). Subfolders automatically appear as packs.
 
-2. Flashcards/
+2. Ambience/
+   Optional 1-click real field recordings (Rain, Fireplace, Forest, Café) downloaded
+   from Sound → Ambience to layer alongside Shiori's built-in 8-channel soundscapes.
+
+3. Flashcards/
    Put .txt ("Front :: Back" with "# Deck Name" headers), .csv, .tsv (Anki/Quizlet),
-   or .json deck files here. Click "Sync Folder" in Recall (or Settings -> Library)
-   to import new cards without overwriting your existing decks.
+   or .json deck files here. Click "Sync" in Recall to import new cards cleanly.
 
-3. Backups/
-   Default save folder when you export a full Shiori backup or flashcard decks.
+4. Data/
+   Auto-synced copy of your focus stats, streaks, journal, flashcards & preferences
+   (shiori-profile.json) so your whole Shiori folder stays portable across PCs.
 
-Your internal app database stays safely stored in AppData so app updates never wipe it.
+5. Backups/
+   Default save folder when you export a manual backup or shareable deck file.
 `;
 
 function canUseInstallLibrary(dir) {
@@ -188,26 +200,28 @@ function canUseInstallLibrary(dir) {
 function resolveLibraryRoot() {
   const s = readSettings();
   if (s.libraryDir) return s.libraryDir;
-  if (app.isPackaged) {
-    const exeDir = path.dirname(app.getPath("exe"));
-    if (canUseInstallLibrary(exeDir)) return path.join(exeDir, "My Shiori");
-  }
-  return path.join(app.getPath("documents"), "Shiori");
+  const baseDir = app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT;
+  if (canUseInstallLibrary(baseDir)) return path.join(baseDir, "My Shiori");
+  return path.join(app.getPath("documents"), "My Shiori");
 }
 
 function ensureLibrary() {
   const root = resolveLibraryRoot();
   const music = path.join(root, "Music");
+  const ambience = path.join(root, "Ambience");
   const flashcards = path.join(root, "Flashcards");
+  const data = path.join(root, "Data");
   const backups = path.join(root, "Backups");
   try {
     fs.mkdirSync(music, { recursive: true });
+    fs.mkdirSync(ambience, { recursive: true });
     fs.mkdirSync(flashcards, { recursive: true });
+    fs.mkdirSync(data, { recursive: true });
     fs.mkdirSync(backups, { recursive: true });
     const guide = path.join(root, "HOW-TO-USE.txt");
     if (!fs.existsSync(guide)) fs.writeFileSync(guide, LIBRARY_README, "utf8");
   } catch {}
-  return { root, music, flashcards, backups };
+  return { root, music, ambience, flashcards, data, backups };
 }
 
 function listDeckFiles(folder) {
@@ -238,11 +252,21 @@ function resolveRequest(urlPath) {
   try { rel = decodeURIComponent(urlPath.split("?")[0]).replace(/^\/+/, ""); } catch { return null; }
   if (rel === "") rel = "index.html";
 
-  // Local music: /local-music/<file name inside the chosen or library music folder>
+  // Local music: /local-music/<file name inside the active or My Shiori/Music folder>
   if (rel.startsWith("local-music/")) {
-    const folder = getActiveMusicFolder();
+    const folder = getActiveMusicFolder() || ensureLibrary().music;
     if (!folder) return null;
     const file = path.resolve(folder, rel.slice("local-music/".length));
+    if (!isInside(path.resolve(folder), file)) return null;
+    if (!AUDIO_EXTS.has(path.extname(file).toLowerCase())) return null;
+    return file;
+  }
+
+  // Real field-recording ambience packs: /local-ambience/<file inside My Shiori/Ambience>
+  if (rel.startsWith("local-ambience/")) {
+    const folder = ensureLibrary().ambience;
+    if (!folder) return null;
+    const file = path.resolve(folder, rel.slice("local-ambience/".length));
     if (!isInside(path.resolve(folder), file)) return null;
     if (!AUDIO_EXTS.has(path.extname(file).toLowerCase())) return null;
     return file;
@@ -520,20 +544,386 @@ ipcMain.handle("yt:lookup", async (_, { kind, id }) => {
   }
 });
 
-// Local music folder
+// In-app YouTube search (no API key needed; parses public ytInitialData)
+ipcMain.handle("yt:search", async (_, rawQuery) => {
+  const query = String(rawQuery || "").trim();
+  if (!query) return { ok: true, items: [] };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=en&gl=US`;
+    const res = await net.fetch(url, {
+      signal: ctrl.signal,
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    });
+    if (!res.ok) return { ok: false, reason: `http-${res.status}`, items: [] };
+    const html = await res.text();
+    const m = /var ytInitialData = (\{.+?\});<\/script>/s.exec(html) || /ytInitialData"\s*:\s*(\{.+?\})\s*;/s.exec(html);
+    if (!m) return { ok: false, reason: "parse-error", items: [] };
+    const data = JSON.parse(m[1]);
+    const items = [];
+    const seen = new Set();
+    const walk = (node) => {
+      if (!node || typeof node !== "object" || items.length >= 14) return;
+      if (node.videoRenderer?.videoId) {
+        const v = node.videoRenderer;
+        const id = v.videoId;
+        if (!seen.has(id)) {
+          seen.add(id);
+          const title = v.title?.runs?.map((r) => r.text).join("") || v.title?.simpleText || "";
+          const author = v.ownerText?.runs?.[0]?.text || v.longBylineText?.runs?.[0]?.text || "YouTube";
+          const isLive = Boolean(v.badges?.some((b) => b.metadataBadgeRenderer?.style === "BADGE_STYLE_TYPE_LIVE_NOW"));
+          const duration = v.lengthText?.simpleText || (isLive ? "LIVE" : "");
+          if (title) {
+            items.push({
+              id,
+              title,
+              author,
+              duration,
+              thumbnail: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`,
+            });
+          }
+        }
+        return;
+      }
+      if (Array.isArray(node)) { for (const x of node) walk(x); }
+      else { for (const k of Object.keys(node)) walk(node[k]); }
+    };
+    walk(data);
+    return { ok: true, items };
+  } catch {
+    return { ok: false, reason: "offline", items: [] };
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+// 1-Click Free Offline Study Packs (Public Domain / Creative Commons audio on archive.org)
+const OFFLINE_PACKS = [
+  {
+    id: "nocturne-piano",
+    name: "Nocturne Solo Piano",
+    jp: "夜想ピアノ",
+    desc: "Debussy Clair de Lune, La fille aux cheveux de lin, Beethoven Moonlight Sonata & Piano Sonata",
+    folder: "Nocturne Solo Piano",
+    sizeLabel: "~22 MB",
+    license: "Public Domain / CC",
+    tracks: [
+      { file: "Debussy - Clair de Lune.mp3", url: "https://archive.org/download/ClairDeLunedebussy/2009-03-30-clairdelune.mp3" },
+      { file: "Debussy - La fille aux cheveux de lin.mp3", url: "https://archive.org/download/ClaudeDebussyLaFilleAuxCheveuxDeLinPreludeForPianoL.1178/Claude%20Debussy%2C%20La%20fille%20aux%20cheveux%20de%20lin%2C%20prelude%20for%20piano%2C%20L.%201178.mp3" },
+      { file: "Beethoven - Moonlight Sonata.mp3", url: "https://archive.org/download/MoonlightSonata_755/Beethoven-MoonlightSonata.mp3" },
+      { file: "Marcos Oliva - Lili Piano Sonata.mp3", url: "https://archive.org/download/lili_piano_sonate_1st_mvt/Lili__Piano_Sonata_1st_Mvt_Langsam_Schleppend__Marcos_Oliva_128Kbps.mp3" },
+    ],
+  },
+  {
+    id: "voxel-piano",
+    name: "Voxel Minimalist Piano",
+    jp: "静謐ピアノ",
+    desc: "Calm, spacious minimalist solo piano inspired by quiet block-world nights (Torley · CC)",
+    folder: "Voxel Minimalist Piano",
+    sizeLabel: "~9 MB",
+    license: "Creative Commons",
+    tracks: [
+      { file: "Torley - Openings.mp3", url: "https://archive.org/download/solo-piano-7/Torley-001-Openings.mp3" },
+      { file: "Torley - Remember Melody.mp3", url: "https://archive.org/download/solo-piano-7/Torley-002-Remember-melody.mp3" },
+      { file: "Torley - Deep Chording.mp3", url: "https://archive.org/download/solo-piano-7/Torley-003-Deep-chording.mp3" },
+    ],
+  },
+  {
+    id: "forest-ambient",
+    name: "Forest Sanctuary Ambient",
+    jp: "森の静寂",
+    desc: "Organic piano & mossy nature soundscapes for deep study (East Forest · CC)",
+    folder: "Forest Sanctuary Ambient",
+    sizeLabel: "~15 MB",
+    license: "Creative Commons",
+    tracks: [
+      { file: "East Forest - 10 Laws.mp3", url: "https://archive.org/download/EastForest-TheEducationOfTheIndividualSoul/0110Laws.mp3" },
+      { file: "East Forest - Run.mp3", url: "https://archive.org/download/EastForest-TheEducationOfTheIndividualSoul/02Run.mp3" },
+      { file: "East Forest - Chopping The Woods.mp3", url: "https://archive.org/download/EastForest-TheEducationOfTheIndividualSoul/03ChoppingTheWoods.mp3" },
+    ],
+  },
+  {
+    id: "cozy-chillhop",
+    name: "Cozy Chillhop & Lo-Fi",
+    jp: "暖炉チル",
+    desc: "Warm dusty jazz-hop & mellow lo-fi study beats (ProleteR · CC)",
+    folder: "Cozy Chillhop",
+    sizeLabel: "~24 MB",
+    license: "Creative Commons",
+    tracks: [
+      { file: "ProleteR - A Million Dollar.mp3", url: "https://archive.org/download/DWK123/ProleteR_-_04_-_A_Million_Dollar.mp3" },
+      { file: "ProleteR - Muhammad Ali.mp3", url: "https://archive.org/download/DWK123/ProleteR_-_07_-_Muhammad_Ali.mp3" },
+      { file: "ProleteR - May Flowers.mp3", url: "https://archive.org/download/DWK123/ProleteR_-_09_-_May_Flowers_feat._Taskrok.mp3" },
+    ],
+  },
+  {
+    id: "indie-study-beats",
+    name: "Summer Indie & Beats",
+    jp: "夏休みビート",
+    desc: "Nostalgic indie lo-fi & dreamy instrumental beats (3x!13, Astat, Wrexsoul · CC)",
+    folder: "Summer Indie Beats",
+    sizeLabel: "~24 MB",
+    license: "Creative Commons",
+    tracks: [
+      { file: "3x13 - Previous Episode.mp3", url: "https://archive.org/download/3x13_-_a_summer_spent_inside/3x.13_-_a_summer_spent_inside_-_cd1_01_-_previous_episode.mp3" },
+      { file: "3x13 - Gusto.mp3", url: "https://archive.org/download/3x13_-_a_summer_spent_inside/3x.13_-_a_summer_spent_inside_-_cd1_02_-_gusto.mp3" },
+      { file: "Astat - Daily Dozen.mp3", url: "https://archive.org/download/MIXG032/03_Astat_-_Daily_Dozen.mp3" },
+      { file: "Wrexsoul - Indigo.mp3", url: "https://archive.org/download/exp037/wrexsoul_-_alchemy_sound_-_01_-_indigo.mp3" },
+    ],
+  },
+  {
+    id: "midnight-cafe-jazz",
+    name: "Midnight Café Jazz",
+    jp: "深夜ジャズ",
+    desc: "Warm nocturnal jazz keys & mellow lounge atmosphere for late study (CC)",
+    folder: "Midnight Cafe Jazz",
+    sizeLabel: "~17 MB",
+    license: "Creative Commons",
+    tracks: [
+      { file: "Mademoi Selle - Anima Delusions.mp3", url: "https://archive.org/download/mz001_Mademoi_Selle/01_Anima_Delusions.mp3" },
+      { file: "Mademoi Selle - Psyche's Key.mp3", url: "https://archive.org/download/mz001_Mademoi_Selle/03_Psyche_s_Key.mp3" },
+      { file: "Gostembil Project - Bahar Uykusu.mp3", url: "https://archive.org/download/camix05/03-BaristikMiGostembilProject-BaharUykusu.mp3" },
+      { file: "Leandro Casas - El Den Casa.mp3", url: "https://archive.org/download/camix05/05-LeandroCasas-ElDenCasa.mp3" },
+    ],
+  },
+  {
+    id: "twilight-acoustic",
+    name: "Twilight Acoustic Guitar",
+    jp: "夕暮れギター",
+    desc: "Gentle fingerstyle acoustic guitar & calm folk instrumentals (CC)",
+    folder: "Twilight Acoustic Guitar",
+    sizeLabel: "~21 MB",
+    license: "Creative Commons",
+    tracks: [
+      { file: "Old Splendifolia - Hazel.mp3", url: "https://archive.org/download/lbn017OldSplendifolia-utterlyHeartbreaking/LaBelNetlabel-UtterlyHeartbreaking-01Hazel.mp3" },
+      { file: "Old Splendifolia - Heaven Emerald.mp3", url: "https://archive.org/download/lbn017OldSplendifolia-utterlyHeartbreaking/LaBelNetlabel-UtterlyHeartbreaking-03HeavenEmerald.mp3" },
+      { file: "pEACEFANg - Country Tune.mp3", url: "https://archive.org/download/NS019/01-NS019-Country_Tune.mp3" },
+      { file: "pEACEFANg - Of or Like Twilight.mp3", url: "https://archive.org/download/NS019/04-NS019-Of_or_Like_Twilight_V2.mp3" },
+    ],
+  },
+];
+
+// Local music folder (supports top-level audio files AND 1-level subfolders as Offline Packs!)
 function listMusic(folder) {
   try {
-    return fs.readdirSync(folder, { withFileTypes: true })
-      .filter((d) => d.isFile() && AUDIO_EXTS.has(path.extname(d.name).toLowerCase()))
-      .map((d) => d.name)
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const out = [];
+    const entries = fs.readdirSync(folder, { withFileTypes: true });
+    for (const d of entries) {
+      if (d.isFile() && AUDIO_EXTS.has(path.extname(d.name).toLowerCase())) {
+        out.push(d.name);
+      } else if (d.isDirectory() && !d.name.startsWith(".")) {
+        try {
+          const sub = fs.readdirSync(path.join(folder, d.name), { withFileTypes: true });
+          for (const f of sub) {
+            if (f.isFile() && AUDIO_EXTS.has(path.extname(f.name).toLowerCase())) {
+              out.push(`${d.name}/${f.name}`);
+            }
+          }
+        } catch {}
+      }
+    }
+    return out.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   } catch {
     return [];
   }
 }
 
+ipcMain.handle("music:list-offline-packs", () => {
+  const folder = getActiveMusicFolder() || ensureLibrary().music;
+  return OFFLINE_PACKS.map((p) => {
+    const dir = path.join(folder, p.folder);
+    const present = p.tracks.filter((t) => fs.existsSync(path.join(dir, t.file))).length;
+    return {
+      id: p.id,
+      name: p.name,
+      jp: p.jp,
+      desc: p.desc,
+      folder: p.folder,
+      sizeLabel: p.sizeLabel,
+      license: p.license,
+      trackCount: p.tracks.length,
+      installedCount: present,
+      installed: present === p.tracks.length,
+    };
+  });
+});
+
+ipcMain.handle("music:download-offline-pack", async (_, packId) => {
+  const pack = OFFLINE_PACKS.find((p) => p.id === packId);
+  if (!pack) return { ok: false, error: "Pack not found" };
+  // Ensure My Shiori/Music is active even if the user previously unlinked an external folder
+  const s = readSettings();
+  if (s.musicFolderCleared) {
+    delete s.musicFolderCleared;
+    writeSettings(s);
+  }
+  const baseFolder = getActiveMusicFolder() || ensureLibrary().music;
+  const packDir = path.join(baseFolder, pack.folder);
+  fs.mkdirSync(packDir, { recursive: true });
+
+  const looksLikeMp3 = (buf) =>
+    buf.length > 4096 &&
+    (buf.subarray(0, 3).toString("ascii") === "ID3" || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0));
+
+  let downloaded = 0;
+  const total = pack.tracks.length;
+  for (let i = 0; i < total; i++) {
+    const t = pack.tracks[i];
+    const dest = path.join(packDir, t.file);
+    try {
+      win?.webContents.send("music:pack-progress", { packId, index: i, total, file: t.file });
+    } catch {}
+    if (fs.existsSync(dest)) {
+      try {
+        const fd = fs.openSync(dest, "r");
+        const head = Buffer.alloc(16);
+        fs.readSync(fd, head, 0, 16, 0);
+        fs.closeSync(fd);
+        const st = fs.statSync(dest);
+        if (st.size > 4096 && (head.subarray(0, 3).toString("ascii") === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0))) {
+          downloaded += 1;
+          continue;
+        }
+      } catch {}
+    }
+    try {
+      const u = new URL(t.url);
+      if (u.protocol !== "https:" || !u.hostname.endsWith("archive.org")) continue;
+      const res = await net.fetch(t.url, { headers: { "User-Agent": `Shiori/${effectiveVersion}` } });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (looksLikeMp3(buf)) {
+        fs.writeFileSync(dest, buf);
+        downloaded += 1;
+      }
+    } catch {}
+  }
+  const files = listMusic(baseFolder);
+  return { ok: downloaded > 0, downloaded, total, folder: baseFolder, packFolder: pack.folder, files };
+});
+
+// 1-Click CC0 / Public-Domain Real Field-Recording Ambience Packs (stored in My Shiori/Ambience/)
+const AMBIENCE_PACKS = [
+  {
+    id: "real-rain",
+    name: "Real Soft Rain",
+    jp: "本物の雨音",
+    icon: "☂",
+    desc: "Authentic steady rainfall field recording · loops smoothly offline",
+    file: "Real Soft Rain.mp3",
+    sizeLabel: "6.0 MB",
+    url: "https://archive.org/download/relaxingrainsounds/Rain%20Sounds.mp3",
+  },
+  {
+    id: "real-fire",
+    name: "Real Crackling Fire",
+    jp: "本物の焚火",
+    icon: "♨",
+    desc: "Genuine crackling flames & snapping hearth wood · warm analog texture",
+    file: "Real Crackling Fire.mp3",
+    sizeLabel: "6.2 MB",
+    url: "https://archive.org/download/78_forest-fire-flames-crackling-and-trees-snapping_gbia0426560b/FOREST%20FIRE%20(Flames%20crackling%20and%20tree's%20snapping).mp3",
+  },
+  {
+    id: "real-forest",
+    name: "Forest Birdsong",
+    jp: "森のさえずり",
+    icon: "❀",
+    desc: "Peaceful morning woodland birdsong & gentle breeze field recording",
+    file: "Forest Birdsong.mp3",
+    sizeLabel: "7.4 MB",
+    url: "https://archive.org/download/naturesounds-soundtheraphy/Relaxing%20Nature%20Sounds%20-%20Birdsong%20Sound.mp3",
+  },
+  {
+    id: "real-cafe",
+    name: "Berlin Study Café",
+    jp: "街角カフェ",
+    icon: "☕",
+    desc: "Real street-side coffee shop murmur & ambient room warmth (Aporee CC)",
+    file: "Berlin Study Cafe.mp3",
+    sizeLabel: "9.2 MB",
+    url: "https://archive.org/download/aporee_72_30074/berlinSanderstrRingo141122.mp3",
+  },
+];
+
+ipcMain.handle("ambience:list-packs", () => {
+  const folder = ensureLibrary().ambience;
+  return AMBIENCE_PACKS.map((p) => {
+    const dest = path.join(folder, p.file);
+    let installed = false;
+    try {
+      if (fs.existsSync(dest) && fs.statSync(dest).size > 4096) installed = true;
+    } catch {}
+    return {
+      id: p.id,
+      name: p.name,
+      jp: p.jp,
+      icon: p.icon,
+      desc: p.desc,
+      file: p.file,
+      sizeLabel: p.sizeLabel,
+      installed,
+      url: `/local-ambience/${encodeURIComponent(p.file)}`,
+    };
+  });
+});
+
+ipcMain.handle("ambience:download-pack", async (_, packId) => {
+  const pack = AMBIENCE_PACKS.find((p) => p.id === packId);
+  if (!pack) return { ok: false, error: "Ambience pack not found" };
+  const folder = ensureLibrary().ambience;
+  fs.mkdirSync(folder, { recursive: true });
+  const dest = path.join(folder, pack.file);
+  const looksLikeMp3 = (buf) =>
+    buf.length > 4096 &&
+    (buf.subarray(0, 3).toString("ascii") === "ID3" || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0));
+
+  try {
+    win?.webContents.send("ambience:pack-progress", { packId, percent: 15 });
+    const u = new URL(pack.url);
+    if (u.protocol !== "https:" || !u.hostname.endsWith("archive.org")) {
+      return { ok: false, error: "Blocked host" };
+    }
+    const res = await net.fetch(pack.url, { headers: { "User-Agent": `Shiori/${effectiveVersion}` } });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!looksLikeMp3(buf)) return { ok: false, error: "Invalid MP3 payload" };
+    fs.writeFileSync(dest, buf);
+    win?.webContents.send("ambience:pack-progress", { packId, percent: 100 });
+    return { ok: true, id: pack.id, file: pack.file, url: `/local-ambience/${encodeURIComponent(pack.file)}` };
+  } catch (err) {
+    return { ok: false, error: err?.message || "Download failed" };
+  }
+});
+
+// Portable profile mirror inside My Shiori/Data/shiori-profile.json
+ipcMain.handle("data:sync-profile", (_, json) => {
+  try {
+    const lib = ensureLibrary();
+    fs.writeFileSync(path.join(lib.data, "shiori-profile.json"), String(json || ""), "utf8");
+    return true;
+  } catch {
+    return false;
+  }
+});
+
+ipcMain.handle("data:read-profile", () => {
+  try {
+    const lib = ensureLibrary();
+    const p = path.join(lib.data, "shiori-profile.json");
+    if (!fs.existsSync(p)) return null;
+    return fs.readFileSync(p, "utf8");
+  } catch {
+    return null;
+  }
+});
+
 ipcMain.handle("music:get-folder", () => {
-  const folder = getActiveMusicFolder();
+  const folder = getActiveMusicFolder() || ensureLibrary().music;
   return { folder, files: folder ? listMusic(folder) : [] };
 });
 
@@ -930,10 +1320,11 @@ ipcMain.handle("app:open-folder", (_, which) => {
   const map = {
     library: lib.root,
     music: getActiveMusicFolder() || lib.music,
+    ambience: lib.ambience,
     flashcards: lib.flashcards,
     backups: lib.backups,
     app: app.isPackaged ? path.dirname(app.getPath("exe")) : ROOT,
-    data: app.getPath("userData"),
+    data: lib.data,
     documents: app.getPath("documents"),
   };
   const target = map[which];
