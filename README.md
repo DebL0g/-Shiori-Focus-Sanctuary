@@ -1,61 +1,85 @@
-# 栞 Shiori — Focus Sanctuary
+<div align="center">
 
-A cozy, art-driven focus desktop app built with **Electron** and plain HTML/CSS/JS. It pairs a focus timer with a music deck (YouTube videos, YouTube playlists and your own local music folder), offline procedural ambience, spaced-repetition flashcards, a session journal, and 16 artwork modes. Each mode has its own palette, fonts, ambience and pixel art that wraps around the UI.
+# 栞 Shiori
 
-![Shiori Focus Sanctuary](screenshots/sanctuary.png)
+**A calm, pixel-art focus sanctuary for desktop.**  
+Timestamp-accurate focus timer · curated study music & offline ambience · spaced-repetition flashcards · Hyprland & Niri Zen tiling · 16 hand-wrapped artwork modes · in-app updates.
 
-> **A passion project.** Shiori is a personal, non-commercial project made for fun and for studying with friends. It is not sold, has no ads, Shiori itself collects no data, and it will never be monetised.
+[![Latest Release](https://img.shields.io/github/v/release/DebL0g/-Shiori-Focus-Sanctuary?style=flat-square&color=68cfc5&label=Release)](https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases/latest)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-e8b4c4?style=flat-square)](#download)
+[![License](https://img.shields.io/badge/Free-Non--Commercial%20Passion%20Project-e8cfa0?style=flat-square)](#credits--artwork-disclaimer)
+
+[Download](#download) · [Features](#features) · [Zen Mode](#zen-mode--hyprland--niri) · [Your Files (`My Shiori`)](#your-files--the-my-shiori-library) · [Shortcuts](#keyboard-shortcuts)
+
+<br>
+
+![Shiori Sanctuary](screenshots/sanctuary.png)
+
+</div>
 
 ---
 
+> *A free, non-commercial passion project built to feel quiet, warm, and genuinely light on your CPU, GPU, and RAM while you study or work.*
 
+## At a Glance
+
+| Room / Feature | What it gives you |
+| --- | --- |
+| **一 Sanctuary** | Timestamp-based timer (`Deep Focus`, `Tea Break`, `Long Rest`, `Flow ∞`), custom durations, intentions, craft tags, auto-cycle, breathing pauses & reflection prompts |
+| **二 Sound** | 17 curated YouTube study tracks, custom YouTube videos/playlists, **offline local music folder**, 6-channel procedural Web Audio ambience mixer, live 60+ fps visualizer & always-on-top mini player |
+| **三 Recall** | 3D-flip SM-2 spaced-repetition flashcards with **1-click Sync Folder** and bulk import from `.txt`, `.csv`, `.tsv` (Anki/Quizlet), and `.json` |
+| **四 Gallery** | **16 artwork modes** — each recolours the entire app and wraps every room in hand-made 60+ fps pixel art (auto-throttling when idle, unfocused, or on battery) |
+| **五 Rhythm** | Daily goal ring, streak, 7-day bars, time by craft, 28-day heatmap, session journal & portable JSON backups |
+| **Zen Mode (`Z`)** | Full window-manager workspace with **Hyprland (Dwindle tiling)** and **Niri (Scrollable tabs)** — switch live anytime with `Alt+M` |
+| **Settings & Updates** | Searchable desktop preferences (`Ctrl+,`), organized **`My Shiori`** user library folder, and **in-app Quick Patch updates** with calm pixel-art + ASCII cutscenes |
 
 ---
 
 ## Features
 
-### Focus sanctuary
-- **Focus timer** with Deep Focus (`15m` / `25m` / `50m` / `90m`), Tea Break (`5m`), Long Rest (`15m`) and **Flow ∞** (open stopwatch). It is timestamp-based, so it stays accurate when minimised or in the tray.
-- **Intention + craft tags** (Study, Create, Code, Read, Write, Recall) and **Auto-cycle** between focus and breaks.
-- **Desktop notification + chime** when a block ends, then a short **reflection**: a mood and a note, saved to your journal.
-- **Breathing pause** (Box 4-4-4-4 and Calm 4-7-8).
+### Focus Sanctuary
+- **Timestamp-accurate timer** that stays exact even when minimized to the system tray.
+- **Customizable durations** for Deep Focus, Tea Break, Long Rest, and Daily Goal (plus **Flow ∞** open stopwatch).
+- **Intention & craft tags** (*Study, Create, Code, Read, Write, Recall*), **Auto-cycle**, gentle **breathing pauses** (Box `4-4-4-4` and Calm `4-7-8`), desktop notifications, chimes, and optional **reflection journal** notes after each block.
 
-### Zen mode (Hyprland dwindle + Niri scrollable tabs)
-Press `Z` to turn the sanctuary into a **window-manager workspace** with two layout engines (switch live with `Alt+M`, the Zen dock pill, or **Settings → Zen Mode**):
-- **Hyprland (Dwindle):** Windows (Art, Timer, Sound, Gallery, Rhythm) split the space automatically. Drag the gaps to resize splits (double-click to reset 50/50), `Alt+S` flips a split, and focus follows the mouse.
-- **Niri (Scrollable Tabs):** Windows glide along a horizontal scrollable strip with the focused column centered and neighbors peeking at the edges. Press `Alt+←/→` (or `Alt+H/L` or `Shift+Wheel`) to slide between columns, `Alt+Shift+←/→` to reorder, and `Alt+R` to cycle column width (`50% → 66% → 85% → 100% full-tabbed`).
-- Configurable gaps (`Compact` / `Cozy` / `Spacious`), animated gradient active border, and bottom visualizer strip — all remembered between sessions.
-- Keyboard: `Alt+1…5` toggle windows · `Alt+M` switch Hyprland ↔ Niri · `Alt+←↑→↓` / `Alt+HJKL` focus · `Alt+Shift+arrows` swap/reorder · `Alt+F` fullscreen · `Alt+Q` close · `Alt+R` Niri width / Hyprland reset · `Esc` leaves fullscreen, then Zen.
+---
 
-![Zen tiling](screenshots/zen.png)
+### Zen Mode — Hyprland & Niri
 
-### Sound parlor
-- **Listening deck** with cover, play/pause, previous/next, shuffle, repeat, seek and music volume.
-- **17 curated tracks** (summer piano, *haruka nakamura*, STUDY WITH MIKU, serene picks), plus:
-  - **Add any YouTube video or playlist link.** Shiori checks first that the uploader allows playback outside YouTube. Playlists play through, and next/previous move within the playlist.
-  - **Local music folder.** Pick a folder of mp3 / m4a / ogg / wav / flac files and it plays fully offline.
-  - Remove your own tracks (×) at any time.
-- **Ambience mixer** with 6 offline procedural channels: Rain, Breeze, Waves, Vinyl, Drone and Chimes. Tap a tile to switch it on or off and slide to set its level. Presets are included, and "Follows mode" gives each artwork its own ambience.
-- **One master volume / mute** covers everything. Volume, mix, repeat and shuffle are all saved.
-- **Live visualizer**: the waveform under the deck dances with whatever is playing, music and ambience together.
-- **Mini player**: a small always-on-top window with the timer and music controls, plus a **tray icon** menu.
+Press `Z` to turn the sanctuary into a distraction-free **window-manager workspace** with two layout engines (switch live anytime with `Alt+M`, the dock pill, or **Settings → Zen Mode**):
 
-![Sound parlor](screenshots/miku-sound.png)
+| Hyprland · Dwindle Tiling | Niri · Scrollable Tabs |
+| :---: | :---: |
+| ![Hyprland Zen Tiling](screenshots/zen.png) | ![Niri Scrollable Tabs](screenshots/zen-niri.png) |
+| Splits Art, Timer, Sound, Gallery & Rhythm automatically. Drag gaps to resize, double-click to reset 50/50, `Alt+S` to flip splits, focus follows mouse. | Windows glide along a horizontal strip with the focused column centered and neighbors peeking at the edges. `Alt+←/→` or `Shift+Wheel` slides, `Alt+R` cycles column width (`50% → 66% → 85% → 100% Tab`). |
+
+- Configurable gaps (`Compact` / `Cozy` / `Spacious`), animated accent border, bottom audio visualizer ribbon, and full layout persistence between sessions.
+
+---
+
+### Sound Parlor & Mini Player
+- **17 curated study tracks** (summer piano, *haruka nakamura*, STUDY WITH MIKU, Nujabes, Uyama Hiroto, Ichiko Aoba), plus **any YouTube video or playlist** URL.
+- **Offline local music:** drop `.mp3`, `.flac`, `.wav`, `.m4a`, `.ogg`, or `.opus` files into `My Shiori/Music` (auto-linked!) or pick any folder on your computer.
+- **6-channel procedural ambience** (Rain, Breeze, Waves, Vinyl, Drone, Chimes) generated completely offline via Web Audio, with per-scene linked mixes and a live 60+ fps visualizer.
+- **Always-on-top mini player** + **system tray** controls and optional close-to-tray behavior.
+
+![Sound Parlor](screenshots/miku-sound.png)
 
 <p align="center"><img src="screenshots/mini.png" alt="Mini player" width="400"></p>
 
-### Recall (spaced repetition)
-- 3D flip flashcards with **real spaced repetition** (SM-2 style). Cards come back when they're due, and "Again" repeats a card within the same sitting.
-- Rate a card only after revealing it (`F` to flip, then `1` / `2` / `3`).
-- Create, rename and delete decks; add and delete cards; "Practice anyway" when you're caught up.
-- **Import Deck… / Export Decks:** share or bulk-import flashcard decks without touching your focus sessions, music, settings or existing decks.
+---
+
+### Recall — Spaced-Repetition Flashcards
+- 3D-flip flashcards powered by **SM-2 spaced repetition** (`F` to flip, then `1` Again / `2` Good / `3` Easy).
+- Create, rename, and manage decks; practice anytime even when caught up.
+- **Fast bulk import & 1-click folder sync:** drop `.txt`, `.tsv`, `.csv`, or `.json` files into `My Shiori/Flashcards` and click **Sync Folder** (or click **Import Deck…** to pick any file). Duplicates are skipped and your sessions, music, and other decks are never touched.
 
 ![Recall](screenshots/recall.png)
 
-#### Making & importing decks fast
-Instead of typing cards one by one, click **Recall → Import Deck…** and pick a `.txt`, `.tsv`, `.csv`, or `.json` file. Shiori merges the cards into your decks automatically (duplicates are skipped and nothing else is overwritten):
+<details>
+<summary><strong>Quick deck authoring formats (.txt / .tsv / .csv / .json)</strong></summary>
 
-1. **Plain text (`.txt` / `.tsv`) — fastest way** (also works with Anki & Quizlet tab-separated exports). Put one card per line separated by `::`, `|`, or a Tab. Use `# Deck Name` lines to split one file into multiple decks:
+1. **Plain text (`.txt` / `.tsv`) — fastest** *(works with Anki & Quizlet tab exports too)*:
    ```text
    # German A1 · Basics
    der Bahnhof :: train station
@@ -66,13 +90,13 @@ Instead of typing cards one by one, click **Recall → Import Deck…** and pick
    fahren (fährt) :: to drive / ride / travel
    aufstehen :: to get up (separable)
    ```
-2. **Spreadsheet (`.csv`)** — two columns (`Front,Back`) exported from Google Sheets, Excel or Notion. The filename becomes the deck name:
+2. **Spreadsheet (`.csv`)** — two columns (`Front,Back`) exported from Excel, Google Sheets, or Notion:
    ```csv
    Front,Back
    "der Apfel (die Äpfel)","apple"
    "das Frühstück","breakfast"
    ```
-3. **JSON (`.json`)** — files saved with **Recall → Export Decks**, or a minimal JSON file (easy to generate with an AI):
+3. **JSON (`.json`)** — exported via **Recall → Export Decks**, or a simple AI-generated file:
    ```json
    {
      "name": "My Study Deck",
@@ -82,165 +106,170 @@ Instead of typing cards one by one, click **Recall → Import Deck…** and pick
    }
    ```
 
-> **Recall vs. Rhythm Import/Export — what's the difference?**
-> - **Recall (`Import Deck…` / `Export Decks`):** Flashcard decks **only**. Importing *adds* to your existing decks and keeps your sessions, music and settings intact.
-> - **Rhythm (`Import Backup` / `Export Backup`):** A **full backup** of everything (sessions, journal, streak, decks, custom music & settings). Importing replaces all local data — use it to move Shiori to a new PC.
+> **Recall vs. Rhythm Import/Export:**
+> - **Recall (`Sync Folder` / `Import Deck…` / `Export Decks`):** Flashcard decks **only** — merges cleanly without touching your other data.
+> - **Rhythm (`Import Backup` / `Export Backup`):** Full portable JSON snapshot of everything (sessions, journal, streak, decks, music & settings) for moving Shiori to a new PC.
 
-### Gallery & pixel art
-- **16 artwork modes.** Each one recolours the UI and brings its own fonts, ambience and pixel art.
-- Hand-made pixel art wraps around the panels and scrolls with them. In the Sanctuary each mode has its own piece: vines, bamboo, lanterns, a hydrangea garland, Miku's twin-tails, a goldfish, a leviathan, a fish school, yuki-onna hair, a ghost-dragon tail and a kasa-obake.
-- Every room has its own art in the mode's colours: headphones, a coiled cord and a cassette in **Sound**; books and silk *shiori* bookmarks in **Recall**; morning glories and a moon-phase week in **Rhythm**.
-- Built to stay light: the art renders at low resolution and a gentle frame rate, and slows further when you're idle or in another app. **Low-power art** (Auto / On / Off) goes further on battery or with reduced motion.
+</details>
+
+---
+
+### Gallery & 60+ fps Pixel Art
+- **16 artwork modes** that recolour the entire interface, swap typography & ambience, and wrap panels in bespoke hand-made pixel art: vines, bamboo, shrine lanterns, hydrangea garlands, Miku's twin-tails, goldfish, leviathan whale, cobalt fish school, yuki-onna hair, ghost-dragon tail, and kasa-obake.
+- **Every room has its own piece:** headphones, coiled cord & cassette in **Sound**; standing books & silk *shiori* bookmarks in **Recall**; morning glories & a moon-phase week in **Rhythm**.
+- **Built to stay genuinely light:** runs smoothly at ~60–72 fps while active using batched Canvas paths, 1:1 crisp wrap canvases, automatic VRAM release for inactive rooms, and smart throttling (~30 fps when idle/on battery, ~15 fps when unfocused, 0 fps when minimized). Includes a **Frosted glass blur** toggle in Settings for older laptops.
 
 ![Gallery](screenshots/gallery.png)
 
-#### A few of the modes
-Each mode recolours the whole app and brings its own pixel art around the panels.
+<details>
+<summary><strong>Preview 8 of the 16 artwork modes</strong></summary>
 
 | | |
 | :---: | :---: |
 | ![Sakura Gaze](screenshots/modes/sakura-gaze.png) | ![Bamboo Wanderer](screenshots/modes/bamboo-wanderer.png) |
 | **Sakura Gaze**: blossom vines | **Bamboo Wanderer**: bamboo & leaves |
 | ![Vermilion Koi](screenshots/modes/goldfish-dream.png) | ![Crimson Ribbon](screenshots/modes/crimson-ribbon.png) |
-| **Vermilion Koi**: big goldfish & ring bubbles | **Crimson Ribbon**: shrine lanterns |
+| **Vermilion Koi**: goldfish & ring bubbles | **Crimson Ribbon**: shrine lanterns |
 | ![Winter Silk](screenshots/modes/frost-kimono.png) | ![Phantom Dragon](screenshots/modes/phantom-dragon.png) |
 | **Winter Silk**: yuki-onna hair & ice crystals | **Phantom Dragon**: ghost-dragon tail & darts |
 | ![Spider Lily](screenshots/modes/spider-lily.png) | ![Kasa Spirit](screenshots/modes/kasa-spirit.png) |
 | **Spider Lily**: crimson lilies | **Kasa Spirit**: kasa-obake & oak leaves |
 
-### Focus rhythm
-- Daily goal ring, total time, streak, 7-day bars, time by craft and a 28-day heatmap.
-- **Session journal** with your notes and moods.
-- **Export Backup / Import Backup:** save or restore a full JSON backup of everything (sessions, journal, decks, tracks and settings). For flashcard decks only, use **Recall → Import Deck… / Export Decks**.
-
-![Focus rhythm](screenshots/rhythm.png)
+</details>
 
 ---
 
-## Keyboard shortcuts
+### Focus Rhythm & Session Journal
+- Daily goal ring, total deep time, streak, 7-day bar chart, craft breakdown, 28-day consistency heatmap, and a **Session Journal** storing your reflection moods and notes.
 
-| Key | Action |
-| --- | --- |
-| `Space` | Start / pause the timer |
-| `R` | Reset the timer |
-| `P` / `N` | Play-pause music / next track |
-| `A` | Ambience on / off |
-| `M` | Mute / unmute everything |
-| `←` / `→` | Previous / next artwork mode |
-| `G` | Switch background art style |
-| `Z` | Zen tiling mode (Hyprland / Niri) |
-| `Ctrl+,` | Open Settings & Updates |
-| `B` | Breathing pause |
-| `F`, then `1` `2` `3` | Flip and rate a flashcard (Recall) |
-| `Esc` | Close the top-most menu, dialog or window, then leave Zen |
-| Right-click | Quick menu |
+![Focus Rhythm](screenshots/rhythm.png)
 
 ---
 
-## Settings, Updates & Where Your Files Live
+### Settings, `My Shiori` Library & In-App Updates
 
-Open **Settings** anytime via the gear icon in the top-right bar, the right-click menu, or `Ctrl+,`:
-- **Automatic Update Alerts:** Shiori checks GitHub Releases on launch (and periodically while open) so older installed versions notify you when a new release is out, with release notes and a one-click installer download.
-- **Performance & Visuals:** switch between `Auto (60+ fps)`, `60+ fps`, `30 fps`, or `Low-Power`, toggle panel pixel-art wraps, or disable **Frosted glass blur** for ultra-low GPU usage on older laptops.
-- **Files & Guide (`Settings → Files & Guide`):** view your exact folders on this computer with one-click **Open** buttons.
+Open **Settings** anytime via the gear icon in the top-right bar or `Ctrl+,` — featuring live search across all preferences, custom duration steppers, visual performance presets, Hyprland/Niri Zen layout pickers, close-to-tray, and launch-at-login.
 
-### File locations on your computer
+| Redesigned Settings (`Ctrl+,`) | Organized `My Shiori` Library |
+| :---: | :---: |
+| ![Settings Window](screenshots/settings.png) | ![My Shiori Library](screenshots/settings-library.png) |
 
-Shiori automatically creates a clean **`My Shiori`** library folder right next to `Shiori.exe` (when installed in a writable folder like `D:\Shiori`, falling back to `Documents\Shiori` if installed in `Program Files` or on Linux AppImage):
+#### Your Files — The `My Shiori` Library
+Shiori automatically creates a clean **`My Shiori`** folder right inside your install folder (e.g. `D:\Shiori\My Shiori`, falling back to `Documents\Shiori` if installed in read-only `Program Files` or Linux AppImage) so you never need to dig into `AppData`:
 
 ```text
 My Shiori/
-├── Music/        ← drop .mp3, .flac, .wav, .m4a, .ogg, .opus here (auto-linked!)
-├── Flashcards/   ← drop .txt, .csv, .tsv, or .json decks here (1-click Sync Folder!)
-├── Backups/      ← default folder for Export Backup & Import Backup
+├── Music/          ← Drop .mp3 / .flac / .wav / .m4a / .ogg here (auto-linked!)
+├── Flashcards/     ← Drop .txt / .csv / .tsv / .json decks here (1-click Sync Folder!)
+├── Backups/        ← Default location for Export Backup & Import Backup
 └── HOW-TO-USE.txt
 ```
 
-You can open or relocate your `My Shiori` folder anytime in **Settings → Library & Files**. Your internal app database stays safely stored in `%APPDATA%\shiori-focus-sanctuary` (Windows) or `~/.config/shiori-focus-sanctuary` (Linux) so updates never wipe your history.
+You can open or relocate `My Shiori` anytime in **Settings → Library & Files**. Your internal database stays safely stored in `%APPDATA%\shiori-focus-sanctuary` (Windows) or `~/.config/shiori-focus-sanctuary` (Linux), so updates never wipe your history.
 
-### Adding your own files yourself
-1. **Your own offline music:** Drop `.mp3`, `.m4a`, `.flac`, `.wav`, `.ogg`, or `.opus` files into `My Shiori\Music` — Shiori links it automatically in **Sound → Local** (or pick any custom folder).
-2. **Your own flashcards & study notes:** Drop `.txt` (`# Deck Name` + `Front :: Back`), `.csv`, `.tsv` (Anki/Quizlet), or `.json` files into `My Shiori\Flashcards` and click **Sync Folder** in **Recall** (or **Settings → Library & Files**). Duplicates are skipped and nothing else is overwritten.
-3. **Your session journal & full backups:** Session reflection notes and moods are stored automatically and survive updates. Use **Export Backup** (saves to `My Shiori\Backups`) to move everything to another PC.
+#### In-App Quick Patches & Calm Updating Cutscenes
+No more manually downloading a 100 MB installer for every update. Shiori checks GitHub Releases automatically, alerts you when a new version drops, and applies lightweight SHA-256-verified **Quick Patches** right inside the app — accompanied by a calm pixel-art & soft colored ASCII updating cutscene (previewable anytime in **Settings → Updates & Keys → Preview Cutscene**):
+
+| Calm Pixel + Soft ASCII Veil | Sunlit Reveal into Full-HD |
+| :---: | :---: |
+| ![Updating Cutscene](screenshots/update-cutscene.png) | ![Sunlit Reveal Morph](screenshots/update-morph.png) |
+
+---
+
+## Keyboard Shortcuts
+
+| Context | Key | Action |
+| --- | --- | --- |
+| **General** | `Space` / `R` | Start-pause / reset the focus timer |
+| | `P` / `N` | Play-pause music / next track |
+| | `A` / `M` | Toggle ambience / mute everything |
+| | `←` / `→` | Previous / next artwork mode |
+| | `G` / `B` | Cycle background art style / breathing pause |
+| | `Z` / `Ctrl+,` | Enter Zen mode / open Settings |
+| | `Esc` / Right-click | Close active dialog or leave Zen / quick menu |
+| **Recall** | `F`, then `1` `2` `3` | Flip flashcard, then rate Again / Good / Easy |
+| **Zen Mode** | `Alt+1…5` | Toggle Artwork, Timer, Sound, Gallery, Rhythm |
+| | `Alt+M` | Switch live between **Hyprland** and **Niri** |
+| | `Alt+←↑→↓` / `Alt+HJKL` | Focus tile (Hyprland) or glide columns (Niri) |
+| | `Alt+Shift+←→` | Swap tile (Hyprland) or reorder column (Niri) |
+| | `Alt+R` / `Alt+S` | Cycle Niri column width (or reset Hyprland) / flip split |
+| | `Alt+F` / `Alt+Q` | Fullscreen focused window / close window |
 
 ---
 
 ## Download
 
-Grab the latest build from **[Releases](https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases/latest)**. No Node.js or setup needed.
+Grab the latest release from **[GitHub Releases](https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases/latest)** — no Node.js or setup required.
 
 | Platform | File | How to run |
 | --- | --- | --- |
-| **Windows 10 / 11** | `Shiori-Setup-x.y.z.exe` | Run the installer. The app isn't code-signed, so Windows SmartScreen may warn you: click **More info → Run anyway**. |
-| **Linux** (any distro) | `Shiori-x.y.z-x86_64.AppImage` | `chmod +x Shiori-*.AppImage && ./Shiori-*.AppImage`, or right-click → Properties → *Allow executing as program*. |
-| **Linux** (manual) | `Shiori-x.y.z-x64.tar.gz` | Extract it anywhere and run `./shiori`. |
+| **Windows 10 / 11** | `Shiori-Setup-x.y.z.exe` | Run the installer. Because Shiori isn't code-signed, SmartScreen may warn you: click **More info → Run anyway**. |
+| **Linux** (recommended) | `Shiori-x.y.z-x86_64.AppImage` | `chmod +x Shiori-*.AppImage && ./Shiori-*.AppImage`, or Properties → *Allow executing as program*. |
+| **Linux** (portable) | `Shiori-x.y.z-x64.tar.gz` | Extract anywhere and run `./shiori`. |
 
-**What comes with the app:** all artwork, pixel art, fonts, the offline ambience sounds and the 17 curated tracks.
-The curated music **streams from YouTube**, so it needs an internet connection; YouTube audio can't be bundled into the installer. To listen offline, use **Local** in the Sound parlor and pick a folder of music files you own.
+> **Offline note:** All artwork, pixel art, fonts, and procedural ambience work 100% offline. The 17 curated YouTube tracks stream over the internet; drop your own audio files into `My Shiori/Music` for fully offline listening.
 
-Your sessions, decks, tracks and settings are stored on your own computer. Use **Rhythm → Export Backup** to back everything up or move to another PC (**Import Backup** there), or **Recall → Export Decks / Import Deck…** to share and bulk-import flashcards only.
+---
 
-## Getting started
+## Getting Started (Development)
 
 Requires [Node.js](https://nodejs.org/) 18 or later.
 
 ```bash
-git clone https://github.com/DebL0g/Shiori.git
-cd Shiori
+git clone https://github.com/DebL0g/-Shiori-Focus-Sanctuary.git
+cd -Shiori-Focus-Sanctuary
 npm install
 npm start             # run in development
-npm run dist          # build a Windows installer into dist/
-npm run dist:linux    # build a Linux AppImage + tar.gz (run this on Linux or WSL)
+npm run dist          # build Windows installer into dist/
+npm run dist:linux    # build Linux AppImage + tar.gz (on Linux or WSL)
 ```
 
-Fonts are bundled in `fonts/`, so the app works fully offline except for YouTube streams.
-
-### Making a release
-
-Releases are built automatically by GitHub Actions (`.github/workflows/release.yml`). Bump `version` in `package.json`, commit, then push a matching tag:
+### Making a Release
+Releases are built automatically by GitHub Actions (`.github/workflows/release.yml`), including the Windows installer, Linux AppImage / `.tar.gz`, and the lightweight `shiori-patch.tar.gz` + `shiori-patch.json` hot-patch bundle:
 
 ```bash
-git tag v2.1.0
-git push origin v2.1.0
+git tag v2.5.1
+git push origin v2.5.1
 ```
-
-The workflow builds the Windows installer and the Linux AppImage / tar.gz on GitHub's machines and attaches them to a new release. The release text comes from `build/release-notes.md`.
 
 ---
 
-## Project structure
+## Project Structure
 
 ```text
-├── main.js              # Main process: local whitelist-only server, window, tray, mini player, IPC
-├── Preload.js           # Secure bridge (window controls, mini player, YouTube lookup, music folder, backup)
-├── index.html           # App shell and views
+├── main.js              # Main process: whitelist local server, hot-patch updater, My Shiori library, tray, mini player, IPC
+├── Preload.js           # Sandboxed preload bridge (window, mini player, YouTube lookup, library, decks, updater)
+├── index.html           # App shell, rooms, Settings modal & update cutscene overlay
 ├── mini.html / mini.css # Always-on-top mini player
-├── style.css            # All styling, including the Zen tiling
+├── style.css            # Shoji glass theme, Zen Hyprland/Niri layouts, Settings & cutscene styling
+├── assets/              # 16 gallery artworks, 7 cutscene artworks & icons
 ├── fonts/               # Locally bundled web fonts (SIL OFL)
 └── js/
     ├── core.js          # Event bus, shared state, toast, confirm / prompt dialogs
     ├── scenes.js        # 16 artwork modes: palettes, fonts, ambience
-    ├── storage.js       # localStorage persistence, spaced-repetition scheduling, backup
+    ├── storage.js       # localStorage persistence, SM-2 scheduling, multi-format deck import & backups
     ├── audio.js         # Procedural Web Audio ambience + master gain
-    ├── radio.js         # Music engine: YouTube video / playlist and local files
-    ├── creative.js      # Pixel-art engine: flowing backgrounds and panel-wrapping art
-    ├── motion.js        # Micro-interactions (squash, magnetic, glide, tilt, menu)
-    ├── timer.js         # Timestamp-based focus timer + reflection
-    ├── sound.js         # Sound parlor UI, visualizers, mini-player state
-    ├── zen.js           # Hyprland-style dwindle tiling manager
-    ├── recall.js        # Flashcards
-    ├── rhythm.js        # Analytics, journal, export / import
+    ├── radio.js         # Music engine: YouTube video / playlist & local files
+    ├── creative.js      # 60+ fps batched pixel-art engine: flowing backgrounds & room-wrapping pieces
+    ├── motion.js        # Micro-interactions (squash, magnetic, glide, tilt, origin menu)
+    ├── timer.js         # Timestamp-based focus timer, custom durations & reflection journal
+    ├── sound.js         # Sound parlor UI, 60+ fps visualizer & mini-player bridge
+    ├── zen.js           # Dual window manager: Hyprland dwindle tiling + Niri scrollable tabs
+    ├── recall.js        # Flashcards + 1-click Flashcards folder sync
+    ├── rhythm.js        # Analytics, 28-day heatmap, journal & full backups
     ├── breathe.js       # Breathing guide
+    ├── cutscene.js      # Calm pixel-art + soft colored ASCII updating cutscene engine
+    ├── settings.js      # Searchable Settings window, My Shiori library UI & update alerts
     ├── mini.js          # Mini player window
-    └── app.js           # Shell: views, scenes, keyboard, quick menu
+    └── app.js           # App shell: views, scenes, keyboard shortcuts & quick menu
 ```
 
 ---
 
-## Credits & artwork disclaimer
+## Credits & Artwork Disclaimer
 
-- **Non-commercial:** Shiori is a free passion project with no commercial intent. Nothing in it is sold or monetised, and no money is made from any of the artwork, music or characters below.
-- **Artwork & icons:** I do **not** own any of the illustrations in `assets/gallery/`, `assets/icon.*` or the screenshots above. All images were collected from **Pinterest** and **X (Twitter)** for personal, non-commercial use only. All rights belong to their original artists and copyright holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, and Takehiko Inoue / *Vagabond*).
-- **Music & characters:** Hatsune Miku and all embedded *STUDY WITH MIKU*, *haruka nakamura*, *thermosento*, *Soseono*, *Nujabes*, *Uyama Hiroto* and *Ichiko Aoba* streams belong to **Crypton Future Media, Inc.** and their respective artists and copyright holders. Music is streamed through YouTube's official embedded player.
-- **Fonts:** Cormorant Garamond, Fraunces, Kiwi Maru, Shippori Mincho and Silkscreen are used under the SIL Open Font License.
+- **Non-commercial:** Shiori is a free passion project with no commercial intent. Nothing in it is sold or monetised, and no money is made from any of the artwork, music, or characters included.
+- **Artwork & icons:** I do **not** own any of the illustrations in `assets/gallery/`, `assets/cutscene/`, `assets/icon.*`, or the screenshots above. All images were collected from **Pinterest** and **X (Twitter)** for personal, non-commercial use only. All rights belong to their original artists and copyright holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, `@pahoejoe`, `@8lensrc`, and Takehiko Inoue / *Vagabond*).
+- **Music & characters:** Hatsune Miku and all embedded *STUDY WITH MIKU*, *haruka nakamura*, *thermosento*, *Soseono*, *Nujabes*, *Uyama Hiroto*, and *Ichiko Aoba* streams belong to **Crypton Future Media, Inc.** and their respective artists and copyright holders. Music is streamed through YouTube's official embedded player.
+- **Fonts:** Cormorant Garamond, Fraunces, Kiwi Maru, Shippori Mincho, and Silkscreen are used under the SIL Open Font License.
 - **Credit or removal:** If you are the artist or rights holder of any image in this repository and would like attribution added or your artwork removed, please open an issue and it will be updated or taken down promptly.
