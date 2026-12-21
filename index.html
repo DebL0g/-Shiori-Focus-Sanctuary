@@ -493,11 +493,28 @@
             <h1>Recall Decks</h1>
           </div>
           <div class="recall-header-actions">
-            <button class="btn-outline hidden" id="sync-decks-btn" title="Import all deck files from your My Shiori/Flashcards folder">Sync Folder</button>
-            <button class="btn-outline" id="import-decks-btn" title="Add flashcard decks from .json, .csv, .tsv or .txt — keeps your existing decks and sessions">Import Deck…</button>
-            <button class="btn-outline" id="export-decks-btn" title="Save your flashcard decks as a shareable JSON file (decks only)">Export Decks</button>
-            <button class="btn-outline" id="shuffle-deck-btn">Shuffle order</button>
-            <button class="btn-outline" id="new-deck-btn">+ New Deck</button>
+            <div class="action-pill-group" role="group" aria-label="Deck library">
+              <button class="pill-action hidden" id="sync-decks-btn" data-magnetic="0.24" title="Import all deck files from your My Shiori/Flashcards folder">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Sync</span>
+              </button>
+              <button class="pill-action" id="import-decks-btn" data-magnetic="0.24" title="Add flashcard decks from .json, .csv, .tsv or .txt — keeps your existing decks and sessions">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Import…</span>
+              </button>
+              <button class="pill-action" id="export-decks-btn" data-magnetic="0.24" title="Save your flashcard decks as a shareable JSON file (decks only)">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Export</span>
+              </button>
+            </div>
+            <button class="btn-outline" id="shuffle-deck-btn" data-magnetic="0.24" title="Shuffle card review order">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+              <span>Shuffle</span>
+            </button>
+            <button class="btn-accent-pill" id="new-deck-btn" data-magnetic="0.26">
+              <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>New Deck</span>
+            </button>
           </div>
         </div>
 
@@ -512,7 +529,7 @@
               <span class="pane-mini-title">Add a card to this deck</span>
               <input type="text" id="card-front-input" placeholder="Prompt or term (front)" aria-label="Card front" required>
               <textarea id="card-back-input" rows="2" placeholder="Meaning or answer (back)" aria-label="Card back" required></textarea>
-              <button type="submit" class="ctrl-primary small-btn">Add Card</button>
+              <button type="submit" class="ctrl-primary small-btn" data-magnetic="0.2">Add Card</button>
             </form>
           </aside>
 
@@ -545,14 +562,14 @@
               <div class="recall-caught-up hidden" id="recall-caught-up">
                 <span class="caught-up-kanji" aria-hidden="true">済</span>
                 <p id="recall-caught-up-text">All caught up.</p>
-                <button class="btn-outline" id="recall-cram-btn">Practice anyway</button>
+                <button class="btn-outline" id="recall-cram-btn" data-magnetic="0.24">Practice anyway</button>
               </div>
 
               <div class="recall-controls locked" id="recall-controls">
-                <button class="rate-btn again" data-rate="again" disabled title="Show it again today">1 · Again</button>
-                <button class="rate-btn good" data-rate="good" disabled title="Review it after a short gap">2 · Good</button>
-                <button class="rate-btn mastered" data-rate="easy" disabled title="Push it further out">3 · Easy</button>
-                <button class="ctrl-secondary delete-card-btn" id="delete-card-btn" title="Delete this card" aria-label="Delete this card">
+                <button class="rate-btn again" data-rate="again" data-magnetic="0.22" disabled title="Show it again today">1 · Again</button>
+                <button class="rate-btn good" data-rate="good" data-magnetic="0.22" disabled title="Review it after a short gap">2 · Good</button>
+                <button class="rate-btn mastered" data-rate="easy" data-magnetic="0.22" disabled title="Push it further out">3 · Easy</button>
+                <button class="ctrl-secondary delete-card-btn" id="delete-card-btn" data-magnetic="0.24" title="Delete this card" aria-label="Delete this card">
                   <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
                 </button>
               </div>
@@ -583,14 +600,26 @@
           <div class="rhythm-header-actions">
             <div class="goal-selector" id="goal-selector" role="group" aria-label="Daily focus goal">
               <span class="strip-label">Daily goal</span>
-              <button class="dur-chip" data-goal="60">1h</button>
-              <button class="dur-chip active" data-goal="120">2h</button>
-              <button class="dur-chip" data-goal="180">3h</button>
-              <button class="dur-chip" data-goal="240">4h</button>
+              <button class="dur-chip" data-goal="60" data-magnetic="0.2">1h</button>
+              <button class="dur-chip active" data-goal="120" data-magnetic="0.2">2h</button>
+              <button class="dur-chip" data-goal="180" data-magnetic="0.2">3h</button>
+              <button class="dur-chip" data-goal="240" data-magnetic="0.2">4h</button>
             </div>
-            <button class="btn-outline" id="export-data-btn" title="Save a full backup of everything: focus sessions, journal, flashcards, music &amp; settings">Export Backup</button>
-            <button class="btn-outline" id="import-data-btn" title="Restore a full Shiori backup file (replaces current sessions, decks, music &amp; settings)">Import Backup</button>
-            <button class="btn-outline danger-ghost" id="clear-history-btn">Reset…</button>
+            <div class="action-pill-group" role="group" aria-label="Backup and data">
+              <button class="pill-action" id="export-data-btn" data-magnetic="0.24" title="Save a full backup of everything: focus sessions, journal, flashcards, music &amp; settings">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Export</span>
+              </button>
+              <button class="pill-action" id="import-data-btn" data-magnetic="0.24" title="Restore a full Shiori backup file (replaces current sessions, decks, music &amp; settings)">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Import</span>
+              </button>
+              <span class="pill-group-sep" aria-hidden="true"></span>
+              <button class="pill-action danger-ghost" id="clear-history-btn" data-magnetic="0.24" title="Reset study history or data">
+                <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>Reset…</span>
+              </button>
+            </div>
           </div>
         </div>
 

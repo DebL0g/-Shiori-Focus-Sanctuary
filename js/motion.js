@@ -46,7 +46,16 @@ window.ShioriMotion = (() => {
     if (!el || el.dataset.magneticBound || reduce.matches) return;
     el.dataset.magneticBound = "1";
 
+    el.addEventListener("pointerenter", () => {
+      if (el.disabled) return;
+      el.classList.add("is-magnet-active");
+    });
+
     el.addEventListener("pointermove", (e) => {
+      if (el.disabled) {
+        if (el.style.transform) el.style.transform = "";
+        return;
+      }
       const rect = el.getBoundingClientRect();
       const relX = e.clientX - (rect.left + rect.width / 2);
       const relY = e.clientY - (rect.top + rect.height / 2);
@@ -56,6 +65,7 @@ window.ShioriMotion = (() => {
     });
 
     const reset = () => {
+      el.classList.remove("is-magnet-active");
       el.style.transform = "";
     };
     el.addEventListener("pointerleave", reset);

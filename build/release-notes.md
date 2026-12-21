@@ -1,9 +1,8 @@
 Shiori is a free, non-commercial passion project — a cozy focus sanctuary with a timer, music, ambience, flashcards and pixel art.
 
-### What's new in 2.5.4
-- **Zero-Flash First-Frame Startup Splash:** `#boot-overlay` now renders from the very first painted frame and pre-tints synchronously to your last active mode before the sanctuary initializes behind the shoji doors — no more brief flash of the desk before the loading screen appears.
-- **Unhurried Pacing:** gave the cascading 3-bookmark Bayer dissolve and finished cover spread ~1.6 seconds more breathing room (`2.8s` cascade + `1.25s` calm linger) before the twin shoji doors slide apart (still instant-skip on click / `Esc` / `Space` / `Enter`).
-- **Refined `Shiori · Focus Sanctuary` Wordmark:** elevated the splash title into a luminous italic **Cormorant Garamond** gradient lockup (`Shiori` / `FOCUS SANCTUARY` / `— 静かな書斎 —`), paired with a matching `Shiori / SANCTUARY` crest in the top header bar.
+### What's new in 2.5.5
+- **Spacious, Decluttered Recall & Rhythm Toolbars:** grouped file/backup utilities into calm translucent glass capsules (`Sync · Import… · Export` in Recall; `Export · Import | Reset…` next to `Daily goal` in Rhythm), gave `+ New Deck` a distinct accented primary pill, and added generous vertical clearance so pixel-art wraps (like the Recall books) never collide with header buttons.
+- **Upgraded Magnetic Buttons:** added tactile magnetic pull to all Recall & Rhythm header buttons, goal chips, and flashcard stage actions, with snappier cursor tracking, elastic spring-back on leave, and clean disabled-state guards.
 - **Fast In-App Quick Patch:** installs right inside `v2.5.x` in seconds without downloading a new `.exe`!
 
 ### Download
