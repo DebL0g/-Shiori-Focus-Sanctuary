@@ -49,8 +49,43 @@ Press `Z` to turn the sanctuary into a **dwindle tiling workspace**:
 - 3D flip flashcards with **real spaced repetition** (SM-2 style). Cards come back when they're due, and "Again" repeats a card within the same sitting.
 - Rate a card only after revealing it (`F` to flip, then `1` / `2` / `3`).
 - Create, rename and delete decks; add and delete cards; "Practice anyway" when you're caught up.
+- **Import Deck… / Export Decks:** share or bulk-import flashcard decks without touching your focus sessions, music, settings or existing decks.
 
 ![Recall](screenshots/recall.png)
+
+#### Making & importing decks fast
+Instead of typing cards one by one, click **Recall → Import Deck…** and pick a `.txt`, `.tsv`, `.csv`, or `.json` file. Shiori merges the cards into your decks automatically (duplicates are skipped and nothing else is overwritten):
+
+1. **Plain text (`.txt` / `.tsv`) — fastest way** (also works with Anki & Quizlet tab-separated exports). Put one card per line separated by `::`, `|`, or a Tab. Use `# Deck Name` lines to split one file into multiple decks:
+   ```text
+   # German A1 · Basics
+   der Bahnhof :: train station
+   die Verspätung :: delay
+   Entschuldigung! :: Excuse me! / Sorry!
+
+   # German A1 · Verbs
+   fahren (fährt) :: to drive / ride / travel
+   aufstehen :: to get up (separable)
+   ```
+2. **Spreadsheet (`.csv`)** — two columns (`Front,Back`) exported from Google Sheets, Excel or Notion. The filename becomes the deck name:
+   ```csv
+   Front,Back
+   "der Apfel (die Äpfel)","apple"
+   "das Frühstück","breakfast"
+   ```
+3. **JSON (`.json`)** — files saved with **Recall → Export Decks**, or a minimal JSON file (easy to generate with an AI):
+   ```json
+   {
+     "name": "My Study Deck",
+     "cards": [
+       { "front": "Active Recall", "back": "Testing yourself from memory instead of rereading." }
+     ]
+   }
+   ```
+
+> **Recall vs. Rhythm Import/Export — what's the difference?**
+> - **Recall (`Import Deck…` / `Export Decks`):** Flashcard decks **only**. Importing *adds* to your existing decks and keeps your sessions, music and settings intact.
+> - **Rhythm (`Import Backup` / `Export Backup`):** A **full backup** of everything (sessions, journal, streak, decks, custom music & settings). Importing replaces all local data — use it to move Shiori to a new PC.
 
 ### Gallery & pixel art
 - **16 artwork modes.** Each one recolours the UI and brings its own fonts, ambience and pixel art.
@@ -77,7 +112,7 @@ Each mode recolours the whole app and brings its own pixel art around the panels
 ### Focus rhythm
 - Daily goal ring, total time, streak, 7-day bars, time by craft and a 28-day heatmap.
 - **Session journal** with your notes and moods.
-- **Export / Import** a JSON backup of everything (sessions, decks, tracks, settings).
+- **Export Backup / Import Backup:** save or restore a full JSON backup of everything (sessions, journal, decks, tracks and settings). For flashcard decks only, use **Recall → Import Deck… / Export Decks**.
 
 ![Focus rhythm](screenshots/rhythm.png)
 
@@ -115,7 +150,7 @@ Grab the latest build from **[Releases](https://github.com/DebL0g/Shiori/release
 **What comes with the app:** all artwork, pixel art, fonts, the offline ambience sounds and the 17 curated tracks.
 The curated music **streams from YouTube**, so it needs an internet connection; YouTube audio can't be bundled into the installer. To listen offline, use **Local** in the Sound parlor and pick a folder of music files you own.
 
-Your sessions, decks, tracks and settings are stored on your own computer. Use **Rhythm → Export** to back them up or move them to another PC (**Import** there).
+Your sessions, decks, tracks and settings are stored on your own computer. Use **Rhythm → Export Backup** to back everything up or move to another PC (**Import Backup** there), or **Recall → Export Decks / Import Deck…** to share and bulk-import flashcards only.
 
 ## Getting started
 

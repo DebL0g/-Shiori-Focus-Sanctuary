@@ -2,7 +2,7 @@
 // SM-2 style interval: Again = see it again today, Good = 1d → 3d → grows,
 // Easy = jumps further ahead. "Mastered" means an interval of 3+ weeks.
 window.ShioriRecall = (() => {
-  const { bus, state, $, escapeHtml, toast, confirm, prompt } = window.Shiori;
+  const { bus, state, $, escapeHtml, toast, confirm, prompt, native } = window.Shiori;
   const storage = window.ShioriStorage;
 
   let decks = storage.getDecks();
@@ -35,6 +35,8 @@ window.ShioriRecall = (() => {
     addBack: $("card-back-input"),
     shuffleBtn: $("shuffle-deck-btn"),
     newDeckBtn: $("new-deck-btn"),
+    importDecksBtn: $("import-decks-btn"),
+    exportDecksBtn: $("export-decks-btn"),
     deleteCardBtn: $("delete-card-btn"),
   };
 
@@ -214,6 +216,75 @@ window.ShioriRecall = (() => {
     save();
     selectDeck(deck.id);
     toast(`Created deck “${name}”`);
+  });
+
+  function pickDeckFileFallback() {
+    return new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json,.csv,.tsv,.txt";
+      input.onchange = () => {
+        const f = input.files?.[0];
+        if (!f) { resolve(null); return; }
+        const reader = new FileReader();
+        reader.onload = () => resolve({ name: f.name, content: String(reader.result || "") });
+        reader.onerror = () => resolve(null);
+        reader.readAsText(f);
+      };
+      input.click();
+    });
+  }
+
+  el.exportDecksBtn.addEventListener("click", async () => {
+    if (!decks.length) { toast("No decks to export yet"); return; }
+    const json = storage.exportDecks(decks);
+    if (native?.exportDecks) {
+      const file = await native.exportDecks(json);
+      if (file) toast(`Exported ${decks.length} ${decks.length === 1 ? "deck" : "decks"} (flashcards only)`);
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    a.download = `shiori-decks-${storage.dateKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`Exported ${decks.length} ${decks.length === 1 ? "deck" : "decks"}`);
+  });
+
+  el.importDecksBtn.addEventListener("click", async () => {
+    const picked = native?.importDecks ? await native.importDecks() : await pickDeckFileFallback();
+    if (!picked?.content) return;
+    let incoming;
+    try {
+      incoming = storage.parseDeckImport(picked.content, picked.name);
+    } catch (err) {
+      toast(err.message || "Could not read flashcards from that file");
+      return;
+    }
+    const totalCards = incoming.reduce((sum, d) => sum + d.cards.length, 0);
+    const previewNames = incoming.slice(0, 4).map((d) => `• ${d.name} (${d.cards.length})`).join("\n")
+      + (incoming.length > 4 ? `\n• …and ${incoming.length - 4} more` : "");
+    const ok = await confirm({
+      title: `Import ${totalCards} ${totalCards === 1 ? "card" : "cards"}?`,
+      message: `${previewNames}\n\nDecks only — your existing decks, focus sessions, music and settings stay untouched. Matching deck names add new cards without duplicates.`,
+      confirmLabel: "Import decks",
+    });
+    if (!ok) return;
+
+    const res = storage.mergeImportedDecks(decks, incoming);
+    decks = res.decks;
+    save();
+    if (res.firstImportedId) selectDeck(res.firstImportedId);
+    else { buildQueue(); render(); }
+
+    if (res.cardsAdded === 0) {
+      toast("All cards from that file are already in your decks");
+    } else {
+      const parts = [];
+      if (res.decksAdded) parts.push(`${res.decksAdded} new ${res.decksAdded === 1 ? "deck" : "decks"}`);
+      if (res.decksUpdated) parts.push(`${res.decksUpdated} updated`);
+      toast(`Imported ${res.cardsAdded} cards (${parts.join(", ")})`);
+    }
   });
 
   el.addForm.addEventListener("submit", (e) => {

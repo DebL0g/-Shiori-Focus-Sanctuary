@@ -705,7 +705,7 @@ html, body {
 .panel-header h1 { font-family: var(--font-serif); font-size: 24px; font-weight: 400; line-height: 1.15; }
 .panel-sub { font-size: 12.5px; color: var(--text-secondary); }
 
-.recall-header-actions, .rhythm-header-actions { display: flex; align-items: center; gap: 8px; }
+.recall-header-actions, .rhythm-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 
 .btn-outline {
   display: inline-flex;

@@ -363,13 +363,13 @@ ipcMain.handle("music:clear-folder", () => {
   return true;
 });
 
-// Export / import of all app data
+// Export / import of all app data (full backup)
 ipcMain.handle("data:export", async (_, json) => {
   const stamp = new Date().toISOString().slice(0, 10);
   const result = await dialog.showSaveDialog(win, {
-    title: "Export Shiori data",
+    title: "Export full Shiori backup",
     defaultPath: path.join(app.getPath("documents"), `shiori-backup-${stamp}.json`),
-    filters: [{ name: "JSON", extensions: ["json"] }],
+    filters: [{ name: "Shiori Backup (JSON)", extensions: ["json"] }],
   });
   if (result.canceled || !result.filePath) return null;
   fs.writeFileSync(result.filePath, json, "utf8");
@@ -378,12 +378,39 @@ ipcMain.handle("data:export", async (_, json) => {
 
 ipcMain.handle("data:import", async () => {
   const result = await dialog.showOpenDialog(win, {
-    title: "Import Shiori data",
+    title: "Import full Shiori backup",
     properties: ["openFile"],
-    filters: [{ name: "JSON", extensions: ["json"] }],
+    filters: [{ name: "Shiori Backup (JSON)", extensions: ["json"] }],
   });
   if (result.canceled || !result.filePaths[0]) return null;
   return fs.readFileSync(result.filePaths[0], "utf8");
+});
+
+// Export / import of Recall flashcard decks only (non-destructive merge)
+ipcMain.handle("decks:export", async (_, json) => {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const result = await dialog.showSaveDialog(win, {
+    title: "Export Recall flashcard decks",
+    defaultPath: path.join(app.getPath("documents"), `shiori-decks-${stamp}.json`),
+    filters: [{ name: "Shiori Decks (JSON)", extensions: ["json"] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  fs.writeFileSync(result.filePath, json, "utf8");
+  return result.filePath;
+});
+
+ipcMain.handle("decks:import", async () => {
+  const result = await dialog.showOpenDialog(win, {
+    title: "Import flashcard decks (.json, .csv, .tsv, .txt)",
+    properties: ["openFile"],
+    filters: [
+      { name: "Flashcard Decks (JSON, CSV, TSV, TXT)", extensions: ["json", "csv", "tsv", "txt"] },
+      { name: "All Files", extensions: ["*"] },
+    ],
+  });
+  if (result.canceled || !result.filePaths[0]) return null;
+  const filePath = result.filePaths[0];
+  return { name: path.basename(filePath), content: fs.readFileSync(filePath, "utf8") };
 });
 
 // --------------------------------------------------------------------------

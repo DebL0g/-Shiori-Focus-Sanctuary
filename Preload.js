@@ -29,7 +29,9 @@ contextBridge.exposeInMainWorld("shioriNative", {
   chooseMusicFolder: () => ipcRenderer.invoke("music:choose-folder"),
   clearMusicFolder: () => ipcRenderer.invoke("music:clear-folder"),
 
-  // Backup
+  // Full backup (Rhythm) & Recall deck import/export
   exportData: (json) => ipcRenderer.invoke("data:export", json),
   importData: () => ipcRenderer.invoke("data:import"),
+  exportDecks: (json) => ipcRenderer.invoke("decks:export", json),
+  importDecks: () => ipcRenderer.invoke("decks:import"),
 });

@@ -250,6 +250,223 @@ window.ShioriStorage = (() => {
   const saveTracks = (tracks) => setJSON(KEYS.TRACKS, tracks.filter((t) => t.source !== "local"));
   const isDefaultTrack = (id) => DEFAULT_TRACKS.some((t) => t.id === id);
 
+  // ---------------------------------------------------------------- deck import / export
+  function cleanDeckName(fileName) {
+    const base = String(fileName || "Imported Deck")
+      .replace(/\.[^.]+$/, "")
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return (base || "Imported Deck").slice(0, 48);
+  }
+
+  function uid(prefix) {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function normalizeCard(c) {
+    if (!c || typeof c !== "object") return null;
+    const front = String(c.front ?? c.question ?? c.term ?? "").trim();
+    const back = String(c.back ?? c.answer ?? c.definition ?? c.meaning ?? "").trim();
+    if (!front || !back) return null;
+    const base = migrateCard({ ...c, id: c.id || uid("card"), front, back });
+    return {
+      id: String(base.id || uid("card")),
+      front,
+      back,
+      reps: Number(base.reps) || 0,
+      interval: Number(base.interval) || 0,
+      ease: Number(base.ease) || 2.5,
+      due: base.due || null,
+      lapses: Number(base.lapses) || 0,
+    };
+  }
+
+  function parseCsvRow(line) {
+    const out = [];
+    let cur = "", inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQuotes) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i += 1; }
+        else if (ch === '"') inQuotes = false;
+        else cur += ch;
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        out.push(cur);
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  }
+
+  function parseDeckImport(rawText, fileName = "Imported Deck") {
+    const text = String(rawText || "").replace(/^\uFEFF/, "").trim();
+    if (!text) throw new Error("That file is empty.");
+    const fallbackName = cleanDeckName(fileName);
+
+    // 1. JSON formats: shiori-decks, full shiori backup, single deck, or bare array
+    if (text.startsWith("{") || text.startsWith("[")) {
+      let parsed;
+      try { parsed = JSON.parse(text); } catch {
+        throw new Error("Could not read this JSON file — check for syntax errors.");
+      }
+      let rawDecks = [];
+      if (Array.isArray(parsed)) {
+        const looksLikeCards = parsed.length > 0 && parsed[0] && !Array.isArray(parsed[0].cards) && (parsed[0].front || parsed[0].question || parsed[0].term);
+        rawDecks = looksLikeCards ? [{ name: fallbackName, cards: parsed }] : parsed;
+      } else if (parsed && typeof parsed === "object") {
+        if (parsed.app === "shiori" && parsed.data && typeof parsed.data[KEYS.DECKS] === "string") {
+          const extracted = safeParse(parsed.data[KEYS.DECKS], []);
+          rawDecks = Array.isArray(extracted) ? extracted : [];
+        } else if (Array.isArray(parsed.decks)) {
+          rawDecks = parsed.decks;
+        } else if (Array.isArray(parsed.cards)) {
+          rawDecks = [parsed];
+        }
+      }
+      const decks = rawDecks
+        .map((d) => ({
+          id: String(d?.id || uid("deck")),
+          name: String(d?.name || d?.title || fallbackName).trim().slice(0, 48) || fallbackName,
+          cards: (Array.isArray(d?.cards) ? d.cards : []).map(normalizeCard).filter(Boolean),
+        }))
+        .filter((d) => d.cards.length > 0);
+      if (!decks.length) throw new Error("No valid flashcards found in that JSON file.");
+      return decks;
+    }
+
+    // 2. Plain text / TSV / CSV formats (fast deck authoring, Anki/Quizlet exports, spreadsheets)
+    const isCsv = /\.csv$/i.test(fileName);
+    const lines = text.split(/\r?\n/);
+    const decks = [];
+    let current = { id: uid("deck"), name: fallbackName, cards: [] };
+
+    const pushCurrent = () => {
+      if (current.cards.length > 0) decks.push(current);
+    };
+
+    const splitLine = (line) => {
+      if (isCsv) {
+        const cols = parseCsvRow(line);
+        if (cols.length >= 2) return [cols[0], cols.slice(1).join(", ")];
+      }
+      if (line.includes("\t")) {
+        const idx = line.indexOf("\t");
+        return [line.slice(0, idx), line.slice(idx + 1)];
+      }
+      if (line.includes("::")) {
+        const idx = line.indexOf("::");
+        return [line.slice(0, idx), line.slice(idx + 2)];
+      }
+      if (line.includes("|")) {
+        const idx = line.indexOf("|");
+        return [line.slice(0, idx), line.slice(idx + 1)];
+      }
+      if (line.includes(",") && !line.includes(";")) {
+        const cols = parseCsvRow(line);
+        if (cols.length >= 2) return [cols[0], cols.slice(1).join(", ")];
+      }
+      if (line.includes(";")) {
+        const idx = line.indexOf(";");
+        return [line.slice(0, idx), line.slice(idx + 1)];
+      }
+      return null;
+    };
+
+    const HEADER_FRONTS = new Set(["front", "question", "term", "prompt", "word", "german", "japanese"]);
+    const HEADER_BACKS = new Set(["back", "answer", "meaning", "definition", "translation", "english"]);
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("//")) continue;
+      // # Deck Name starts a new deck section inside a .txt file;
+      // Anki metadata lines (#separator:tab, #tags:...) are ignored.
+      if (!isCsv && line.startsWith("#")) {
+        if (/^#+\s+\S/.test(line)) {
+          const heading = line.replace(/^#+\s+/, "").trim().slice(0, 48);
+          if (heading) {
+            pushCurrent();
+            current = { id: uid("deck"), name: heading, cards: [] };
+          }
+        }
+        continue;
+      }
+      const pair = splitLine(line);
+      if (!pair) continue;
+      const front = pair[0].trim();
+      const back = pair[1].trim();
+      if (!front || !back) continue;
+      if (current.cards.length === 0 && HEADER_FRONTS.has(front.toLowerCase()) && HEADER_BACKS.has(back.toLowerCase())) {
+        continue;
+      }
+      current.cards.push({ id: uid("card"), front, back, ...newCardSchedule() });
+    }
+    pushCurrent();
+
+    if (!decks.length) {
+      throw new Error("No flashcards found. Put one card per line as 'Front :: Back', 'Front,Back', or Tab-separated.");
+    }
+    return decks;
+  }
+
+  function mergeImportedDecks(existingDecks, incomingDecks) {
+    const merged = existingDecks.map((d) => ({ ...d, cards: [...(d.cards || [])] }));
+    const usedIds = new Set(merged.map((d) => d.id));
+    let decksAdded = 0, decksUpdated = 0, cardsAdded = 0;
+    let firstImportedId = null;
+
+    for (const inc of incomingDecks) {
+      const targetKey = inc.name.trim().toLowerCase();
+      const match = merged.find((d) => d.name.trim().toLowerCase() === targetKey);
+      if (match) {
+        const seenFronts = new Set(match.cards.map((c) => c.front.trim().toLowerCase()));
+        let addedHere = 0;
+        for (const c of inc.cards) {
+          const fk = c.front.trim().toLowerCase();
+          if (seenFronts.has(fk)) continue;
+          seenFronts.add(fk);
+          match.cards.push({ ...c, id: uid("card") });
+          addedHere += 1;
+          cardsAdded += 1;
+        }
+        if (addedHere > 0) decksUpdated += 1;
+        if (!firstImportedId) firstImportedId = match.id;
+      } else {
+        let id = inc.id;
+        if (!id || usedIds.has(id)) id = uid("deck");
+        usedIds.add(id);
+        const seenFronts = new Set();
+        const cards = [];
+        for (const c of inc.cards) {
+          const fk = c.front.trim().toLowerCase();
+          if (seenFronts.has(fk)) continue;
+          seenFronts.add(fk);
+          cards.push({ ...c, id: uid("card") });
+        }
+        if (cards.length === 0) continue;
+        merged.push({ id, name: inc.name, cards });
+        decksAdded += 1;
+        cardsAdded += cards.length;
+        if (!firstImportedId) firstImportedId = id;
+      }
+    }
+    return { decks: merged, decksAdded, decksUpdated, cardsAdded, firstImportedId };
+  }
+
+  function exportDecks(decks) {
+    return JSON.stringify({
+      app: "shiori-decks",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      decks,
+    }, null, 2);
+  }
+
   // ---------------------------------------------------------------- backup
   function exportAll() {
     const data = {};
@@ -263,7 +480,7 @@ window.ShioriStorage = (() => {
   function importAll(json) {
     const parsed = JSON.parse(json);
     if (!parsed || parsed.app !== "shiori" || typeof parsed.data !== "object") {
-      throw new Error("This file is not a Shiori backup.");
+      throw new Error("This file is not a full Shiori backup. To import flashcard decks only, use Recall → Import Deck.");
     }
     Object.keys(localStorage).filter((k) => k.startsWith("shiori.")).forEach((k) => localStorage.removeItem(k));
     for (const [k, v] of Object.entries(parsed.data)) {
@@ -278,6 +495,7 @@ window.ShioriStorage = (() => {
     getSound, setSound, getSceneMixes, setSceneMix, getPrefs, setPref,
     getSessions, addSession, updateSession, deleteSession, clearSessions, getStats,
     getDecks, saveDecks, scheduleCard, isNew, isDue, isMastered, newCardSchedule,
+    parseDeckImport, mergeImportedDecks, exportDecks,
     getTracks, saveTracks, isDefaultTrack,
     exportAll, importAll,
   };

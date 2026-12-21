@@ -167,7 +167,7 @@ window.ShioriRhythm = (() => {
     const json = storage.exportAll();
     if (native?.exportData) {
       const file = await native.exportData(json);
-      if (file) toast("Backup saved");
+      if (file) toast("Full backup saved (sessions, decks, music & settings)");
       return;
     }
     const a = document.createElement("a");
@@ -182,15 +182,15 @@ window.ShioriRhythm = (() => {
     const json = await native.importData();
     if (!json) return;
     const ok = await confirm({
-      title: "Replace your data with this backup?",
-      message: "Sessions, decks, music library and settings will be replaced by the backup's contents.",
-      confirmLabel: "Import",
+      title: "Restore full Shiori backup?",
+      message: "This replaces ALL local data: focus sessions, journal, flashcard decks, music library and settings.\n\nTo add flashcard decks without replacing anything, use Recall → Import Deck.",
+      confirmLabel: "Restore backup",
       danger: true,
     });
     if (!ok) return;
     try {
       storage.importAll(json);
-      toast("Backup imported — reloading…");
+      toast("Full backup restored — reloading…");
       setTimeout(() => location.reload(), 700);
     } catch (err) {
       toast(err.message || "That file couldn't be imported");
