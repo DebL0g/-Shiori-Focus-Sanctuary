@@ -6,7 +6,7 @@ A calm desktop focus sanctuary — timer, study music & ambience, flashcards, a 
 
 [![Latest Release](https://img.shields.io/github/v/release/DebL0g/-Shiori-Focus-Sanctuary?style=flat-square&color=68cfc5&label=Release)](https://github.com/DebL0g/-Shiori-Focus-Sanctuary/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-e8b4c4?style=flat-square)](#download)
-[![License](https://img.shields.io/badge/Free-Non--Commercial%20Project-e8cfa0?style=flat-square)](#credits)
+[![License](https://img.shields.io/badge/Free-Non--Commercial%20Project-e8cfa0?style=flat-square)](#credits--disclaimer)
 
 [Download](#download) · [Features](#whats-inside) · [Zen Mode](#zen-mode) · [Your Files](#your-files) · [Shortcuts](#keyboard-shortcuts)
 
@@ -212,9 +212,12 @@ npm start
 
 ---
 
-## Credits
+## Credits & Disclaimer
 
-- **Non-commercial:** Shiori is a free, non-commercial passion project. Nothing is sold or monetized.
-- **Artwork & icons:** Illustrations in `assets/gallery/`, `assets/cutscene/`, and `assets/icon.*` belong to their original artists (including `Wwtemx`, `@4869ntmmmm`, `@pahoejoe`, `@8lensrc`, and Takehiko Inoue) and were collected for personal, non-commercial use.
-- **Music & fonts:** Embedded YouTube tracks belong to their respective artists and rights holders; bundled fonts use the SIL Open Font License.
-- **Credit or removal:** If you are the artist or rights holder of any artwork here and want attribution updated or an image removed, open an issue and it will be handled right away.
+- **Strictly Non-Commercial:** Shiori is a free, personal passion project with zero commercial intent. Nothing in this app or repository is sold, monetized, ad-supported, or used for profit.
+- **No Ownership Claimed Over Artwork:** I do **not** own, create, or claim copyright over any of the illustrations in `assets/gallery/`, `assets/cutscene/`, `assets/icon.*`, or the screenshots shown above. All artwork belongs solely to its respective original artists and rights holders (including visible credits such as `Wwtemx`, `@4869ntmmmm`, `@pahoejoe`, `@8lensrc`, and Takehiko Inoue) and was collected from Pinterest and X (Twitter) strictly for personal, non-commercial use.
+- **Music & Characters:** Hatsune Miku (Crypton Future Media, Inc.) and all curated music, soundtracks, and artists (*Look Back*, *Your Name*, *A Silent Voice*, *Minecraft*, *STUDY WITH MIKU*, *haruka nakamura*, *RADWIMPS*, *Kensuke Ushio*, *C418*, *Nujabes*, *Ichiko Aoba*, and all other featured creators) belong entirely to their respective artists, labels, and copyright holders.
+  - Shiori does **not** host, copy, or redistribute YouTube audio — all YouTube tracks stream directly through YouTube's official embedded player.
+  - Optional downloadable offline music packs and real ambience recordings use free Public Domain and Creative Commons audio hosted on the Internet Archive, credited to their respective creators.
+- **Fonts:** *Cormorant Garamond*, *Fraunces*, *Kiwi Maru*, *Shippori Mincho*, and *Silkscreen* are used under the SIL Open Font License (OFL).
+- **Credit Updates & Immediate Removal:** If you are the artist, musician, or copyright holder of any image or asset in this repository and would like attribution added/corrected or your work removed, please open a GitHub issue and it will be updated or removed immediately — no questions asked.
